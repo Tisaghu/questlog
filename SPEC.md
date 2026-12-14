@@ -1,0 +1,206 @@
+# Questlog — Product Spec / Build Prompt
+
+> Use this document as the prompt for building or extending the app. It describes what the app is,
+> how every feature should *feel*, and the technical constraints. Update it as we iterate.
+
+## The pitch
+A single Android app (Google Pixel) that merges my productivity tools into one place: activity time
+tracking, to‑dos, daily habits, quick notes, and "do one good thing" break timers. All of it feeds an
+RPG character (Habitica-style) that levels up, earns gold, buys better-looking gear, and fights bosses.
+Doing good things should feel *great*. Doing bad things should *sting*. Everything must be fast:
+one or two taps for anything I do daily.
+
+## Platform & tech
+- The web view resizes above the on-screen keyboard so text boxes are never covered.
+- Android APK for a Pixel phone. React + TypeScript + Vite, wrapped in Capacitor.
+- Offline-first, all data on device (localStorage), with JSON export/import for backup.
+- Native bits: local notifications (reminders, deadlines, break alarms), haptics, and a small custom
+  Android plugin that shows a **persistent notification with a live chronometer** while any timer runs,
+  with a **Stop** button. Static launcher shortcuts (long-press the icon) for "Quick note",
+  "Break timer" and "Start timer".
+- Dark, game-like UI. Big tap targets, bottom nav, a floating quick-capture button everywhere.
+
+## 1. Activity time tracking (the most important feature)
+- Activities are either **Good** (exercise, meditation, reading…) or **Bad** (video games, computer,
+  doomscrolling…). Each has a name, emoji, color, linked RPG stat, and optional goal
+  (good: daily/weekly/monthly target minutes) or limit (bad: daily max minutes).
+  The weekly goal defaults to 7 × daily (with 5-day and 3-day shortcuts). The monthly goal defaults to
+  weekly × days-in-month ÷ 7. Either can be overridden with "use auto" to revert. Bonuses:
+  daily +25 XP, weekly +75, monthly +250. Stopping a good timer shows week and month progress.
+- **One tap** on an activity tile starts it; tap again stops it. Multiple timers may run at once.
+- **I must never forget a timer is running:**
+  - A glowing banner at the top of every screen lists running timers with live elapsed time and a Stop button.
+  - An ongoing Android notification with a live chronometer + Stop action. It is pinned through a
+    foreground service so it can't be swiped away, sits in the main (not silent) section, has a
+    status-bar icon, and shows on the lock screen. On Android 16+ it's a "Live Update": pinned to the
+    very top of the shade and lock screen, with a time chip in the status bar. Settings shows whether
+    Live Updates are allowed, with a button to turn them on.
+  - A "still going?" reminder notification if a timer exceeds the activity's expected max duration
+    (default 2h, configurable per activity).
+  - When stopping a long session I can trim it ("I actually stopped 40 minutes ago").
+- Timers are stored as start timestamps, so they survive the app being killed or the phone rebooting.
+- Manual logging: add a chunk (+5/+15/+30/+60 min or custom) for when I forgot to start one.
+- Session history is editable and deletable.
+- **Good stop = celebration:** XP/gold burst, haptic, progress ring toward the daily goal filling up,
+  "new personal best!" and milestone callouts (1h, 5h, 10h, 25h, 50h, 100h, 250h, 500h, 1000h lifetime).
+- **Bad stop = sting:** red damage flash, HP loss, heavier damage over the daily limit, a sober comparison
+  ("2h 10m today, 45m over your limit").
+- Per-activity stats: today / this week / this month / all time, daily & weekly bests, longest session,
+  current goal streak.
+
+## 2. To-do list
+- Quick-add bar at the top (type + enter). Optional due date/time, reminder, difficulty
+  (trivial/easy/medium/hard → XP), notes.
+- Unlimited nested sub-tasks; adding one is a single tap on a task.
+- Reminder notifications at the chosen time, plus a deadline notification.
+- Completing tasks/sub-tasks gives XP and gold; on-time completion gives a bonus. Overdue tasks are highlighted.
+- **Recurring to-dos:** daily, weekdays, weekly, monthly, yearly, every N days/weeks/months/years, or
+  specific weekdays. Checking one off creates the next occurrence, with fresh subtasks and its reminder and
+  deadline moved along. Unchecking removes that copy. "Skip this one" and "stop repeating" are available.
+  Quick-add understands "every mon wed 6pm", "daily", "every 2 weeks", "every weekday" and so on.
+- Filters: Today, Upcoming, All, Done.
+- **Calendar view** (in the Quests tab): a month grid with dots for deadlines, overdue items, projected
+  recurring occurrences and completed tasks. Tapping a day shows its agenda: tasks due (check them off
+  there), upcoming repeats, what was finished, that day's habits (can be ticked off), and good/bad time
+  tracked. You can add a task straight onto a day.
+
+## 3. RPG character progression
+- Level, XP, gold, HP. XP to next level = `100 + 20 × level` (≈111k XP to level 100: about a year of
+  solid days, so there's plenty of runway). Levels go to 150 with titles every 5 levels.
+- Stats: **STR** (physical activities: bonus boss damage), **INT** (tasks: bonus XP), **VIT**
+  (habits: max HP, less damage taken), **WIS** (mindful activities: crit chance & bonus gold).
+  You get 1 stat point per level, and linked activities also grow stats a little.
+- Gear: 6 slots (weapon, helmet, armor, shield, boots, accessory) × 15 material tiers
+  (Wood → Eternal), unlocked by level, bought with gold. Each tier visibly changes the character art
+  (colors, glow, crests). Boss drops are unique legendary pieces.
+- What stats are *for*: **Boss quests**. A chain of zones and bosses. Every good action hits the
+  current boss (damage scales with STR and crits from WIS); bad activity time and missed habits let the
+  boss hit me back. Beating a boss gives big XP, gold and a legendary drop, and unlocks the next one.
+- HP at 0 = "knocked out": lose some gold, HP restores. Never lose levels.
+- Achievements/badges for streaks, totals, levels, bosses.
+
+## 4. Quick notes / ideas
+- Floating button on every screen → a text box opens with the keyboard already up. Enter saves it.
+  Also reachable from a launcher shortcut.
+- Notes list with search, pin, delete, and "convert to task".
+
+## 5. "Do one good thing" break timer
+- Pick a duration (5/10/15/20/30/45/60 or custom). Optionally start a bad-activity timer at the
+  same time (e.g. "Computer").
+- When it fires: a real alarm on its own channel (alarm sound, long vibration pattern, heads-up, shown on
+  the lock screen). It stays in the shade until a deed is logged, and nags again at +2 and +5 minutes.
+  Notification syncing is diff-based and never cancels a notification that is firing right now. In-app prompt "Time's up, do one good thing" with a random
+  suggestion from my list (10 push-ups, drink water, eat something, stretch, step outside…).
+- Logging the good deed gives XP and counts toward stats. "Snooze" and "repeat again" buttons.
+- My good-deeds list is editable from the break card, the Time's up screen, the Log-a-deed sheet, and
+  Settings: emoji, name, and a − / + rep count (or no count). The suggested deed on the Time's up screen
+  has a stepper for doing a different amount this one time. Default list uses 10 push-ups / 10 squats.
+- **Rep tracking:** a deed that starts with a number ("10 push-ups", "15 squats") counts reps; others count
+  times done. "push-ups" and "pushups" count as the same thing. Today's tallies show on the break card, the
+  reward pop-up shows today and all-time totals, lifetime rep milestones (100, 250, 500, 1000…) give
+  bonus XP, and the Stats tab has a Good deeds table (today / week / all time / best day).
+- **Good things** tab (✨, second in the nav). It has a one-tap grid, a last-7-days bar chart, and today's log, where ✕ removes an entry and refunds its XP. Each button in the grid: one button per deed in the list. One tap logs it once
+  (any number of times a day), with a today badge on each button ("10", "×3"), a haptic bump, and a
+  small XP toast with **Undo**. There's no pop-up unless a lifetime milestone is hit. It shares its
+  list with the break timer, and "Add your own" / "Edit" open the deed editor.
+
+## 6. Habits
+- Daily habits or habits on specific weekdays, with an optional reminder time (notification).
+- One-tap check-off with a satisfying animation. Streaks, best streak, and a streak XP multiplier
+  (up to ×2 at 50 days).
+- Missed scheduled days (worked out the next time the app opens) cost HP and reset the streak.
+- 12-week completion heatmap per habit.
+
+## 7. "Better than usual" comparisons
+- "Usual" = average of the last 14 days (or 4 weeks / 3 months), counted only from when tracking began.
+  It starts after 3 days of history. A change counts when it's at least 10 min and 15%.
+  Good activities win by going up; time sinks win by going down.
+- Stopping a timer: "👍 50m less Computer than you usually have by now", plus this week vs recent weeks.
+- Track tab: live "Today vs your usual by now" card (tap to expand).
+- Daily report (first open of the day): yesterday vs your usual day for every activity plus good/bad
+  totals; +10 XP per win (up to 50), +20 for a great day.
+- Weekly report (first open of the week): last week vs your usual week; +25 XP per win (up to 100).
+- Stats tab: "Compared to usual" card for Today / Yesterday / This week / This month.
+
+## 8. Stats dashboard
+- Today summary: good time, bad time, tasks done, habits done, XP earned.
+- 7-day and 30-day charts of good vs bad minutes; per-activity breakdown.
+- Lifetime totals, personal bests, level history, achievements wall.
+
+## Later ideas (not in v1)
+- Home-screen widget with start/stop buttons; Quick Settings tile.
+- Cloud sync / backup to Google Drive.
+- Pets/mounts, more bosses, seasonal events.
+- Wear OS tile.
+
+
+## App auto-tracking & screen-time nudges (Android)
+- Any activity can link phone apps (activity editor → "📱 Auto-track apps"). Bad activities show common
+  time sinks (TikTok, Reddit, Instagram, YouTube…) first in the picker.
+- Needs Android "Usage access" (Settings → Usage access → Questlog). The app shows a button to open it.
+- When the app is opened or resumed, it reads foreground sessions since the last sync, merges re-opens
+  less than 90 s apart, drops anything under 30 s, and skips time already covered by a manual or
+  running timer for that activity. Each session is logged as an auto session tagged "📱 App".
+  Bad apps deal damage with the normal limit rules. Good apps earn XP. One summary pop-up appears if
+  the total is at least 5 minutes, otherwise a toast.
+- Background nudges (native UsageWatcher: a non-wakeup alarm about once a minute while the screen is on):
+  - check-ins after every N minutes of continuous use of a time-sink activity's apps
+    (10/15/20/30/off, default 15). The wording escalates and each suggests a good deed.
+  - daily-limit warnings at 50%, 75% and 100%, then every 15 min over
+  - silent, short vibration, high importance, tapping opens the app
+- Settings → "App auto-tracking & nudges": on/off, session interval, limit warnings.
+- Each linked app stores `since` (start of the day it was linked). Usage before that is never logged.
+- "🔍 Check auto-tracking" sheet: usage-access status, last sync, and per app today "phone says → logged",
+  with a Sync now button. A one-time cleanup removes auto sessions from before `since` and restores HP.
+  These came from an old bug where timestamps reached the native side as Long and were ignored.
+
+
+## Time-sink allowance
+- A bad activity's daily limit is a free allowance. Time under it does no damage, and the pop-up shows
+  "✅ Within your allowance: X left today". Only minutes past the limit hurt, at 0.5 × boss attack per
+  minute. With no limit set, every minute hurts at 0.2 per minute, and the pop-up suggests setting one.
+- Limit warnings, for both running timers (scheduled notifications) and linked apps (background watcher):
+  - 50% (for limits of 30 min or more)
+  - 75% (when that leaves more than 7 min)
+  - "5 minutes left" (for limits of 20 min or more)
+  - limit reached
+  - then every 15 minutes over (timers: up to 4 h)
+  These follow the "limit warnings" setting.
+
+
+## Android back button
+Back closes, in order: a celebration pop-up, the Time's up prompt, quick note, then the newest open sheet
+(every Sheet registers itself on a back stack). Then it switches to the Track tab, and finally minimizes the app.
+
+
+## Break alarm delivery (native)
+Break alerts no longer go through @capacitor/local-notifications. JS calls TimerNotification.setBreakAlarms
+and cancelBreakAlarms. BreakAlarm.java arms each alert with AlarmManager.setAlarmClock, which is exempt
+from Doze, survives process death, and is re-armed after a reboot. Each alert posts on the break_alarm channel:
+- alarm sound, PRIORITY_MAX, CATEGORY_ALARM, public on the lock screen
+- the main alert repeats its sound (FLAG_INSISTENT) until it's opened, dismissed or the break is handled
+- not ongoing, so Phone Link can mirror it to the PC
+- nags at +2 and +5 min
+Handling or snoozing a break cancels its alarms and notifications.
+
+
+## Classes & skills (src/classes.ts)
+- There are 4 classes. Each has a main stat that gets a class bonus: +1, plus 1 more every 10 levels.
+  - ⚔️ Warrior (STR): tracked time and boss damage
+  - 🔮 Mage (INT): quests and XP
+  - 🌿 Druid (VIT): habits and good things, healing and armor
+  - 🗡️ Rogue (WIS): gold and crits
+- Choosing a class is free the first time (the Hero tab shows a card for it). Changing class costs 300 gold
+  and resets buffs and cooldowns.
+- Each class has 6 skills, unlocking at levels 1, 5, 15, 30, 50 and 80: 3 passives and 3 actives.
+- A skill's rank is 1 + floor((level − unlock) / 10), up to 10. Its name and icon evolve at ranks 4 and 8.
+- Level-up pop-ups list new skills, rank-ups and evolutions.
+- Rewards carry a source (timer/task/habit/deed/note) so skills can target them.
+- Passive effects:
+  - xp% or gold% by source
+  - crit chance by source
+  - boss damage %
+  - armor (total damage reduction capped at 75%)
+  - heal on habit or good thing
+- Active effects: timed or charge-based buffs (xp/gold/crit), instant heal, instant gold, boss strike.
+  Each has a cooldown of 12–72 h.

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="note" android:enabled="true" android:icon="@drawable/ic_launcher_mono"
+        android:shortcutShortLabel="@string/sc_note" android:shortcutLongLabel="@string/sc_note">
+        <intent android:action="questlog.shortcut.note" android:targetPackage="com.questlog.app" android:targetClass="com.questlog.app.MainActivity">
+            <extra android:name="questlog_action" android:value="note" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="track" android:enabled="true" android:icon="@drawable/ic_launcher_mono"
+        android:shortcutShortLabel="@string/sc_track" android:shortcutLongLabel="@string/sc_track">
+        <intent android:action="questlog.shortcut.track" android:targetPackage="com.questlog.app" android:targetClass="com.questlog.app.MainActivity">
+            <extra android:name="questlog_action" android:value="track" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="tasks" android:enabled="true" android:icon="@drawable/ic_launcher_mono"
+        android:shortcutShortLabel="@string/sc_tasks" android:shortcutLongLabel="@string/sc_tasks">
+        <intent android:action="questlog.shortcut.tasks" android:targetPackage="com.questlog.app" android:targetClass="com.questlog.app.MainActivity">
+            <extra android:name="questlog_action" android:value="tasks" />
+        </intent>
+    </shortcut>
+</shortcuts>

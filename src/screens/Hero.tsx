@@ -1,0 +1,364 @@
+import { useEffect, useState } from 'react';
+import { exportData, useStore, type Data } from '../store';
+import type { Slot, StatKey } from '../types';
+import {
+  ACHIEVEMENTS, POTION, SLOTS, STAT_INFO, TIERS, TRAIN_PER_POINT, bossAt, critChance, damageReduction, gearItem, itemById, maxHp,
+  titleFor, totalStats, xpToNext, type Item,
+} from '../game';
+import { exactAlarmHint, haptic, liveUpdateStatus, openExactAlarmSettings, openLiveUpdateSettings } from '../native';
+import { uid } from '../time';
+import { Avatar } from '../components/Avatar';
+import { Bar, Chips, Sheet } from '../components/ui';
+import { DeedListEditor } from '../components/DeedEditor';
+import { NudgeSettingsBox } from '../components/AppLinker';
+import { ClassSkillsCard } from '../components/Skills';
+import { classInfo } from '../classes';
+
+export function HeroScreen() {
+  const hero = useStore((s) => s.hero);
+  const achievements = useStore((s) => s.achievements);
+  const { allocate, buyPotion } = useStore.getState();
+  const [shop, setShop] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const [slotPick, setSlotPick] = useState<Slot | null>(null);
+  const st = totalStats(hero);
+  const boss = bossAt(hero.bossIndex);
+  const mhp = maxHp(hero);
+
+  return (
+    <div className="screen">
+      <div className="hero-card">
+        <button className="btn tiny ghost settings-btn" onClick={() => setSettings(true)}>
+          ⚙️
+        </button>
+        <Avatar hero={hero} size={150} />
+        <div className="hero-name">{hero.name}</div>
+        <div className="hero-title">
+          Level {hero.level} · {titleFor(hero.level)}
+          {classInfo(hero.cls) && ` · ${classInfo(hero.cls)!.icon} ${classInfo(hero.cls)!.name}`}
+        </div>
+        <div className="hero-bars wide">
+          <div className="bar-label">
+            <span>⭐ XP</span>
+            <span>
+              {hero.xp} / {xpToNext(hero.level)}
+            </span>
+          </div>
+          <Bar value={hero.xp} max={xpToNext(hero.level)} color="linear-gradient(90deg,#8b5cf6,#ec4899)" height={10} />
+          <div className="bar-label">
+            <span>❤️ HP</span>
+            <span>
+              {hero.hp} / {mhp}
+            </span>
+          </div>
+          <Bar value={hero.hp} max={mhp} color="linear-gradient(90deg,#dc2626,#f87171)" height={10} />
+        </div>
+        <div className="row gap center">
+          <span className="gold-pill big">🪙 {hero.gold}</span>
+          <button className="btn tiny" onClick={buyPotion}>
+            🧪 Potion ({POTION.price}🪙, +{POTION.heal} HP)
+          </button>
+        </div>
+      </div>
+
+      <ClassSkillsCard />
+
+      <div className="card boss-card" style={{ ['--c' as string]: boss.color }}>
+        <div className="small upper muted">
+          Boss quest #{hero.bossIndex + 1} · {boss.zone}
+        </div>
+        <div className="boss-row">
+          <span className="boss-icon">{boss.icon}</span>
+          <div className="grow">
+            <div className="boss-name">{boss.name}</div>
+            <Bar value={boss.hp - hero.bossDmg} max={boss.hp} color={boss.color} height={12} />
+            <div className="small muted">
+              {boss.hp - hero.bossDmg} / {boss.hp} HP · drops <b className="legendary">{boss.drop.name}</b>
+            </div>
+          </div>
+        </div>
+        <div className="small muted">Every good action deals damage. Time sinks and missed habits let it hit back (x{boss.attack.toFixed(2)}).</div>
+      </div>
+
+      <div className="card">
+        <div className="row between">
+          <h3>Stats</h3>
+          {hero.statPoints > 0 && <span className="pill gold">✨ {hero.statPoints} point{hero.statPoints > 1 ? 's' : ''} to spend</span>}
+        </div>
+        {(Object.keys(STAT_INFO) as StatKey[]).map((k) => (
+          <div key={k} className="stat-line">
+            <span className="stat-icon">{STAT_INFO[k].icon}</span>
+            <div className="grow">
+              <div className="row between">
+                <b>
+                  {STAT_INFO[k].name} <span style={{ color: STAT_INFO[k].color }}>{st[k]}</span>
+                </b>
+                <span className="small muted">
+                  training {Math.floor(hero.training[k])}/{TRAIN_PER_POINT}
+                </span>
+              </div>
+              <Bar value={hero.training[k]} max={TRAIN_PER_POINT} color={STAT_INFO[k].color} height={4} />
+              <div className="small muted">{STAT_INFO[k].desc}</div>
+            </div>
+            {hero.statPoints > 0 && (
+              <button className="btn tiny primary" onClick={() => (allocate(k), haptic.tap())}>
+                +1
+              </button>
+            )}
+          </div>
+        ))}
+        <div className="small muted">
+          Crit chance {(critChance(hero) * 100).toFixed(1)}% · Damage reduction {(damageReduction(hero) * 100).toFixed(0)}% · XP bonus +{st.INT}% · Gold bonus +{st.WIS}%
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="row between">
+          <h3>Equipment</h3>
+          <button className="btn primary" onClick={() => setShop(true)}>
+            🛒 Armory
+          </button>
+        </div>
+        <div className="equip-grid">
+          {SLOTS.map((s) => {
+            const it = itemById(hero.equipped[s.slot]);
+            return (
+              <button key={s.slot} className={`equip-slot ${it?.legendary ? 'legendary-border' : ''}`} onClick={() => setSlotPick(s.slot)}>
+                <span className="equip-icon" style={{ color: it?.color }}>
+                  {s.icon}
+                </span>
+                <span className="small">{it ? it.name : `No ${s.name.toLowerCase()}`}</span>
+                {it && <span className="tiny-stats">{statStr(it)}</span>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="card">
+        <h3>
+          Achievements {Object.keys(achievements).length}/{ACHIEVEMENTS.length}
+        </h3>
+        <div className="ach-grid">
+          {ACHIEVEMENTS.map((a) => (
+            <div key={a.id} className={`ach ${achievements[a.id] ? 'on' : ''}`} title={a.desc}>
+              <span>{achievements[a.id] ? a.icon : '🔒'}</span>
+              <b>{a.name}</b>
+              <small>{a.desc}</small>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {shop && <Shop onClose={() => setShop(false)} />}
+      {slotPick && <SlotPicker slot={slotPick} onClose={() => setSlotPick(null)} />}
+      {settings && <Settings onClose={() => setSettings(false)} />}
+    </div>
+  );
+}
+
+const statStr = (it: Item) =>
+  Object.entries(it.stats)
+    .map(([k, v]) => `+${v} ${k}`)
+    .join(' ');
+
+function Shop({ onClose }: { onClose: () => void }) {
+  const hero = useStore((s) => s.hero);
+  const buy = useStore((s) => s.buyItem);
+  const [slot, setSlot] = useState<Slot>('weapon');
+  const [preview, setPreview] = useState<string | null>(null);
+  const prevItem = itemById(preview ?? undefined);
+  return (
+    <Sheet open onClose={onClose} title="🛒 Armory">
+      <div className="shop-preview">
+        <Avatar hero={hero} size={110} preview={preview ? { [slot]: preview } : undefined} />
+        <div>
+          <div className="gold-pill big">🪙 {hero.gold}</div>
+          {prevItem && (
+            <div className="small">
+              <b>{prevItem.name}</b>
+              <br />
+              {statStr(prevItem)}
+            </div>
+          )}
+        </div>
+      </div>
+      <Chips options={SLOTS.map((s) => ({ value: s.slot, label: s.icon }))} value={slot} onChange={(s) => (setSlot(s), setPreview(null))} />
+      <div className="shop-list">
+        {TIERS.map((_, i) => {
+          const it = gearItem(slot, i);
+          const owned = hero.owned.includes(it.id);
+          const locked = hero.level < it.level;
+          const afford = hero.gold >= it.price;
+          return (
+            <div key={it.id} className={`shop-item ${locked ? 'locked' : ''} ${preview === it.id ? 'sel' : ''}`} onClick={() => setPreview(it.id)}>
+              <span className="swatch" style={{ background: it.color, borderColor: it.trim, boxShadow: it.glow ? `0 0 10px ${it.glow}` : undefined }} />
+              <div className="grow">
+                <b>{it.name}</b>
+                <div className="small muted">
+                  {statStr(it)}
+                  {locked && ` · 🔒 Lv ${it.level}`}
+                </div>
+              </div>
+              {owned ? (
+                <span className="pill">Owned</span>
+              ) : (
+                <button
+                  className={`btn tiny ${afford && !locked ? 'primary' : ''}`}
+                  disabled={locked || !afford}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    buy(it.id);
+                    haptic.good();
+                  }}
+                >
+                  🪙 {it.price}
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <p className="small muted">Legendary gear drops only from bosses.</p>
+    </Sheet>
+  );
+}
+
+function SlotPicker({ slot, onClose }: { slot: Slot; onClose: () => void }) {
+  const hero = useStore((s) => s.hero);
+  const equip = useStore((s) => s.equip);
+  const owned = hero.owned.map((id) => itemById(id)!).filter((it) => it && it.slot === slot);
+  const name = SLOTS.find((s) => s.slot === slot)!.name;
+  return (
+    <Sheet open onClose={onClose} title={`Choose ${name.toLowerCase()}`}>
+      {owned.length === 0 && <p className="muted">You don’t own any yet. Visit the Armory!</p>}
+      {owned.map((it) => (
+        <button key={it.id} className={`shop-item ${hero.equipped[slot] === it.id ? 'sel' : ''}`} onClick={() => (equip(slot, it.id), onClose())}>
+          <span className="swatch" style={{ background: it.color, borderColor: it.trim }} />
+          <div className="grow">
+            <b className={it.legendary ? 'legendary' : ''}>{it.name}</b>
+            <div className="small muted">{statStr(it)}</div>
+          </div>
+          {hero.equipped[slot] === it.id && <span className="pill">Equipped</span>}
+        </button>
+      ))}
+      {hero.equipped[slot] && (
+        <button className="btn ghost" onClick={() => (equip(slot, undefined), onClose())}>
+          Unequip
+        </button>
+      )}
+    </Sheet>
+  );
+}
+
+const SKINS = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac', '#a1665e'];
+const HAIRS = ['#4a3020', '#1f1a17', '#d6b370', '#a0522d', '#e5e5e5', '#7c3aed', '#ef4444', '#22d3ee'];
+
+function Settings({ onClose }: { onClose: () => void }) {
+  const hero = useStore((s) => s.hero);
+  const settings = useStore((s) => s.settings);
+  const deeds = useStore((s) => s.deeds);
+  const { updateHero, saveDeeds, importData, resetAll, toast } = useStore.getState();
+  const [hint, setHint] = useState<string | null>(null);
+  const [live, setLive] = useState<{ supported: boolean; allowed: boolean } | null>(null);
+  useEffect(() => {
+    exactAlarmHint().then(setHint);
+    liveUpdateStatus().then(setLive);
+    const t = setInterval(() => liveUpdateStatus().then(setLive), 2000);
+    return () => clearInterval(t);
+  }, []);
+
+  const doExport = async () => {
+    const json = JSON.stringify(exportData());
+    try {
+      await navigator.clipboard.writeText(json);
+      toast('Backup copied to clipboard. Paste it somewhere safe.', 'good');
+    } catch {
+      prompt('Copy this backup:', json);
+    }
+  };
+  const doImport = () => {
+    const raw = prompt('Paste your backup JSON:');
+    if (!raw) return;
+    try {
+      const d = JSON.parse(raw) as Data;
+      if (!d.hero || !d.activities) throw new Error('bad');
+      if (confirm('Replace ALL current data with this backup?')) {
+        importData(d);
+        toast('Backup restored', 'good');
+      }
+    } catch {
+      toast('That doesn’t look like a valid backup', 'bad');
+    }
+  };
+
+  return (
+    <Sheet open onClose={onClose} title="⚙️ Settings">
+      <label className="field">
+        <span>Hero name</span>
+        <input value={hero.name} onChange={(e) => updateHero({ name: e.target.value.slice(0, 24) })} />
+      </label>
+      <h3>Appearance</h3>
+      <div className="color-pick">
+        {SKINS.map((c) => (
+          <button key={c} className={hero.skin === c ? 'on' : ''} style={{ background: c }} onClick={() => updateHero({ skin: c })} />
+        ))}
+      </div>
+      <div className="color-pick">
+        {HAIRS.map((c) => (
+          <button key={c} className={hero.hair === c ? 'on' : ''} style={{ background: c }} onClick={() => updateHero({ hair: c })} />
+        ))}
+      </div>
+      <label className="check-row">
+        <input type="checkbox" checked={settings.haptics} onChange={(e) => useStore.setState({ settings: { ...settings, haptics: e.target.checked } })} />
+        Vibration feedback
+      </label>
+      {live && (
+        <div className={live.supported && live.allowed ? 'ok-box' : 'warn-box'}>
+          <b>📌 Pinned timer notification</b>
+          <div className="small">
+            {!live.supported
+              ? 'Your Android version doesn’t support Live Updates. Running timers are still pinned high in the shade and shown on the lock screen.'
+              : live.allowed
+                ? 'Live Updates are on: running timers sit at the very top of your notifications and lock screen, with a time chip in the status bar.'
+                : 'Turn on Live Updates to pin running timers to the very top of your notifications and lock screen.'}
+          </div>
+          {live.supported && !live.allowed && (
+            <button className="btn tiny primary" style={{ marginTop: 8 }} onClick={openLiveUpdateSettings}>
+              Turn on Live Updates
+            </button>
+          )}
+        </div>
+      )}
+      {hint && (
+        <div className="warn-box">
+          {hint}{' '}
+          <button className="btn tiny" onClick={openExactAlarmSettings}>
+            Allow exact alarms
+          </button>
+        </div>
+      )}
+
+      <NudgeSettingsBox />
+
+      <h3>Good deeds list (break timer)</h3>
+      <DeedListEditor />
+
+      <h3>Backup</h3>
+      <div className="row gap">
+        <button className="btn grow" onClick={doExport}>
+          ⬆️ Export
+        </button>
+        <button className="btn grow" onClick={doImport}>
+          ⬇️ Import
+        </button>
+      </div>
+      <button
+        className="btn ghost danger-text"
+        onClick={() => confirm('Erase EVERYTHING and start over?') && confirm('Really? This cannot be undone.') && (resetAll(), onClose())}
+      >
+        Reset all data
+      </button>
+    </Sheet>
+  );
+}

@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Questlog</string>
+    <string name="title_activity_main">Questlog</string>
+    <string name="package_name">com.questlog.app</string>
+    <string name="custom_url_scheme">com.questlog.app</string>
+    <string name="sc_note">Quick note</string>
+    <string name="sc_track">Timers</string>
+    <string name="sc_tasks">Quests</string>
+</resources>

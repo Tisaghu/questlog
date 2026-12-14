@@ -1,0 +1,98 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+
+export function useNow(ms = 1000) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), ms);
+    return () => clearInterval(t);
+  }, [ms]);
+  return now;
+}
+
+/** Android back button: open sheets/overlays register a close handler; back closes the newest one */
+export const backStack: (() => void)[] = [];
+export function useBackHandler(active: boolean, handler: () => void) {
+  const ref = useRef(handler);
+  ref.current = handler;
+  useEffect(() => {
+    if (!active) return;
+    const fn = () => ref.current();
+    backStack.push(fn);
+    return () => {
+      const i = backStack.lastIndexOf(fn);
+      if (i >= 0) backStack.splice(i, 1);
+    };
+  }, [active]);
+}
+
+export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title?: string; children: ReactNode }) {
+  useBackHandler(open, onClose);
+  if (!open) return null;
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-handle" />
+        {title && <h2 className="sheet-title">{title}</h2>}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function Ring({ value, max, size = 56, stroke = 6, color, children }: { value: number; max: number; size?: number; stroke?: number; color: string; children?: ReactNode }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const pct = max > 0 ? Math.min(1, value / max) : 0;
+  return (
+    <div className="ring" style={{ width: size, height: size }}>
+      <svg width={size} height={size}>
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="#ffffff14" strokeWidth={stroke} fill="none" />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={color}
+          strokeWidth={stroke}
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - pct)}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          style={{ transition: 'stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)' }}
+        />
+      </svg>
+      <div className="ring-inner">{children}</div>
+    </div>
+  );
+}
+
+export function Bar({ value, max, color, height = 8 }: { value: number; max: number; color: string; height?: number }) {
+  const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
+  return (
+    <div className="bar" style={{ height }}>
+      <div className="bar-fill" style={{ width: `${pct}%`, background: color }} />
+    </div>
+  );
+}
+
+export function Chips<T extends string | number>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div className="chips">
+      {options.map((o) => (
+        <button key={String(o.value)} className={`chip ${o.value === value ? 'on' : ''}`} onClick={() => onChange(o.value)}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Empty({ icon, text, children }: { icon: string; text: string; children?: ReactNode }) {
+  return (
+    <div className="empty">
+      <div className="empty-icon">{icon}</div>
+      <p>{text}</p>
+      {children}
+    </div>
+  );
+}

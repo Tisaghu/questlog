@@ -1,0 +1,295 @@
+import type { Difficulty, Hero, Slot, StatKey } from './types';
+
+import type { Activity } from './types';
+import { classStatBonus, passive } from './classes';
+
+export const MAX_LEVEL = 150;
+
+export function daysInMonth(t = Date.now()): number {
+  const d = new Date(t);
+  return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+}
+
+/** monthly goal: the one you set, or your weekly goal scaled to this month's length */
+export function monthlyGoal(a: Activity, t = Date.now()): number | undefined {
+  if (a.kind !== 'good') return undefined;
+  if (a.monthlyTarget) return a.monthlyTarget;
+  const w = weeklyGoal(a);
+  return w ? Math.round((w * daysInMonth(t)) / 7) : undefined;
+}
+
+/** weekly goal: the one you set, or 7 × your daily goal */
+export function weeklyGoal(a: Activity): number | undefined {
+  if (a.kind !== 'good') return undefined;
+  return a.weeklyTarget ?? (a.dailyTarget ? a.dailyTarget * 7 : undefined);
+}
+export const xpToNext = (level: number) => 100 + 20 * level;
+
+export const STAT_INFO: Record<StatKey, { name: string; color: string; icon: string; desc: string }> = {
+  STR: { name: 'Strength', color: '#f87171', icon: '💪', desc: 'More damage to bosses. Trained by physical activities.' },
+  INT: { name: 'Intellect', color: '#60a5fa', icon: '🧠', desc: '+1% XP per point. Trained by completing tasks.' },
+  VIT: { name: 'Vitality', color: '#4ade80', icon: '❤️', desc: '+5 max HP and less damage taken. Trained by habits.' },
+  WIS: { name: 'Wisdom', color: '#c084fc', icon: '🔮', desc: 'Crit chance and +1% gold per point. Trained by mindful activities.' },
+};
+
+export const TITLES = [
+  'Wanderer', 'Novice', 'Apprentice', 'Squire', 'Adventurer', 'Pathfinder', 'Ranger', 'Knight-Errant',
+  'Knight', 'Vanguard', 'Champion', 'Warden', 'Paladin', 'Battlemage', 'Spellblade', 'Warlord',
+  'Hero', 'Dragonslayer', 'Legend', 'Mythic', 'Titan', 'Ascendant', 'Starwalker', 'Demigod',
+  'Celestial', 'Eternal', 'Paragon', 'Worldshaper', 'Timeless', 'The Unbroken', 'Questlord',
+];
+export const titleFor = (level: number) => TITLES[Math.min(TITLES.length - 1, Math.floor(level / 5))];
+
+export const DIFFICULTY_XP: Record<Difficulty, number> = { trivial: 5, easy: 10, medium: 20, hard: 40 };
+export const SUBTASK_XP = 4;
+export const HABIT_XP = 12;
+export const DEED_XP = 8;
+export const NOTE_XP = 1;
+export const TRAIN_PER_POINT = 300;
+export const POTION = { price: 25, heal: 30 };
+
+// ---------- gear ----------
+export interface Tier {
+  name: string;
+  color: string;
+  trim: string;
+  level: number;
+  price: number;
+  glow?: string;
+}
+
+export const TIERS: Tier[] = [
+  { name: 'Wooden', color: '#9a6b3f', trim: '#6b4423', level: 1, price: 20 },
+  { name: 'Copper', color: '#c27a48', trim: '#7a4424', level: 3, price: 40 },
+  { name: 'Bronze', color: '#cd8f3a', trim: '#7d5419', level: 6, price: 70 },
+  { name: 'Iron', color: '#8d939c', trim: '#545a63', level: 10, price: 110 },
+  { name: 'Steel', color: '#bfc9d3', trim: '#6c7884', level: 15, price: 160 },
+  { name: 'Silver', color: '#e6edf4', trim: '#9aa8b6', level: 20, price: 230 },
+  { name: 'Golden', color: '#f5c542', trim: '#a87b12', level: 26, price: 320 },
+  { name: 'Mithril', color: '#86dcec', trim: '#2f8ea3', level: 32, price: 430, glow: '#86dcec' },
+  { name: 'Obsidian', color: '#3b2f4a', trim: '#a855f7', level: 39, price: 560, glow: '#a855f7' },
+  { name: 'Dragonbone', color: '#ece0c4', trim: '#dc2626', level: 46, price: 720, glow: '#f97316' },
+  { name: 'Runic', color: '#4f7cff', trim: '#bfdbfe', level: 54, price: 900, glow: '#60a5fa' },
+  { name: 'Starforged', color: '#a78bfa', trim: '#fde68a', level: 63, price: 1120, glow: '#c4b5fd' },
+  { name: 'Celestial', color: '#fff3b0', trim: '#38bdf8', level: 73, price: 1380, glow: '#fef08a' },
+  { name: 'Void', color: '#1e1040', trim: '#ec4899', level: 85, price: 1700, glow: '#ec4899' },
+  { name: 'Eternal', color: '#ffffff', trim: '#f472b6', level: 100, price: 2200, glow: '#ffffff' },
+];
+
+export const SLOTS: { slot: Slot; name: string; icon: string; mult: number; stats: Partial<Record<StatKey, number>> }[] = [
+  { slot: 'weapon', name: 'Sword', icon: '🗡️', mult: 1.2, stats: { STR: 2 } },
+  { slot: 'helmet', name: 'Helm', icon: '⛑️', mult: 0.9, stats: { INT: 1.5 } },
+  { slot: 'armor', name: 'Armor', icon: '🛡️', mult: 1.3, stats: { VIT: 2 } },
+  { slot: 'shield', name: 'Shield', icon: '🔰', mult: 1.0, stats: { VIT: 1, STR: 1 } },
+  { slot: 'boots', name: 'Boots', icon: '🥾', mult: 0.7, stats: { WIS: 1, INT: 0.5 } },
+  { slot: 'cape', name: 'Cape', icon: '🧣', mult: 0.8, stats: { WIS: 1.5 } },
+];
+
+export interface Item {
+  id: string;
+  slot: Slot;
+  name: string;
+  tier: number; // visual tier
+  price: number;
+  level: number;
+  stats: Partial<Record<StatKey, number>>;
+  legendary?: boolean;
+  color: string;
+  trim: string;
+  glow?: string;
+}
+
+export function gearItem(slot: Slot, tier: number): Item {
+  const s = SLOTS.find((x) => x.slot === slot)!;
+  const t = TIERS[tier];
+  const stats: Partial<Record<StatKey, number>> = {};
+  for (const [k, v] of Object.entries(s.stats)) stats[k as StatKey] = Math.round(v! * (tier + 1));
+  return {
+    id: `${slot}:${tier}`,
+    slot,
+    name: `${t.name} ${s.name}`,
+    tier,
+    price: Math.round(t.price * s.mult),
+    level: t.level,
+    stats,
+    color: t.color,
+    trim: t.trim,
+    glow: t.glow,
+  };
+}
+
+// ---------- bosses ----------
+export interface Boss {
+  name: string;
+  icon: string;
+  zone: string;
+  hp: number;
+  attack: number; // multiplier on damage taken while fighting
+  color: string;
+  drop: { slot: Slot; name: string };
+}
+
+const ZONES = ['Mossy Hollow', 'Sunken Ruins', 'Ashen Peaks', 'Frostveil', 'The Clockwork City', 'Shadowmere', 'Skyreach', 'The Void Gate'];
+const BOSS_DEFS: [string, string, string, Slot, string][] = [
+  ['Slime of Sloth', '🟢', '#4ade80', 'boots', 'Slimewalkers'],
+  ['Goblin Procrastinator', '👺', '#84cc16', 'weapon', 'Deadline Dagger'],
+  ['The Snooze Bat', '🦇', '#a78bfa', 'cape', 'Nightwing Cloak'],
+  ['Murk Toad', '🐸', '#22c55e', 'shield', 'Lilypad Aegis'],
+  ['Drowned Scrollkeeper', '📜', '#38bdf8', 'helmet', 'Crown of Lists'],
+  ['Kraken of Clutter', '🐙', '#0ea5e9', 'armor', 'Tidewoven Mail'],
+  ['Cinder Imp', '😈', '#f97316', 'weapon', 'Emberfang'],
+  ['Magma Golem', '🗿', '#ef4444', 'shield', 'Molten Bulwark'],
+  ['Phoenix of Burnout', '🐦‍🔥', '#fb923c', 'cape', 'Rebirth Plume'],
+  ['Frost Wraith', '👻', '#93c5fd', 'helmet', 'Rimefrost Circlet'],
+  ['Yeti of Inertia', '🦍', '#e0f2fe', 'boots', 'Avalanche Treads'],
+  ['Glacier Wyrm', '🐉', '#67e8f9', 'armor', 'Wyrmscale Plate'],
+  ['Clockwork Distraction', '⚙️', '#fbbf24', 'weapon', 'Gearbreaker'],
+  ['The Infinite Feed', '📱', '#f472b6', 'helmet', 'Focus Visor'],
+  ['Automaton Prime', '🤖', '#94a3b8', 'shield', 'Cog Aegis'],
+  ['Shade of Doubt', '🌑', '#6366f1', 'cape', 'Mantle of Resolve'],
+  ['Mire Hag', '🧙', '#a3e635', 'boots', 'Bogstrider Boots'],
+  ['Lich of Excuses', '💀', '#c4b5fd', 'armor', 'Phylactery Plate'],
+  ['Storm Roc', '🦅', '#60a5fa', 'weapon', 'Thunderbrand'],
+  ['Sky Leviathan', '🐋', '#7dd3fc', 'helmet', 'Stormcaller Helm'],
+  ['Cloud Titan', '⛈️', '#e2e8f0', 'shield', 'Thunderhead Shield'],
+  ['Void Watcher', '👁️', '#ec4899', 'cape', 'Starless Shroud'],
+  ['Entropy Serpent', '🐍', '#d946ef', 'boots', 'Riftwalkers'],
+  ['The Unmade King', '👑', '#fde047', 'armor', 'Regalia of Discipline'],
+];
+
+export const BOSSES: Boss[] = BOSS_DEFS.map(([name, icon, color, slot, dropName], i) => ({
+  name,
+  icon,
+  color,
+  zone: ZONES[Math.floor(i / 3)],
+  hp: Math.round(250 * Math.pow(i + 1, 1.45)),
+  attack: 1 + i * 0.05,
+  drop: { slot, name: dropName },
+}));
+
+/** endless scaling bosses after the chain */
+export function bossAt(i: number): Boss {
+  if (i < BOSSES.length) return BOSSES[i];
+  const base = BOSSES[i % BOSSES.length];
+  const cycle = Math.floor(i / BOSSES.length);
+  return {
+    ...base,
+    name: `${base.name} ${['', 'II', 'III', 'IV', 'V', 'VI'][Math.min(5, cycle)] || '∞'}`.trim(),
+    zone: `Echoes of ${base.zone}`,
+    hp: Math.round(250 * Math.pow(i + 1, 1.45)),
+    attack: base.attack + cycle * 0.3,
+  };
+}
+
+export function legendaryItem(bossIdx: number): Item {
+  const b = bossAt(bossIdx);
+  const tier = Math.min(14, Math.floor(bossIdx * 0.6) + 1);
+  const s = SLOTS.find((x) => x.slot === b.drop.slot)!;
+  const stats: Partial<Record<StatKey, number>> = {};
+  for (const [k, v] of Object.entries(s.stats)) stats[k as StatKey] = Math.round(v! * (tier + 1) + 3 + bossIdx * 0.3);
+  return {
+    id: `leg:${bossIdx}`,
+    slot: b.drop.slot,
+    name: bossIdx >= BOSSES.length ? `${b.drop.name} +${Math.floor(bossIdx / BOSSES.length)}` : b.drop.name,
+    tier,
+    price: 0,
+    level: 1,
+    stats,
+    legendary: true,
+    color: b.color,
+    trim: '#fde68a',
+    glow: b.color,
+  };
+}
+
+export function itemById(id: string | undefined): Item | undefined {
+  if (!id) return undefined;
+  if (id.startsWith('leg:')) return legendaryItem(Number(id.slice(4)));
+  const [slot, tier] = id.split(':');
+  return gearItem(slot as Slot, Number(tier));
+}
+
+export function totalStats(h: Hero): Record<StatKey, number> {
+  const out: Record<StatKey, number> = { STR: 0, INT: 0, VIT: 0, WIS: 0 };
+  for (const k of Object.keys(out) as StatKey[]) out[k] = h.stats[k] + h.trained[k];
+  for (const [k, v] of Object.entries(classStatBonus(h))) out[k as StatKey] += v!;
+  for (const id of Object.values(h.equipped)) {
+    const it = itemById(id);
+    if (!it) continue;
+    for (const [k, v] of Object.entries(it.stats)) out[k as StatKey] += v!;
+  }
+  return out;
+}
+
+export const maxHp = (h: Hero) => 50 + h.level * 2 + totalStats(h).VIT * 5;
+export const critChance = (h: Hero) => Math.min(0.3, 0.03 + totalStats(h).WIS * 0.004);
+export const damageReduction = (h: Hero) => Math.min(0.75, Math.min(0.6, totalStats(h).VIT * 0.008) + passive(h, 'armor') / 100);
+
+// ---------- achievements ----------
+export interface AchCtx {
+  level: number;
+  goodMinutes: number;
+  badFreeDays: number;
+  tasksDone: number;
+  habitBestStreak: number;
+  habitChecks: number;
+  notes: number;
+  deeds: number;
+  bosses: number;
+  gold: number;
+  ownedCount: number;
+  longestSession: number;
+}
+
+export const ACHIEVEMENTS: { id: string; name: string; desc: string; icon: string; test: (c: AchCtx) => boolean }[] = [
+  { id: 'first-session', name: 'First Steps', desc: 'Log your first good activity', icon: '👣', test: (c) => c.goodMinutes > 0 },
+  { id: 'good-10h', name: 'Ten Hours In', desc: '10 hours of good activities', icon: '⏳', test: (c) => c.goodMinutes >= 600 },
+  { id: 'good-50h', name: 'Dedicated', desc: '50 hours of good activities', icon: '🔥', test: (c) => c.goodMinutes >= 3000 },
+  { id: 'good-100h', name: 'Centurion', desc: '100 hours of good activities', icon: '🏛️', test: (c) => c.goodMinutes >= 6000 },
+  { id: 'good-500h', name: 'Mastery Path', desc: '500 hours of good activities', icon: '🗻', test: (c) => c.goodMinutes >= 30000 },
+  { id: 'good-1000h', name: 'Thousand Hours', desc: '1000 hours of good activities', icon: '🌌', test: (c) => c.goodMinutes >= 60000 },
+  { id: 'long-session', name: 'Deep Work', desc: 'A single good session of 2+ hours', icon: '🧘', test: (c) => c.longestSession >= 120 },
+  { id: 'task-1', name: 'Checked Off', desc: 'Complete a task', icon: '✅', test: (c) => c.tasksDone >= 1 },
+  { id: 'task-25', name: 'Getting Things Done', desc: 'Complete 25 tasks', icon: '📋', test: (c) => c.tasksDone >= 25 },
+  { id: 'task-100', name: 'Taskmaster', desc: 'Complete 100 tasks', icon: '🏆', test: (c) => c.tasksDone >= 100 },
+  { id: 'task-500', name: 'Unstoppable', desc: 'Complete 500 tasks', icon: '🚀', test: (c) => c.tasksDone >= 500 },
+  { id: 'streak-3', name: 'Warming Up', desc: '3-day habit streak', icon: '🌱', test: (c) => c.habitBestStreak >= 3 },
+  { id: 'streak-7', name: 'One Week Strong', desc: '7-day habit streak', icon: '🌿', test: (c) => c.habitBestStreak >= 7 },
+  { id: 'streak-30', name: 'Monthly Ritual', desc: '30-day habit streak', icon: '🌳', test: (c) => c.habitBestStreak >= 30 },
+  { id: 'streak-100', name: 'Iron Discipline', desc: '100-day habit streak', icon: '⛓️', test: (c) => c.habitBestStreak >= 100 },
+  { id: 'streak-365', name: 'Year of Will', desc: '365-day habit streak', icon: '👑', test: (c) => c.habitBestStreak >= 365 },
+  { id: 'habit-100', name: 'Creature of Habit', desc: '100 habit check-ins', icon: '📅', test: (c) => c.habitChecks >= 100 },
+  { id: 'note-10', name: 'Idea Machine', desc: 'Jot down 10 notes', icon: '💡', test: (c) => c.notes >= 10 },
+  { id: 'note-100', name: 'Archivist', desc: 'Jot down 100 notes', icon: '🗃️', test: (c) => c.notes >= 100 },
+  { id: 'deed-1', name: 'Good Interrupt', desc: 'Do one good thing on a break timer', icon: '⏰', test: (c) => c.deeds >= 1 },
+  { id: 'deed-50', name: 'Habitual Hero', desc: '50 good deeds on breaks', icon: '🦸', test: (c) => c.deeds >= 50 },
+  { id: 'deed-250', name: 'Kindness Engine', desc: '250 good deeds on breaks', icon: '♾️', test: (c) => c.deeds >= 250 },
+  { id: 'lvl-5', name: 'Level 5', desc: 'Reach level 5', icon: '⭐', test: (c) => c.level >= 5 },
+  { id: 'lvl-10', name: 'Level 10', desc: 'Reach level 10', icon: '🌟', test: (c) => c.level >= 10 },
+  { id: 'lvl-25', name: 'Level 25', desc: 'Reach level 25', icon: '💫', test: (c) => c.level >= 25 },
+  { id: 'lvl-50', name: 'Level 50', desc: 'Reach level 50', icon: '✨', test: (c) => c.level >= 50 },
+  { id: 'lvl-100', name: 'Level 100', desc: 'Reach level 100', icon: '🌠', test: (c) => c.level >= 100 },
+  { id: 'boss-1', name: 'Boss Slayer', desc: 'Defeat your first boss', icon: '⚔️', test: (c) => c.bosses >= 1 },
+  { id: 'boss-6', name: 'Zone Clearer', desc: 'Defeat 6 bosses', icon: '🗺️', test: (c) => c.bosses >= 6 },
+  { id: 'boss-24', name: 'Saga Complete', desc: 'Defeat The Unmade King', icon: '🐲', test: (c) => c.bosses >= 24 },
+  { id: 'gold-1000', name: 'Treasure Hoard', desc: 'Hold 1000 gold', icon: '💰', test: (c) => c.gold >= 1000 },
+  { id: 'gear-6', name: 'Fully Kitted', desc: 'Own 6 pieces of gear', icon: '🎽', test: (c) => c.ownedCount >= 6 },
+  { id: 'gear-30', name: 'Collector', desc: 'Own 30 pieces of gear', icon: '🧳', test: (c) => c.ownedCount >= 30 },
+  { id: 'clean-7', name: 'Clean Week', desc: '7 days with no bad-activity time', icon: '🕊️', test: (c) => c.badFreeDays >= 7 },
+];
+
+export const MILESTONES_H = [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000];
+
+export const DEFAULT_DEEDS = [
+  ['💪', '10 push-ups'],
+  ['💧', 'Drink a glass of water'],
+  ['🍎', 'Eat something healthy'],
+  ['🧘', 'Stretch for 2 minutes'],
+  ['🌬️', '10 deep breaths'],
+  ['🚶', 'Walk around / step outside'],
+  ['🧹', 'Tidy one thing'],
+  ['🦵', '10 squats'],
+  ['👀', 'Look away from screens for 1 min'],
+];
+
+export const ACTIVITY_COLORS = ['#22c55e', '#06b6d4', '#8b5cf6', '#f59e0b', '#ec4899', '#3b82f6', '#14b8a6', '#ef4444', '#f97316', '#a3a3a3'];

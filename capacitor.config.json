@@ -1,0 +1,15 @@
+{
+  "appId": "com.questlog.app",
+  "appName": "Questlog",
+  "webDir": "dist",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_quest",
+      "iconColor": "#8B5CF6"
+    }
+  },
+  "android": {
+    "backgroundColor": "#0f0d17",
+    "adjustMarginsForEdgeToEdge": "disable"
+  }
+}

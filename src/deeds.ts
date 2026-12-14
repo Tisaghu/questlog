@@ -1,0 +1,52 @@
+import type { DeedLog } from './types';
+
+export interface DeedParts {
+  /** reps/amount per log, e.g. 10 for "10 push-ups"; 1 when no number */
+  count: number;
+  /** what is counted, e.g. "push-ups"; the whole text when no number */
+  unit: string;
+  /** grouping key, e.g. "pushups" */
+  key: string;
+  /** true when the text started with a number (reps), false for "times done" */
+  counted: boolean;
+}
+
+/** "10 push-ups" -> 10 × push-ups; "15x squats" -> 15 × squats; "Drink water" -> 1 × Drink water */
+export function parseDeed(text: string): DeedParts {
+  const m = text.trim().match(/^(\d+)\s*(?:x|×)?\s+(.+)$/i) ?? text.trim().match(/^(\d+)(?:x|×)\s*(.+)$/i);
+  const unit = (m ? m[2] : text).trim();
+  const key = unit.toLowerCase().replace(/[^a-z0-9]/g, '') || unit.toLowerCase();
+  return m ? { count: Number(m[1]), unit, key, counted: true } : { count: 1, unit, key, counted: false };
+}
+
+export interface DeedTotal {
+  key: string;
+  emoji: string;
+  unit: string;
+  counted: boolean;
+  total: number; // reps (or times, when not counted)
+  times: number; // how many logs
+}
+
+export function tallyDeeds(log: DeedLog[], from = 0, to = Infinity): Map<string, DeedTotal> {
+  const out = new Map<string, DeedTotal>();
+  for (const l of log) {
+    if (l.at < from || l.at >= to) continue;
+    const p = parseDeed(l.text);
+    const cur = out.get(p.key) ?? { key: p.key, emoji: l.emoji, unit: p.unit, counted: p.counted, total: 0, times: 0 };
+    cur.total += p.count;
+    cur.times += 1;
+    cur.emoji = l.emoji;
+    cur.unit = p.unit;
+    out.set(p.key, cur);
+  }
+  return out;
+}
+
+export const REP_MILESTONES = [100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
+export const TIMES_MILESTONES = [10, 25, 50, 100, 250, 500, 1000, 2500];
+
+/** "30 push-ups" / "3× Drink a glass of water" */
+export function fmtDeedTotal(t: { total: number; unit: string; counted: boolean }): string {
+  return t.counted ? `${t.total.toLocaleString()} ${t.unit}` : `${t.total}× ${t.unit}`;
+}

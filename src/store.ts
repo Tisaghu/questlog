@@ -1,0 +1,1179 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { CLASS_CHANGE_COST, bonusesFor, classInfo, classSkills, consumeCharges, describe, passive, skillById, skillIcon, skillName, skillRank, type ClassId, type Src } from './classes';
+import type {
+  Activity, BreakTimer, CelebrationEvent, Deed, DeedLog, Difficulty, Habit, Hero, Note, Running,
+  Session, Slot, StatKey, Task, Toast,
+} from './types';
+import {
+  ACHIEVEMENTS, AchCtx, DEED_XP, DEFAULT_DEEDS, DIFFICULTY_XP, HABIT_XP, MAX_LEVEL, MILESTONES_H, NOTE_XP,
+  POTION, SUBTASK_XP, TRAIN_PER_POINT, bossAt, critChance, damageReduction, itemById, legendaryItem, maxHp,
+  monthlyGoal, titleFor, totalStats, weeklyGoal, xpToNext,
+} from './game';
+import { DAY, MIN, addDays, dayKey, keyToDate, fmtDate, fmtDur, minutesByDay, minutesIn, startOfDay, startOfMonth, startOfWeek, uid } from './time';
+
+import { nextOccurrence } from './recur';
+import { activityNowLine, activityWeekLine, compare, dataStart, diffText, toneIcon } from './insights';
+import { REP_MILESTONES, TIMES_MILESTONES, fmtDeedTotal, parseDeed, tallyDeeds } from './deeds';
+
+// ---------------- helpers ----------------
+export function subtreeIds(tasks: Task[], rootId: string): Set<string> {
+  const ids = new Set([rootId]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const t of tasks) if (t.parentId && ids.has(t.parentId) && !ids.has(t.id)) (ids.add(t.id), (grew = true));
+  }
+  return ids;
+}
+
+/** fresh, undone copies of a recurring task + its subtasks, shifted to the next occurrence */
+function spawnNext(tasks: Task[], t: Task): Task[] {
+  const due = t.due ?? Date.now();
+  const nextDue = nextOccurrence(t.repeat!, due);
+  const delta = nextDue - due;
+  const idMap = new Map<string, string>();
+  const tree = subtreeIds(tasks, t.id);
+  const out: Task[] = [];
+  const now = Date.now();
+  for (const x of [t, ...tasks.filter((y) => tree.has(y.id) && y.id !== t.id)]) {
+    const nid = uid();
+    idMap.set(x.id, nid);
+    out.push({
+      ...x,
+      id: nid,
+      parentId: x.id === t.id ? null : (idMap.get(x.parentId!) ?? null),
+      done: false,
+      doneAt: undefined,
+      nextId: undefined,
+      createdAt: now + out.length,
+      due: x.id === t.id ? nextDue : x.due !== undefined ? x.due + delta : undefined,
+      remindAt: x.remindAt !== undefined ? x.remindAt + delta : undefined,
+    });
+  }
+  return out;
+}
+
+export function isScheduled(h: Habit, t: number) {
+  return h.days.length === 0 || h.days.includes(new Date(t).getDay());
+}
+
+export function habitStreak(h: Habit, now = Date.now()): number {
+  let t = startOfDay(now);
+  if (!h.completions[dayKey(t)]) t = addDays(t, -1); // today not done yet doesn't break streak
+  const created = startOfDay(h.createdAt);
+  let streak = 0;
+  for (let i = 0; i < 2000 && t >= created; i++) {
+    const done = !!h.completions[dayKey(t)];
+    if (done) streak++;
+    else if (isScheduled(h, t)) break;
+    t = addDays(t, -1);
+  }
+  return streak;
+}
+
+export const streakMult = (streak: number) => 1 + Math.min(streak, 50) * 0.02;
+
+function newHero(): Hero {
+  return {
+    name: 'Hero',
+    level: 1,
+    xp: 0,
+    totalXp: 0,
+    gold: 0,
+    hp: 52,
+    statPoints: 0,
+    stats: { STR: 0, INT: 0, VIT: 0, WIS: 0 },
+    training: { STR: 0, INT: 0, VIT: 0, WIS: 0 },
+    trained: { STR: 0, INT: 0, VIT: 0, WIS: 0 },
+    owned: [],
+    equipped: {},
+    bossIndex: 0,
+    bossDmg: 0,
+    bossesDefeated: 0,
+    knockouts: 0,
+    skin: '#f1c27d',
+    hair: '#4a3020',
+  };
+}
+
+const defaultActivities = (): Activity[] => [
+  { id: uid(), name: 'Exercise', emoji: '🏋️', color: '#22c55e', kind: 'good', stat: 'STR', dailyTarget: 30, maxMin: 120, order: 0 },
+  { id: uid(), name: 'Meditate', emoji: '🧘', color: '#8b5cf6', kind: 'good', stat: 'WIS', dailyTarget: 10, maxMin: 60, order: 1 },
+  { id: uid(), name: 'Read', emoji: '📚', color: '#06b6d4', kind: 'good', stat: 'INT', dailyTarget: 20, maxMin: 180, order: 2 },
+  { id: uid(), name: 'Deep Work', emoji: '🎯', color: '#3b82f6', kind: 'good', stat: 'INT', maxMin: 240, order: 3 },
+  { id: uid(), name: 'Video Games', emoji: '🎮', color: '#ef4444', kind: 'bad', stat: 'VIT', dailyTarget: 60, maxMin: 120, order: 4 },
+  { id: uid(), name: 'Computer', emoji: '💻', color: '#f97316', kind: 'bad', stat: 'VIT', dailyTarget: 120, maxMin: 120, order: 5 },
+  { id: uid(), name: 'Scrolling', emoji: '📱', color: '#ec4899', kind: 'bad', stat: 'VIT', dailyTarget: 30, maxMin: 45, order: 6 },
+];
+
+// ---------------- state ----------------
+export interface UIState {
+  events: CelebrationEvent[];
+  toasts: Toast[];
+  quickNoteOpen: boolean;
+  breakPromptId: string | null;
+  tab: Tab;
+}
+export interface NudgeSettings {
+  enabled: boolean;
+  /** check in every N minutes of continuous use (0 = off) */
+  sessionMin: number;
+  dailyAlerts: boolean;
+}
+export const DEFAULT_NUDGES: NudgeSettings = { enabled: true, sessionMin: 15, dailyAlerts: true };
+
+/** time-sink damage: free up to the daily limit, then 0.5/min over it. No limit set = mild 0.2/min. */
+function sinkDamage(minutes: number, before: number, after: number, limit: number) {
+  if (!limit) return minutes * 0.2;
+  return Math.max(0, after - Math.max(limit, before)) * 0.5;
+}
+
+function subtractIntervals(seg: [number, number], covers: [number, number][]): [number, number][] {
+  let parts: [number, number][] = [seg];
+  for (const [a, b] of covers) {
+    parts = parts.flatMap(([s, e]): [number, number][] => {
+      if (b <= s || a >= e) return [[s, e]];
+      const out: [number, number][] = [];
+      if (a > s) out.push([s, a]);
+      if (b < e) out.push([b, e]);
+      return out;
+    });
+  }
+  return parts.filter(([s, e]) => e - s >= 1000);
+}
+
+/** auto sessions logged before their activity's apps were linked (from the old history-reading bug) */
+export function bogusAutoSessions(s: { sessions: Session[]; activities: Activity[] }) {
+  const since = new Map<string, number>();
+  for (const a of s.activities) {
+    const t = Math.min(...(a.autoApps ?? []).map((x) => x.since ?? Infinity));
+    since.set(a.id, Number.isFinite(t) ? t : Infinity);
+  }
+  return s.sessions.filter((x) => x.auto && x.start < (since.get(x.activityId) ?? Infinity));
+}
+
+export type Tab = 'track' | 'good' | 'tasks' | 'habits' | 'notes' | 'hero' | 'stats';
+
+export interface Data {
+  installedAt: number;
+  activities: Activity[];
+  sessions: Session[];
+  running: Running[];
+  tasks: Task[];
+  taskXp: Record<string, { xp: number; gold: number }>;
+  tasksDoneCount: number;
+  habits: Habit[];
+  habitChecks: number;
+  notes: Note[];
+  notesCreated: number;
+  breaks: BreakTimer[];
+  lastBreakMin: number;
+  deeds: Deed[];
+  deedLog: DeedLog[];
+  hero: Hero;
+  xpByDay: Record<string, number>;
+  achievements: Record<string, number>;
+  lastProcessedDay: string;
+  lastDailyReport?: string;
+  /** app-usage auto-tracking has been read up to this time */
+  usageCursor?: number;
+  lastWeeklyReport?: string;
+  settings: { haptics: boolean; sounds: boolean; nudges?: NudgeSettings };
+}
+
+interface Actions {
+  // ui
+  setTab: (t: Tab) => void;
+  shiftEvent: () => void;
+  toast: (text: string, tone?: Toast['tone']) => void;
+  dropToast: (id: number) => void;
+  setQuickNote: (open: boolean) => void;
+  setBreakPrompt: (id: string | null) => void;
+  // activities
+  toggleTimer: (activityId: string) => void;
+  startTimer: (activityId: string) => void;
+  stopTimer: (activityId: string, endAt?: number) => void;
+  logManual: (activityId: string, minutes: number, endAt?: number) => void;
+  deleteSession: (id: string) => void;
+  chooseClass: (cls: ClassId) => void;
+  useSkill: (id: string) => void;
+  /** remove auto-tracked sessions from before their app was linked; heals the hero. Returns minutes removed. */
+  cleanBogusAuto: () => number;
+  updateSession: (id: string, patch: Partial<Session>) => void;
+  saveActivity: (a: Activity) => void;
+  deleteActivity: (id: string) => void;
+  // tasks
+  addTask: (title: string, parentId?: string | null, opts?: Partial<Task>) => string;
+  updateTask: (id: string, patch: Partial<Task>) => void;
+  toggleTask: (id: string) => void;
+  deleteTask: (id: string) => void;
+  skipOccurrence: (id: string) => void;
+  // habits
+  saveHabit: (h: Habit) => void;
+  deleteHabit: (id: string) => void;
+  toggleHabit: (id: string, key?: string) => void;
+  // notes
+  addNote: (text: string) => void;
+  updateNote: (id: string, patch: Partial<Note>) => void;
+  deleteNote: (id: string) => void;
+  // breaks
+  startBreak: (minutes: number, linkedActivityId?: string, repeat?: boolean) => void;
+  cancelBreak: (id: string) => void;
+  snoozeBreak: (id: string, minutes?: number) => void;
+  completeBreak: (id: string, deed: { text: string; emoji: string }, stopLinked?: boolean, again?: boolean) => void;
+  fireDueBreaks: () => void;
+  logDeed: (deed: { text: string; emoji: string }) => void;
+  /** one tap = one log; quiet toast (with undo) unless a milestone is hit */
+  quickLog: (deed: { text: string; emoji: string }) => void;
+  undoDeed: (logId: string) => void;
+  saveDeeds: (d: Deed[]) => void;
+  // hero
+  allocate: (k: StatKey) => void;
+  buyItem: (id: string) => void;
+  equip: (slot: Slot, id: string | undefined) => void;
+  buyPotion: () => void;
+  updateHero: (p: Partial<Hero>) => void;
+  // system
+  processDays: () => void;
+  processReports: () => void;
+  addAutoSessions: (items: { activityId: string; app: string; start: number; end: number }[], cursor: number) => void;
+  importData: (d: Data) => void;
+  resetAll: () => void;
+}
+
+export type State = Data & UIState & Actions;
+
+function initialData(): Data {
+  return {
+    installedAt: Date.now(),
+    activities: defaultActivities(),
+    sessions: [],
+    running: [],
+    tasks: [],
+    taskXp: {},
+    tasksDoneCount: 0,
+    habits: [],
+    habitChecks: 0,
+    notes: [],
+    notesCreated: 0,
+    breaks: [],
+    lastBreakMin: 15,
+    deeds: DEFAULT_DEEDS.map(([emoji, text]) => ({ id: uid(), emoji, text })),
+    deedLog: [],
+    hero: newHero(),
+    xpByDay: {},
+    achievements: {},
+    lastProcessedDay: dayKey(addDays(Date.now(), -1)),
+    settings: { haptics: true, sounds: true },
+  };
+}
+
+// ------------- reward engine (pure-ish, operates on a draft) -------------
+interface Draft {
+  hero: Hero;
+  events: CelebrationEvent[];
+  xpByDay: Record<string, number>;
+  toasts: string[];
+}
+
+function draftOf(s: State): Draft {
+  return { hero: structuredClone(s.hero), events: [], xpByDay: { ...s.xpByDay }, toasts: [] };
+}
+
+function levelLoop(d: Draft) {
+  const h = d.hero;
+  while (h.level < MAX_LEVEL && h.xp >= xpToNext(h.level)) {
+    h.xp -= xpToNext(h.level);
+    h.level++;
+    h.statPoints++;
+    h.hp = maxHp(h);
+    const skills: string[] = [];
+    for (const sk of classSkills(h.cls)) {
+      const r = skillRank(sk, h.level);
+      if (r === 0 || r === skillRank(sk, h.level - 1)) continue;
+      const evolved = skillName(sk, r) !== skillName(sk, r - 1);
+      if (r === 1) skills.push(`🆕 New skill: ${skillIcon(sk, r)} ${skillName(sk, r)}`);
+      else if (evolved) skills.push(`🌟 ${skillName(sk, r - 1)} evolved into ${skillIcon(sk, r)} ${skillName(sk, r)}!`);
+      else skills.push(`⬆️ ${skillIcon(sk, r)} ${skillName(sk, r)} → rank ${r}`);
+    }
+    d.events.push({ kind: 'levelup', level: h.level, title: titleFor(h.level), skills });
+  }
+}
+
+function train(d: Draft, stat: StatKey, amount: number) {
+  const h = d.hero;
+  h.training[stat] += amount;
+  while (h.training[stat] >= TRAIN_PER_POINT) {
+    h.training[stat] -= TRAIN_PER_POINT;
+    h.trained[stat]++;
+    d.toasts.push(`${stat} trained up! +1 ${stat}`);
+  }
+}
+
+/** deal damage to the current boss (handles defeat + drop) */
+function hitBoss(d: Draft, dmg: number) {
+  const h = d.hero;
+  const k = dayKey();
+  h.bossDmg += dmg;
+  const boss = bossAt(h.bossIndex);
+  if (h.bossDmg >= boss.hp) {
+    const bxp = Math.round(boss.hp * 0.3);
+    const bgold = Math.round(boss.hp * 0.2);
+    const drop = legendaryItem(h.bossIndex);
+    h.xp += bxp;
+    h.totalXp += bxp;
+    h.gold += bgold;
+    d.xpByDay[k] = (d.xpByDay[k] ?? 0) + bxp;
+    if (!h.owned.includes(drop.id)) h.owned.push(drop.id);
+    h.bossesDefeated++;
+    h.bossIndex++;
+    h.bossDmg = 0;
+    d.events.push({ kind: 'boss', name: boss.name, icon: boss.icon, xp: bxp, gold: bgold, drop: drop.name });
+  }
+}
+
+/** returns final xp/gold/crit/damage. `src` lets class skills apply. */
+function grant(d: Draft, baseXp: number, baseGold: number, opts: { boss?: boolean; train?: [StatKey, number]; src?: Src } = {}) {
+  const h = d.hero;
+  const st = totalStats(h);
+  const b = bonusesFor(h, opts.src);
+  const crit = Math.random() < Math.min(0.9, critChance(h) + b.crit / 100);
+  const xp = Math.round(baseXp * (1 + st.INT * 0.01 + b.xp / 100) * (crit ? 1.5 : 1));
+  const gold = Math.round(baseGold * (1 + st.WIS * 0.01 + b.gold / 100) * (crit ? 1.5 : 1));
+  h.xp += xp;
+  h.totalXp += xp;
+  h.gold += gold;
+  const k = dayKey();
+  d.xpByDay[k] = (d.xpByDay[k] ?? 0) + xp;
+  if (opts.src && xp > 0) consumeCharges(h, opts.src);
+  if (b.heal > 0) h.hp = Math.min(maxHp(h), h.hp + b.heal);
+  if (opts.train) train(d, opts.train[0], opts.train[1]);
+  let dmg = 0;
+  if (opts.boss !== false && xp > 0) {
+    dmg = Math.round(xp * (1 + st.STR * 0.025 + passive(h, 'boss') / 100) * (crit ? 2 : 1));
+    hitBoss(d, dmg);
+  }
+  levelLoop(d);
+  return { xp, gold, crit, dmg };
+}
+
+function hurt(d: Draft, amount: number): number {
+  const h = d.hero;
+  const boss = bossAt(h.bossIndex);
+  const dmg = Math.max(1, Math.round(amount * boss.attack * (1 - damageReduction(h))));
+  h.hp -= dmg;
+  if (h.hp <= 0) {
+    const lost = Math.floor(h.gold * 0.1);
+    h.gold -= lost;
+    h.knockouts++;
+    h.hp = maxHp(h);
+    d.events.push({ kind: 'knockout', goldLost: lost });
+  }
+  return dmg;
+}
+
+function achCtx(s: Data): AchCtx {
+  const goodIds = new Set(s.activities.filter((a) => a.kind === 'good').map((a) => a.id));
+  const badIds = new Set(s.activities.filter((a) => a.kind === 'bad').map((a) => a.id));
+  let goodMinutes = 0;
+  let longest = 0;
+  for (const x of s.sessions) {
+    if (!goodIds.has(x.activityId)) continue;
+    const m = (x.end - x.start) / MIN;
+    goodMinutes += m;
+    if (!x.manual) longest = Math.max(longest, m);
+  }
+  const badDays = minutesByDay(s.sessions, (x) => badIds.has(x.activityId));
+  let badFree = 0;
+  for (let t = addDays(startOfDay(), -1); t >= startOfDay(s.installedAt); t = addDays(t, -1)) {
+    if ((badDays.get(dayKey(t)) ?? 0) > 0) break;
+    badFree++;
+  }
+  return {
+    level: s.hero.level,
+    goodMinutes,
+    badFreeDays: badFree,
+    tasksDone: s.tasksDoneCount,
+    habitBestStreak: Math.max(0, ...s.habits.map((h) => Math.max(h.bestStreak, habitStreak(h)))),
+    habitChecks: s.habitChecks,
+    notes: s.notesCreated,
+    deeds: s.deedLog.length,
+    bosses: s.hero.bossesDefeated,
+    gold: s.hero.gold,
+    ownedCount: s.hero.owned.length,
+    longestSession: longest,
+  };
+}
+
+let toastSeq = 1;
+
+export const useStore = create<State>()(
+  persist(
+    (set, get) => {
+      /** commit a draft + extra data patch, then check achievements */
+      const commit = (d: Draft, patch: Partial<Data> = {}, primary?: CelebrationEvent) => {
+        set((s) => {
+          const next: Data = { ...(s as Data), ...patch, hero: d.hero, xpByDay: d.xpByDay };
+          const events = [...s.events];
+          if (primary) events.push(primary);
+          events.push(...d.events);
+          // achievements
+          const ctx = achCtx(next);
+          const ach = { ...s.achievements };
+          for (const a of ACHIEVEMENTS) {
+            if (!ach[a.id] && a.test(ctx)) {
+              ach[a.id] = Date.now();
+              events.push({ kind: 'achievement', name: a.name, desc: a.desc, icon: a.icon });
+            }
+          }
+          const toasts = [...s.toasts, ...d.toasts.map((text) => ({ id: toastSeq++, text, tone: 'good' as const }))];
+          return { ...patch, hero: d.hero, xpByDay: d.xpByDay, achievements: ach, events, toasts };
+        });
+      };
+
+      const logSession = (activityId: string, start: number, end: number, manual: boolean) => {
+        const s = get();
+        const a = s.activities.find((x) => x.id === activityId);
+        if (!a) return;
+        const minutes = (end - start) / MIN;
+        const session: Session = { id: uid(), activityId, start, end, manual: manual || undefined };
+        const prevSessions = s.sessions.filter((x) => x.activityId === activityId);
+        const today0 = startOfDay();
+        const before = minutesIn(prevSessions, today0, today0 + DAY);
+        const after = minutesIn([...prevSessions, session], today0, today0 + DAY);
+        const sessions = [...s.sessions, session];
+        const d = draftOf(s);
+        const lines: string[] = [];
+
+        if (a.kind === 'good') {
+          let xp = Math.round(minutes) + 5 * Math.floor(minutes / 15);
+          if (a.dailyTarget && before < a.dailyTarget && after >= a.dailyTarget) {
+            xp += 25;
+            lines.push(`🎯 Daily goal hit! +25 bonus XP`);
+          }
+          const wGoal = weeklyGoal(a);
+          if (wGoal) {
+            const w0 = startOfWeek();
+            const wb = minutesIn(prevSessions, w0, w0 + 7 * DAY);
+            const wa = wb + minutesIn([session], w0, w0 + 7 * DAY);
+            if (wb < wGoal && wa >= wGoal) {
+              xp += 75;
+              lines.push(`🏅 Weekly goal smashed! +75 bonus XP`);
+            }
+          }
+          const mGoal = monthlyGoal(a);
+          if (mGoal) {
+            const m0 = startOfMonth();
+            const mb = minutesIn(prevSessions, m0, Date.now() + DAY);
+            const ma = mb + minutesIn([session], m0, Date.now() + DAY);
+            if (mb < mGoal && ma >= mGoal) {
+              xp += 250;
+              lines.push(`👑 Monthly goal conquered! +250 bonus XP`);
+            }
+          }
+          if (wGoal || mGoal) {
+            const w0 = startOfWeek();
+            const wk = minutesIn([...prevSessions, session], w0, w0 + 7 * DAY);
+            const mo = minutesIn([...prevSessions, session], startOfMonth(), Date.now() + DAY);
+            const parts: string[] = [];
+            if (wGoal) parts.push(`Week ${fmtDur(wk)} / ${fmtDur(wGoal)}${wk >= wGoal ? ' ✓' : ''}`);
+            if (mGoal) parts.push(`Month ${fmtDur(mo)} / ${fmtDur(mGoal)}${mo >= mGoal ? ' ✓' : ''}`);
+            lines.push(`📅 ${parts.join(' · ')}`);
+          }
+          const lifeBefore = prevSessions.reduce((t, x) => t + (x.end - x.start) / MIN, 0);
+          const lifeAfter = lifeBefore + minutes;
+          for (const h of MILESTONES_H) {
+            if (lifeBefore < h * 60 && lifeAfter >= h * 60) {
+              xp += h * 10;
+              lines.push(`🏆 ${h} hour${h > 1 ? 's' : ''} of ${a.name} lifetime! +${h * 10} XP`);
+            }
+          }
+          if (!manual && prevSessions.length > 0) {
+            const longest = Math.max(...prevSessions.filter((x) => !x.manual).map((x) => x.end - x.start), 0) / MIN;
+            if (longest > 0 && minutes > longest) lines.push(`⚡ New longest ${a.name} session!`);
+          }
+          const byDay = minutesByDay(prevSessions, () => true);
+          byDay.delete(dayKey());
+          const bestDay = Math.max(0, ...byDay.values());
+          if (bestDay > 0 && before <= bestDay && after > bestDay) lines.push(`📈 New best day for ${a.name}!`);
+          const r = grant(d, xp, Math.round(xp * 0.5), { train: [a.stat, minutes], src: 'timer' });
+          if (r.crit) lines.unshift('💥 CRITICAL! x1.5 rewards');
+          {
+            const ds = dataStart(s.sessions, s.installedAt);
+            const nowLine = activityNowLine(a, sessions, ds);
+            const weekLine = activityWeekLine(a, sessions, ds);
+            if (nowLine) lines.push(nowLine);
+            if (weekLine) lines.push(weekLine);
+          }
+          if (r.dmg) lines.push(`⚔️ Hit ${bossAt(s.hero.bossIndex).name} for ${r.dmg}`);
+          commit(
+            d,
+            { sessions },
+            {
+              kind: 'reward',
+              tone: 'good',
+              title: `${a.emoji} +${fmtDur(minutes)} ${a.name}`,
+              subtitle: `${fmtDur(after)} today`,
+              xp: r.xp,
+              gold: r.gold,
+              lines,
+              progress: a.dailyTarget
+                ? { label: `Daily goal · ${fmtDur(after)} / ${fmtDur(a.dailyTarget)}`, value: after, max: a.dailyTarget, color: a.color }
+                : undefined,
+            },
+          );
+        } else {
+          const limit = a.dailyTarget ?? 0;
+          const raw = sinkDamage(minutes, before, after, limit);
+          const dmg = raw > 0 ? hurt(d, raw) : 0;
+          const w0 = startOfWeek();
+          const weekMin = minutesIn([...prevSessions, session], w0, w0 + 7 * DAY);
+          const lastWeek = minutesIn(prevSessions, w0 - 7 * DAY, w0);
+          lines.push(`${fmtDur(after)} of ${a.name} today`);
+          if (limit) {
+            if (after > limit) lines.push(`🚨 ${fmtDur(after - limit)} over your ${fmtDur(limit)} limit`);
+            else lines.push(`✅ Within your allowance: no damage. ${fmtDur(limit - after)} left today`);
+          }
+          {
+            const ds = dataStart(s.sessions, s.installedAt);
+            const nowLine = activityNowLine(a, sessions, ds);
+            const weekLine = activityWeekLine(a, sessions, ds);
+            if (nowLine) lines.push(nowLine);
+            if (weekLine) lines.push(weekLine);
+            else lines.push(`${fmtDur(weekMin)} this week${lastWeek ? ` · ${fmtDur(lastWeek)} all last week` : ''}`);
+          }
+          if (dmg) lines.push(`${bossAt(s.hero.bossIndex).icon} ${bossAt(s.hero.bossIndex).name} hits you for ${dmg}`);
+          else if (!limit) lines.push('Tip: set a daily limit and time under it is free');
+          commit(
+            d,
+            { sessions },
+            {
+              kind: 'reward',
+              tone: dmg ? 'bad' : 'good',
+              title: `${a.emoji} ${fmtDur(minutes)} of ${a.name}`,
+              subtitle: dmg ? 'Over your limit: your hero takes a hit.' : 'Guilt-free: within your daily allowance.',
+              hp: dmg ? -dmg : undefined,
+              lines,
+              progress: limit ? { label: `Daily limit · ${fmtDur(after)} / ${fmtDur(limit)}`, value: after, max: limit, color: '#ef4444' } : undefined,
+            },
+          );
+        }
+      };
+
+      return {
+        ...initialData(),
+        events: [],
+        toasts: [],
+        quickNoteOpen: false,
+        breakPromptId: null,
+        tab: 'track',
+
+        setTab: (tab) => set({ tab }),
+        shiftEvent: () => set((s) => ({ events: s.events.slice(1) })),
+        toast: (text, tone = 'info') => set((s) => ({ toasts: [...s.toasts, { id: toastSeq++, text, tone }] })),
+        dropToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+        setQuickNote: (quickNoteOpen) => set({ quickNoteOpen }),
+        setBreakPrompt: (breakPromptId) => set({ breakPromptId }),
+
+        // ---------- activities ----------
+        toggleTimer: (id) => (get().running.some((r) => r.activityId === id) ? get().stopTimer(id) : get().startTimer(id)),
+        startTimer: (id) => {
+          if (get().running.some((r) => r.activityId === id)) return;
+          set((s) => ({ running: [...s.running, { activityId: id, start: Date.now() }] }));
+        },
+        stopTimer: (id, endAt) => {
+          const r = get().running.find((x) => x.activityId === id);
+          if (!r) return;
+          const end = Math.min(Date.now(), Math.max(r.start, endAt ?? Date.now()));
+          set((s) => ({ running: s.running.filter((x) => x.activityId !== id) }));
+          if (end - r.start < 30_000) {
+            get().toast('Under 30 seconds, not logged', 'info');
+            return;
+          }
+          logSession(id, r.start, end, false);
+        },
+        logManual: (id, minutes, endAt) => {
+          if (minutes <= 0) return;
+          const end = endAt ?? Date.now();
+          logSession(id, end - minutes * MIN, end, true);
+        },
+        deleteSession: (id) => set((s) => ({ sessions: s.sessions.filter((x) => x.id !== id) })),
+        chooseClass: (cls) => {
+          const s = get();
+          const h = s.hero;
+          if (h.cls === cls) return;
+          const cost = h.cls ? CLASS_CHANGE_COST : 0;
+          if (h.gold < cost) return get().toast(`Changing class costs ${cost} gold`, 'bad');
+          const c = classInfo(cls)!;
+          const hero: Hero = { ...h, cls, gold: h.gold - cost, buffs: [], cooldowns: {}, classChanges: (h.classChanges ?? 0) + (h.cls ? 1 : 0) };
+          set({
+            hero,
+            events: [
+              ...s.events,
+              {
+                kind: 'reward',
+                tone: 'good',
+                title: `${c.icon} You are now a ${c.name}!`,
+                subtitle: c.tagline,
+                gold: cost ? -cost : undefined,
+                lines: [`+${1 + Math.floor(h.level / 10)} ${c.stat} class bonus`, 'Check your skills on the Hero tab'],
+              },
+            ],
+          });
+        },
+        useSkill: (id) => {
+          const s = get();
+          const sk = skillById(id);
+          const h0 = s.hero;
+          if (!sk || sk.kind !== 'active' || sk.cls !== h0.cls) return;
+          const rank = skillRank(sk, h0.level);
+          if (!rank) return;
+          const now = Date.now();
+          if ((h0.cooldowns?.[id] ?? 0) > now) return;
+          const d = draftOf(s);
+          const h = d.hero;
+          const e = sk.effect(rank, h.level);
+          const lines: string[] = [];
+          let gold: number | undefined;
+          let hp: number | undefined;
+          if (e.t === 'buff') {
+            h.buffs = [
+              ...(h.buffs ?? []).filter((b) => b.skill !== id),
+              { skill: id, stat: e.stat, src: e.src, pct: e.pct, until: e.mins ? now + e.mins * MIN : undefined, charges: e.charges },
+            ];
+            lines.push(describe(e));
+          } else if (e.t === 'heal') {
+            const before = h.hp;
+            h.hp = Math.min(maxHp(h), h.hp + Math.round((maxHp(h) * e.pct) / 100));
+            hp = h.hp - before;
+            lines.push(`❤️ ${h.hp} / ${maxHp(h)} HP`);
+          } else if (e.t === 'goldNow') {
+            h.gold += e.amount;
+            gold = e.amount;
+          } else if (e.t === 'strike') {
+            const boss = bossAt(h.bossIndex);
+            const crit = Math.random() < critChance(h);
+            const dmg = Math.round(e.dmg * (1 + passive(h, 'boss') / 100) * (crit ? 2 : 1));
+            if (crit) lines.push('💥 CRITICAL!');
+            lines.push(`${boss.icon} ${dmg} damage to ${boss.name}`);
+            hitBoss(d, dmg);
+            levelLoop(d);
+          }
+          h.cooldowns = { ...(h.cooldowns ?? {}), [id]: now + (sk.cooldownH ?? 24) * 3600_000 };
+          commit(d, {}, { kind: 'reward', tone: 'good', title: `${skillIcon(sk, rank)} ${skillName(sk, rank)}!`, subtitle: `Rank ${rank}`, gold, hp, lines });
+        },
+        cleanBogusAuto: () => {
+          const s = get();
+          const bad = new Set(bogusAutoSessions(s).map((x) => x.id));
+          if (!bad.size) return 0;
+          const mins = s.sessions.filter((x) => bad.has(x.id)).reduce((a, x) => a + (x.end - x.start) / MIN, 0);
+          const hero = { ...s.hero, hp: maxHp(s.hero) };
+          set({ sessions: s.sessions.filter((x) => !bad.has(x.id)), hero });
+          return mins;
+        },
+        updateSession: (id, patch) => set((s) => ({ sessions: s.sessions.map((x) => (x.id === id ? { ...x, ...patch } : x)) })),
+        saveActivity: (a) =>
+          set((s) => ({
+            activities: s.activities.some((x) => x.id === a.id) ? s.activities.map((x) => (x.id === a.id ? a : x)) : [...s.activities, a],
+          })),
+        deleteActivity: (id) =>
+          set((s) => ({
+            activities: s.activities.map((x) => (x.id === id ? { ...x, archived: true } : x)),
+            running: s.running.filter((r) => r.activityId !== id),
+          })),
+
+        // ---------- tasks ----------
+        addTask: (title, parentId = null, opts = {}) => {
+          const t: Task = { id: uid(), parentId, title: title.trim(), difficulty: 'easy', done: false, createdAt: Date.now(), ...opts };
+          set((s) => ({ tasks: [...s.tasks, t] }));
+          return t.id;
+        },
+        updateTask: (id, patch) => set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
+        toggleTask: (id) => {
+          const s = get();
+          const t = s.tasks.find((x) => x.id === id);
+          if (!t) return;
+          const d = draftOf(s);
+          if (t.done) {
+            const prev = s.taskXp[id];
+            if (prev) {
+              d.hero.xp = Math.max(0, d.hero.xp - prev.xp);
+              d.hero.gold = Math.max(0, d.hero.gold - prev.gold);
+            }
+            const taskXp = { ...s.taskXp };
+            delete taskXp[id];
+            // un-completing a recurring task removes the occurrence it spawned (if untouched)
+            let remaining = s.tasks;
+            const next = t.nextId ? s.tasks.find((x) => x.id === t.nextId) : undefined;
+            if (next && !next.done) {
+              const del = subtreeIds(s.tasks, next.id);
+              remaining = s.tasks.filter((x) => !del.has(x.id));
+            }
+            commit(d, {
+              tasks: remaining.map((x) => (x.id === id ? { ...x, done: false, doneAt: undefined, nextId: undefined } : x)),
+              taskXp,
+              tasksDoneCount: Math.max(0, s.tasksDoneCount - 1),
+            });
+            return;
+          }
+          const now = Date.now();
+          const isSub = !!t.parentId;
+          let xp = isSub ? SUBTASK_XP : DIFFICULTY_XP[t.difficulty];
+          const lines: string[] = [];
+          if (t.due && now <= t.due && !isSub) {
+            xp = Math.round(xp * 1.5);
+            lines.push('⏰ On time! x1.5');
+          }
+          const r = grant(d, xp, Math.round(xp * 0.6), { train: ['INT', isSub ? 8 : 25], src: 'task' });
+          if (r.crit) lines.unshift('💥 CRITICAL!');
+          if (r.dmg) lines.push(`⚔️ ${r.dmg} damage to ${bossAt(s.hero.bossIndex).name}`);
+          // completing a parent completes children
+          const descendants = new Set<string>();
+          const walk = (pid: string) => s.tasks.filter((x) => x.parentId === pid).forEach((c) => (descendants.add(c.id), walk(c.id)));
+          if (!isSub) walk(id);
+          let tasks = s.tasks.map((x) => (x.id === id || (descendants.has(x.id) && !x.done) ? { ...x, done: true, doneAt: now } : x));
+          // recurring: spawn the next occurrence (with fresh copies of its subtasks)
+          if (!isSub && t.repeat) {
+            const spawned = spawnNext(s.tasks, t);
+            tasks = [...tasks.map((x) => (x.id === id ? { ...x, nextId: spawned[0].id } : x)), ...spawned];
+            lines.push(`🔁 Next: ${fmtDate(spawned[0].due!)}`);
+          }
+          if (isSub) {
+            const siblings = tasks.filter((x) => x.parentId === t.parentId);
+            if (siblings.every((x) => x.done)) d.toasts.push('All subtasks done. Finish the main task!');
+          }
+          commit(
+            d,
+            { tasks, taskXp: { ...s.taskXp, [id]: { xp: r.xp, gold: r.gold } }, tasksDoneCount: s.tasksDoneCount + 1 },
+            isSub
+              ? undefined
+              : { kind: 'reward', tone: 'good', title: `✅ ${t.title}`, subtitle: 'Quest complete', xp: r.xp, gold: r.gold, lines },
+          );
+          if (isSub) get().toast(`+${r.xp} XP · ${t.title}`, 'good');
+        },
+        skipOccurrence: (id) => {
+          const s = get();
+          const t = s.tasks.find((x) => x.id === id);
+          if (!t?.repeat || !t.due) return;
+          const nextDue = nextOccurrence(t.repeat, t.due);
+          const delta = nextDue - t.due;
+          set({
+            tasks: s.tasks.map((x) =>
+              x.id === id ? { ...x, due: nextDue, remindAt: x.remindAt !== undefined ? x.remindAt + delta : undefined } : x,
+            ),
+          });
+          get().toast(`Skipped. Next: ${fmtDate(nextDue)}`, 'info');
+        },
+        deleteTask: (id) =>
+          set((s) => {
+            const del = new Set([id]);
+            let grew = true;
+            while (grew) {
+              grew = false;
+              for (const t of s.tasks) if (t.parentId && del.has(t.parentId) && !del.has(t.id)) (del.add(t.id), (grew = true));
+            }
+            return { tasks: s.tasks.filter((t) => !del.has(t.id)) };
+          }),
+
+        // ---------- habits ----------
+        saveHabit: (h) =>
+          set((s) => ({ habits: s.habits.some((x) => x.id === h.id) ? s.habits.map((x) => (x.id === h.id ? h : x)) : [...s.habits, h] })),
+        deleteHabit: (id) => set((s) => ({ habits: s.habits.filter((h) => h.id !== id) })),
+        toggleHabit: (id, key = dayKey()) => {
+          const s = get();
+          const h = s.habits.find((x) => x.id === id);
+          if (!h) return;
+          const d = draftOf(s);
+          const completions = { ...h.completions };
+          if (completions[key]) {
+            delete completions[key];
+            const nh = { ...h, completions };
+            const xp = Math.round(HABIT_XP * streakMult(habitStreak(nh)));
+            d.hero.xp = Math.max(0, d.hero.xp - xp);
+            d.hero.gold = Math.max(0, d.hero.gold - Math.round(xp * 0.5));
+            commit(d, { habits: s.habits.map((x) => (x.id === id ? nh : x)), habitChecks: Math.max(0, s.habitChecks - 1) });
+            return;
+          }
+          completions[key] = true;
+          const nh = { ...h, completions };
+          const streak = habitStreak(nh);
+          nh.bestStreak = Math.max(h.bestStreak, streak);
+          const mult = streakMult(streak);
+          const r = grant(d, Math.round(HABIT_XP * mult), Math.round(HABIT_XP * 0.5 * mult), { train: ['VIT', 20], src: 'habit' });
+          const lines = [`🔥 ${streak}-day streak${mult > 1 ? ` · x${mult.toFixed(2)} XP` : ''}`];
+          if (streak > h.bestStreak && h.bestStreak > 0) lines.push('🏆 New best streak!');
+          if (r.crit) lines.unshift('💥 CRITICAL!');
+          if (r.dmg) lines.push(`⚔️ ${r.dmg} damage to ${bossAt(s.hero.bossIndex).name}`);
+          const big = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365].includes(streak);
+          commit(
+            d,
+            { habits: s.habits.map((x) => (x.id === id ? nh : x)), habitChecks: s.habitChecks + 1 },
+            big
+              ? { kind: 'reward', tone: 'good', title: `${h.emoji} ${streak} days of ${h.name}!`, subtitle: 'Streak milestone', xp: r.xp, gold: r.gold, lines }
+              : undefined,
+          );
+          if (!big) get().toast(`${h.emoji} +${r.xp} XP · 🔥${streak}`, 'good');
+        },
+
+        // ---------- notes ----------
+        addNote: (text) => {
+          const s = get();
+          const today0 = startOfDay();
+          const todayCount = s.notes.filter((n) => n.createdAt >= today0).length;
+          const d = draftOf(s);
+          if (todayCount < 10) grant(d, NOTE_XP, 0, { boss: false, train: ['INT', 3], src: 'note' });
+          commit(d, { notes: [{ id: uid(), text: text.trim(), createdAt: Date.now() }, ...s.notes], notesCreated: s.notesCreated + 1 });
+          get().toast('💡 Saved', 'good');
+        },
+        updateNote: (id, patch) => set((s) => ({ notes: s.notes.map((n) => (n.id === id ? { ...n, ...patch } : n)) })),
+        deleteNote: (id) => set((s) => ({ notes: s.notes.filter((n) => n.id !== id) })),
+
+        // ---------- breaks ----------
+        startBreak: (minutes, linkedActivityId, repeat) => {
+          const now = Date.now();
+          const b: BreakTimer = { id: uid(), startedAt: now, endsAt: now + minutes * MIN, durationMin: minutes, linkedActivityId, repeat };
+          set((s) => ({ breaks: [...s.breaks, b], lastBreakMin: minutes }));
+          if (linkedActivityId) get().startTimer(linkedActivityId);
+        },
+        cancelBreak: (id) => set((s) => ({ breaks: s.breaks.filter((b) => b.id !== id), breakPromptId: s.breakPromptId === id ? null : s.breakPromptId })),
+        snoozeBreak: (id, minutes = 5) =>
+          set((s) => ({
+            breaks: s.breaks.map((b) => (b.id === id ? { ...b, endsAt: Date.now() + minutes * MIN, fired: false } : b)),
+            breakPromptId: null,
+          })),
+        completeBreak: (id, deed, stopLinked, again) => {
+          const s = get();
+          const b = s.breaks.find((x) => x.id === id);
+          const d = draftOf(s);
+          const log: DeedLog = { id: uid(), text: deed.text, emoji: deed.emoji, at: Date.now() };
+          // rep/count tracking
+          const p = parseDeed(deed.text);
+          const before = tallyDeeds(s.deedLog).get(p.key)?.total ?? 0;
+          const after = before + p.count;
+          const todayTotal = (tallyDeeds(s.deedLog, startOfDay()).get(p.key)?.total ?? 0) + p.count;
+          let bonus = 0;
+          const lines: string[] = [];
+          for (const m of p.counted ? REP_MILESTONES : TIMES_MILESTONES) {
+            if (before < m && after >= m) {
+              bonus += p.counted ? Math.round(m / 5) : m * 2;
+              lines.push(`🏆 ${fmtDeedTotal({ total: m, unit: p.unit, counted: p.counted })} lifetime!`);
+            }
+          }
+          const r = grant(d, DEED_XP + bonus, 5 + Math.round(bonus / 2), { train: ['VIT', 15], src: 'deed' });
+          if (r.crit) lines.unshift('💥 CRITICAL!');
+          lines.push(
+            `${deed.emoji} ${fmtDeedTotal({ total: todayTotal, unit: p.unit, counted: p.counted })} today · ${fmtDeedTotal({ total: after, unit: p.unit, counted: p.counted })} all time`,
+          );
+          let breaks = s.breaks.filter((x) => x.id !== id);
+          if (b && again) {
+            const now = Date.now();
+            breaks = [...breaks, { ...b, id: uid(), startedAt: now, endsAt: now + b.durationMin * MIN, fired: false }];
+          }
+          if (again && b) lines.push(`⏱ Next break in ${b.durationMin}m`);
+          const todays = s.deedLog.filter((x) => x.at >= startOfDay()).length + 1;
+          commit(
+            d,
+            { breaks, deedLog: [...s.deedLog, log] },
+            {
+              kind: 'reward',
+              tone: 'good',
+              title: `${deed.emoji} ${deed.text}`,
+              subtitle: `Good deed #${todays} today`,
+              xp: r.xp,
+              gold: r.gold,
+              lines,
+            },
+          );
+          set({ breakPromptId: null });
+          if (stopLinked && b?.linkedActivityId) get().stopTimer(b.linkedActivityId);
+        },
+        logDeed: (deed) => get().completeBreak('', deed),
+        quickLog: (deed) => {
+          const s = get();
+          const d = draftOf(s);
+          const p = parseDeed(deed.text);
+          const before = tallyDeeds(s.deedLog).get(p.key)?.total ?? 0;
+          const after = before + p.count;
+          const todayTotal = (tallyDeeds(s.deedLog, startOfDay()).get(p.key)?.total ?? 0) + p.count;
+          let bonus = 0;
+          const lines: string[] = [];
+          for (const m of p.counted ? REP_MILESTONES : TIMES_MILESTONES) {
+            if (before < m && after >= m) {
+              bonus += p.counted ? Math.round(m / 5) : m * 2;
+              lines.push(`🏆 ${fmtDeedTotal({ total: m, unit: p.unit, counted: p.counted })} lifetime!`);
+            }
+          }
+          const r = grant(d, DEED_XP + bonus, 5 + Math.round(bonus / 2), { train: ['VIT', 15], src: 'deed' });
+          const log: DeedLog = { id: uid(), text: deed.text, emoji: deed.emoji, at: Date.now(), xp: r.xp, gold: r.gold };
+          const todayStr = fmtDeedTotal({ total: todayTotal, unit: p.unit, counted: p.counted });
+          if (bonus) {
+            lines.push(`${deed.emoji} ${todayStr} today · ${fmtDeedTotal({ total: after, unit: p.unit, counted: p.counted })} all time`);
+            commit(d, { deedLog: [...s.deedLog, log] }, { kind: 'reward', tone: 'good', title: `${deed.emoji} ${deed.text}`, subtitle: 'Milestone!', xp: r.xp, gold: r.gold, lines });
+            return;
+          }
+          commit(d, { deedLog: [...s.deedLog, log] });
+          set((st) => ({
+            // one undo toast at a time, so rapid taps don't pile up
+            toasts: [
+              ...st.toasts.filter((t) => !t.undoDeedId),
+              { id: toastSeq++, text: `${deed.emoji} +${r.xp} XP${r.crit ? ' 💥' : ''} · ${todayStr} today`, tone: 'good', undoDeedId: log.id },
+            ],
+          }));
+        },
+        undoDeed: (logId) => {
+          const s = get();
+          const log = s.deedLog.find((l) => l.id === logId);
+          if (!log) return;
+          const hero = structuredClone(s.hero);
+          hero.xp = Math.max(0, hero.xp - (log.xp ?? 0));
+          hero.totalXp = Math.max(0, hero.totalXp - (log.xp ?? 0));
+          hero.gold = Math.max(0, hero.gold - (log.gold ?? 0));
+          const k = dayKey(log.at);
+          const xpByDay = { ...s.xpByDay, [k]: Math.max(0, (s.xpByDay[k] ?? 0) - (log.xp ?? 0)) };
+          set({ hero, xpByDay, deedLog: s.deedLog.filter((l) => l.id !== logId), toasts: s.toasts.filter((t) => t.undoDeedId !== logId) });
+        },
+        fireDueBreaks: () => {
+          const s = get();
+          const now = Date.now();
+          const due = s.breaks.find((b) => !b.fired && b.endsAt <= now);
+          if (!due) return;
+          set((st) => ({ breaks: st.breaks.map((b) => (b.id === due.id ? { ...b, fired: true } : b)), breakPromptId: due.id }));
+        },
+        saveDeeds: (deeds) => set({ deeds }),
+
+        // ---------- hero ----------
+        allocate: (k) =>
+          set((s) => {
+            if (s.hero.statPoints <= 0) return {};
+            const hero = structuredClone(s.hero);
+            hero.statPoints--;
+            hero.stats[k]++;
+            return { hero };
+          }),
+        buyItem: (id) => {
+          const s = get();
+          const it = itemById(id);
+          if (!it || s.hero.owned.includes(id)) return;
+          if (s.hero.gold < it.price) return get().toast('Not enough gold', 'bad');
+          if (s.hero.level < it.level) return get().toast(`Requires level ${it.level}`, 'bad');
+          const hero = structuredClone(s.hero);
+          hero.gold -= it.price;
+          hero.owned.push(id);
+          hero.equipped[it.slot] = id;
+          const d: Draft = { hero, events: [], xpByDay: s.xpByDay, toasts: [`Equipped ${it.name}!`] };
+          commit(d);
+        },
+        equip: (slot, id) =>
+          set((s) => {
+            const hero = structuredClone(s.hero);
+            if (id) hero.equipped[slot] = id;
+            else delete hero.equipped[slot];
+            hero.hp = Math.min(hero.hp, maxHp(hero));
+            return { hero };
+          }),
+        buyPotion: () => {
+          const s = get();
+          if (s.hero.gold < POTION.price) return get().toast('Not enough gold', 'bad');
+          if (s.hero.hp >= maxHp(s.hero)) return get().toast('Already at full HP', 'info');
+          const hero = structuredClone(s.hero);
+          hero.gold -= POTION.price;
+          hero.hp = Math.min(maxHp(hero), hero.hp + POTION.heal);
+          set({ hero });
+          get().toast(`🧪 +${POTION.heal} HP`, 'good');
+        },
+        updateHero: (p) => set((s) => ({ hero: { ...s.hero, ...p } })),
+
+        // ---------- system ----------
+        processDays: () => {
+          const s = get();
+          const yesterday = dayKey(addDays(Date.now(), -1));
+          if (s.lastProcessedDay >= yesterday) return;
+          const d = draftOf(s);
+          let t = addDays(keyToDate(s.lastProcessedDay).getTime(), 1);
+          const start = Math.max(t, addDays(startOfDay(), -14));
+          t = start;
+          let missed = 0;
+          let dmg = 0;
+          const yEnd = startOfDay();
+          for (; t < yEnd; t = addDays(t, 1)) {
+            for (const h of s.habits) {
+              if (h.archived || startOfDay(h.createdAt) > t) continue;
+              if (isScheduled(h, t) && !h.completions[dayKey(t)]) {
+                missed++;
+                dmg += hurt(d, 4);
+              }
+            }
+          }
+          if (missed) {
+            commit(
+              d,
+              { lastProcessedDay: yesterday },
+              {
+                kind: 'reward',
+                tone: 'bad',
+                title: `Missed ${missed} habit${missed > 1 ? 's' : ''}`,
+                subtitle: 'While you were away…',
+                hp: -dmg,
+                lines: ['Streaks reset. Today is a fresh start.'],
+              },
+            );
+          } else set({ lastProcessedDay: yesterday });
+        },
+        addAutoSessions: (items, cursor) => {
+          const s = get();
+          const now = Date.now();
+          const added: Session[] = [];
+          for (const it of items) {
+            const covers: [number, number][] = [
+              ...s.sessions.filter((x) => x.activityId === it.activityId).map((x): [number, number] => [x.start, x.end]),
+              ...s.running.filter((r) => r.activityId === it.activityId).map((r): [number, number] => [r.start, now]),
+              ...added.filter((x) => x.activityId === it.activityId).map((x): [number, number] => [x.start, x.end]),
+            ];
+            for (const [a, b] of subtractIntervals([it.start, it.end], covers))
+              added.push({ id: uid(), activityId: it.activityId, start: a, end: b, auto: true, app: it.app });
+          }
+          if (!added.length) {
+            set({ usageCursor: cursor });
+            return;
+          }
+          const d = draftOf(s);
+          const groups = new Map<string, { m: number; apps: Map<string, number> }>();
+          for (const x of added) {
+            const g = groups.get(x.activityId) ?? { m: 0, apps: new Map() };
+            const m = (x.end - x.start) / MIN;
+            g.m += m;
+            g.apps.set(x.app ?? '?', (g.apps.get(x.app ?? '?') ?? 0) + m);
+            groups.set(x.activityId, g);
+          }
+          const lines: string[] = [];
+          let bad = 0;
+          let good = 0;
+          let hp = 0;
+          let xp = 0;
+          let gold = 0;
+          const t0 = startOfDay();
+          for (const [id, g] of groups) {
+            const a = s.activities.find((x) => x.id === id);
+            if (!a) continue;
+            const breakdown = [...g.apps].sort((x, y) => y[1] - x[1]).map(([app, m]) => `${app} ${fmtDur(m)}`).join(', ');
+            if (a.kind === 'bad') {
+              bad += g.m;
+              const prev = s.sessions.filter((x) => x.activityId === id);
+              const before = minutesIn(prev, t0, t0 + DAY);
+              const after = before + minutesIn(added.filter((x) => x.activityId === id), t0, t0 + DAY);
+              const limit = a.dailyTarget ?? 0;
+              const raw = sinkDamage(g.m, before, after, limit);
+              if (raw > 0) hp += hurt(d, raw);
+              lines.push(`${a.emoji} ${a.name}: ${fmtDur(g.m)} (${breakdown})`);
+              if (limit && after > limit) lines.push(`🚨 ${fmtDur(after - limit)} over your ${fmtDur(limit)} ${a.name} limit today`);
+              else if (limit) lines.push(`✅ Within your ${a.name} allowance: ${fmtDur(limit - after)} left today`);
+            } else {
+              good += g.m;
+              const r = grant(d, Math.round(g.m) + 5 * Math.floor(g.m / 15), Math.round(g.m / 2), { train: [a.stat, g.m], src: 'timer' });
+              xp += r.xp;
+              gold += r.gold;
+              lines.push(`${a.emoji} ${a.name}: +${fmtDur(g.m)} (${breakdown})`);
+            }
+          }
+          const patch = { sessions: [...s.sessions, ...added], usageCursor: cursor };
+          if (bad >= 5) {
+            if (hp) lines.push(`${bossAt(s.hero.bossIndex).icon} ${bossAt(s.hero.bossIndex).name} hits you for ${hp}`);
+            commit(d, patch, { kind: 'reward', tone: hp ? 'bad' : 'good', title: `📱 ${fmtDur(bad)} in time-sink apps`, subtitle: 'Auto-tracked since you last checked in', hp: hp ? -hp : undefined, xp: xp || undefined, gold: gold || undefined, lines });
+          } else if (good >= 5) {
+            commit(d, patch, { kind: 'reward', tone: 'good', title: `📱 +${fmtDur(good)} of good app time`, subtitle: 'Auto-tracked since you last checked in', xp, gold, lines });
+          } else {
+            commit(d, patch);
+            if (bad + good >= 1) get().toast(`📱 Auto-tracked ${fmtDur(bad + good)}`, 'info');
+          }
+        },
+        processReports: () => {
+          const s = get();
+          const now = Date.now();
+          const ds = dataStart(s.sessions, s.installedAt);
+          const yKey = dayKey(addDays(now, -1));
+          const wKey = dayKey(startOfWeek(now));
+          const patch: Partial<Data> = {};
+          const d = draftOf(s);
+          const reports: CelebrationEvent[] = [];
+          const toRows = (c: ReturnType<typeof compare>) =>
+            [...c.totals, ...c.rows]
+              .filter((r) => r.cur >= 1 || r.base >= 1)
+              .map((r) => ({ emoji: r.emoji, name: r.name, tone: r.tone, text: `${fmtDur(r.cur)} · ${diffText(r, 'usual')}`, icon: toneIcon(r.tone, r.kind) }));
+
+          if (s.lastDailyReport !== yKey && addDays(startOfDay(now), -1) >= ds) {
+            patch.lastDailyReport = yKey;
+            const c = compare(s.activities, s.sessions, ds, 'yesterday', now);
+            if (c.ready && c.rows.length) {
+              const goodTotal = c.totals.find((t) => t.kind === 'good')!;
+              const badTotal = c.totals.find((t) => t.kind === 'bad')!;
+              const great = goodTotal.tone !== 'slip' && badTotal.tone !== 'slip' && (goodTotal.tone === 'win' || badTotal.tone === 'win');
+              const bonus = Math.min(50, c.wins * 10) + (great ? 20 : 0);
+              const g = bonus ? grant(d, bonus, Math.round(bonus / 2), { boss: true }) : { xp: 0, gold: 0 };
+              reports.push({
+                kind: 'report',
+                title: great ? '🌟 Yesterday beat your usual!' : c.wins >= c.slips ? '📋 Yesterday’s report' : '📋 Yesterday was a rough one',
+                subtitle: `Compared to ${c.baseLabel}`,
+                rows: toRows(c),
+                wins: c.wins,
+                slips: c.slips,
+                xp: g.xp,
+                gold: g.gold,
+              });
+            }
+          }
+          if (s.lastWeeklyReport !== wKey && addDays(startOfWeek(now), -7) >= ds) {
+            patch.lastWeeklyReport = wKey;
+            const c = compare(s.activities, s.sessions, ds, 'lastweek', now);
+            if (c.ready && c.rows.length) {
+              const bonus = Math.min(100, c.wins * 25);
+              const g = bonus ? grant(d, bonus, Math.round(bonus / 2), { boss: true }) : { xp: 0, gold: 0 };
+              reports.push({
+                kind: 'report',
+                title: c.wins > c.slips ? '🏆 Last week was a better week!' : c.wins === c.slips ? '📅 Weekly report' : '📅 Last week slipped a bit',
+                subtitle: `Compared to ${c.baseLabel}`,
+                rows: toRows(c),
+                wins: c.wins,
+                slips: c.slips,
+                xp: g.xp,
+                gold: g.gold,
+              });
+            }
+          }
+          if (!patch.lastDailyReport && !patch.lastWeeklyReport) return;
+          // reports go first; any level-ups / boss kills from the bonus follow
+          d.events.unshift(...reports);
+          commit(d, patch);
+        },
+        importData: (data) => set({ ...initialData(), ...data }),
+        resetAll: () => set({ ...initialData() }),
+      };
+    },
+    {
+      name: 'questlog-v1',
+      version: 2,
+      migrate: (persisted, version) => {
+        const st = persisted as Partial<Data>;
+        // v2: auto-tracked apps get a start time (older builds read the phone's whole history by mistake)
+        if (version < 2 && st.activities)
+          st.activities = st.activities.map((a) => (a.autoApps ? { ...a, autoApps: a.autoApps.map((x) => ({ ...x, since: x.since ?? startOfDay() })) } : a));
+        // v1: default squats 15 -> 10
+        if (version < 1 && st.deeds) st.deeds = st.deeds.map((d) => (d.text === '15 squats' ? { ...d, text: '10 squats' } : d));
+        return st as State;
+      },
+      partialize: (s) => {
+        const { events, toasts, quickNoteOpen, breakPromptId, tab, ...rest } = s;
+        const out: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(rest)) if (typeof v !== 'function') out[k] = v;
+        return out as unknown as State;
+      },
+    },
+  ),
+);
+
+export function exportData(): Data {
+  const s = useStore.getState();
+  const out: Record<string, unknown> = {};
+  for (const k of Object.keys(initialData())) out[k] = (s as unknown as Record<string, unknown>)[k];
+  return out as unknown as Data;
+}
