@@ -67,7 +67,7 @@ function Countdown() {
   const lookAway = /look away|eyes|screen/i.test(t.deed.text);
   return (
     <div className={`deed-timer ${done ? 'done' : ''}`}>
-      <div className="small upper muted">{t.brk ? 'Break time' : 'Good thing in progress'}</div>
+      <div className="small upper muted">{t.brk ? 'Break time' : 'Deed in progress'}</div>
       <div className="deed-timer-title">
         {t.deed.emoji} {t.deed.text}
       </div>

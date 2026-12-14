@@ -3,12 +3,12 @@ import { useStore } from '../store';
 import { haptic } from '../native';
 import { addDays, dayKey, fmtTime, startOfDay } from '../time';
 import { neglectBonus, parseDeed, parseDuration, tallyDeeds } from '../deeds';
-import { DeedEditorSheet } from '../components/DeedEditor';
+import { AddDeedSheet, DeedEditorSheet } from '../components/DeedEditor';
 
 export function Good() {
   return (
     <div className="screen">
-      <h2 className="screen-title">✨ Good things</h2>
+      <h2 className="screen-title">✨ Deeds</h2>
       <GoodGrid />
       <Week />
       <TodayLog />
@@ -82,6 +82,7 @@ function GoodGrid() {
   const deedLog = useStore((s) => s.deedLog);
   const quickLog = useStore((s) => s.quickLog);
   const [editing, setEditing] = useState(() => import.meta.env.DEV && location.hash.includes('deededit'));
+  const [adding, setAdding] = useState(() => import.meta.env.DEV && location.hash.includes('deedadd'));
   const [bump, setBump] = useState<{ id: string; n: number } | null>(null);
   const today = useMemo(() => tallyDeeds(deedLog, startOfDay()), [deedLog]);
   const todayCount = useMemo(() => deedLog.filter((d) => d.at >= startOfDay()).length, [deedLog]);
@@ -90,7 +91,7 @@ function GoodGrid() {
       <div className="row between">
         <div>
           <h3 className="gt-title">Tap each time you do one</h3>
-          <div className="small muted">{todayCount} good things today · ones you haven’t done lately give bonus XP</div>
+          <div className="small muted">{todayCount} deed{todayCount === 1 ? '' : 's'} today · ones you haven’t done lately give bonus XP</div>
         </div>
         <button className="btn tiny ghost" onClick={() => setEditing(true)}>
           ✏️ Edit
@@ -123,12 +124,13 @@ function GoodGrid() {
             </button>
           );
         })}
-        <button className="gt-btn add" onClick={() => setEditing(true)}>
+        <button className="gt-btn add" onClick={() => setAdding(true)}>
           <span className="gt-emoji">＋</span>
           <span className="gt-name">Add your own</span>
         </button>
       </div>
       {editing && <DeedEditorSheet onClose={() => setEditing(false)} />}
+      {adding && <AddDeedSheet onClose={() => setAdding(false)} />}
     </div>
   );
 }

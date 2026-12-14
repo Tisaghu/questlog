@@ -13,7 +13,7 @@ import { haptic } from './native';
 
 const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: 'track', icon: '⏱️', label: 'Track' },
-  { id: 'good', icon: '✨', label: 'Good' },
+  { id: 'good', icon: '✨', label: 'Deeds' },
   { id: 'tasks', icon: '📜', label: 'Quests' },
   { id: 'habits', icon: '🔁', label: 'Habits' },
   { id: 'notes', icon: '💡', label: 'Notes' },

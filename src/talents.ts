@@ -99,7 +99,7 @@ export const SPECS: Spec[] = [
   },
   // ---------- Druid ----------
   {
-    id: 'grovekeeper', cls: 'druid', name: 'Grove Keeper', icon: '🌱', blurb: 'Tend the garden: habits and good things grow stronger.',
+    id: 'grovekeeper', cls: 'druid', name: 'Grove Keeper', icon: '🌱', blurb: 'Tend the garden: habits and deeds grow stronger.',
     talents: [
       t('d-nurture', 'Nurture', '🌱', [{ k: 'xp', v: 4, src: ['habit', 'deed'] }], 0),
       t('d-mend', 'Mending', '💚', [{ k: 'healOn', v: 1, src: ['habit', 'deed'] }], 1),
@@ -173,7 +173,7 @@ export function talentPoints(level: number, ascensions = 0) {
 export const spentIn = (talents: Record<string, number> | undefined, spec: Spec) => spec.talents.reduce((a, t) => a + (talents?.[t.id] ?? 0), 0);
 export const spentTotal = (talents: Record<string, number> | undefined) => Object.values(talents ?? {}).reduce((a, b) => a + b, 0);
 
-const SRC_NAME: Record<Src, string> = { timer: 'tracked time', task: 'quests', habit: 'habits', deed: 'good things', note: 'notes' };
+const SRC_NAME: Record<Src, string> = { timer: 'tracked time', task: 'quests', habit: 'habits', deed: 'deeds', note: 'notes' };
 export function fxText(f: Fx, mult = 1): string {
   const v = Math.round(f.v * mult * 10) / 10;
   const src = f.src === 'all' || !f.src ? 'everything' : f.src.map((x) => SRC_NAME[x]).join(' & ');

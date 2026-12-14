@@ -16,6 +16,8 @@ interface TimerNotificationPlugin {
   setBreakAlarms(o: { alerts: { nid: number; at: number; title: string; body: string; ongoing: boolean; insistent: boolean; breakId: string }[] }): Promise<void>;
   cancelBreakAlarms(o: { nids: number[] }): Promise<void>;
   silenceBreak(o: { breakId: string }): Promise<void>;
+  getAlarmSound(): Promise<{ name: string }>;
+  pickAlarmSound(): Promise<{ name: string; changed: boolean }>;
   updateBreakCountdowns(o: { breaks: { id: string; endsAt: number; title: string; text: string }[] }): Promise<void>;
   addListener(event: 'launchAction', cb: (d: { action?: string; activityId?: string }) => void): Promise<PluginListenerHandle>;
 }
@@ -110,12 +112,31 @@ const DAY_MS = 24 * 60 * MIN;
 /** the main break alarm plus two nags if it's ignored (fired natively via AlarmManager.setAlarmClock) */
 function breakAlerts(id: string, endsAt: number) {
   return [
-    { key: `nbreak-main-${id}`, at: endsAt, title: '⏰ Time’s up! Do one good thing', body: 'Tap to log your good deed for XP', ongoing: false, insistent: true },
-    { key: `nbreak-nag1-${id}`, at: endsAt + 2 * MIN, title: '⏰ Still waiting on your good deed!', body: 'Do one good thing, then log it', ongoing: false, insistent: false },
-    { key: `nbreak-nag2-${id}`, at: endsAt + 5 * MIN, title: '⏰ Break timer went off 5 min ago', body: 'Log a good deed or snooze it', ongoing: false, insistent: false },
+    { key: `nbreak-main-${id}`, at: endsAt, title: '⏰ Time’s up! Do a deed', body: 'Tap to log your deed for XP', ongoing: false, insistent: true },
+    { key: `nbreak-nag1-${id}`, at: endsAt + 2 * MIN, title: '⏰ Still waiting on your deed!', body: 'Do a deed, then log it', ongoing: false, insistent: false },
+    { key: `nbreak-nag2-${id}`, at: endsAt + 5 * MIN, title: '⏰ Break timer went off 5 min ago', body: 'Log a deed or snooze it', ongoing: false, insistent: false },
   ].map((a) => ({ ...a, nid: hashId(a.key), breakId: id }));
 }
 /** stop a break alarm ringing (prompt is open, so the user has noticed) */
+/** name of the break alarm sound (null on web) */
+export async function alarmSoundName(): Promise<string | null> {
+  if (!isNative) return null;
+  try {
+    return (await TimerNotification.getAlarmSound()).name;
+  } catch {
+    return null;
+  }
+}
+/** open Android's sound picker for the break alarm; resolves to the new sound name */
+export async function pickAlarmSound(): Promise<string | null> {
+  if (!isNative) return null;
+  try {
+    return (await TimerNotification.pickAlarmSound()).name;
+  } catch {
+    return null;
+  }
+}
+
 export function silenceBreak(breakId: string) {
   if (isNative) TimerNotification.silenceBreak({ breakId }).catch(() => {});
 }
@@ -144,8 +165,8 @@ function syncBreakAlarms() {
       return {
         id: b.id,
         endsAt: b.endsAt,
-        title: `⏰ Good-thing timer · ${b.durationMin}m`,
-        text: `Then do one good thing${a ? ` · tracking ${a.emoji} ${a.name}` : ''}${b.repeat ? ' · 🔁 repeats' : ''}`,
+        title: `⏰ Break timer · ${b.durationMin}m`,
+        text: `Then do a deed${a ? ` · tracking ${a.emoji} ${a.name}` : ''}${b.repeat ? ' · 🔁 repeats' : ''}`,
       };
     });
   TimerNotification.updateBreakCountdowns({ breaks: counting }).catch(() => {});

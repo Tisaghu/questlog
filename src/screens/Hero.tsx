@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { exportData, useStore, type Data } from '../store';
 import type { Slot, StatKey } from '../types';
 import {
-  ACHIEVEMENTS, POTION, STAT_INFO, slotsFor, TIERS, TRAIN_PER_POINT, bossAt, critChance, damageReduction, gearItem, itemById, maxHp,
+  ACHIEVEMENTS, BODY_MAX, BODY_STEPS, bodyStage, POTION, STAT_INFO, slotsFor, TIERS, TRAIN_PER_POINT, bossAt, critChance, damageReduction, gearItem, itemById, maxHp,
   titleFor, totalStats, xpToNext, type Item,
 } from '../game';
-import { exactAlarmHint, haptic, liveUpdateStatus, openExactAlarmSettings, openLiveUpdateSettings } from '../native';
+import { alarmSoundName, exactAlarmHint, haptic, liveUpdateStatus, openExactAlarmSettings, openLiveUpdateSettings, pickAlarmSound } from '../native';
 import { uid } from '../time';
 import { Avatar } from '../components/Avatar';
 import { Bar, Chips, Sheet } from '../components/ui';
@@ -20,6 +20,24 @@ function AvatarGallery() {
   const hero = useStore((s) => s.hero);
   const classes = [undefined, 'warrior', 'mage', 'druid', 'rogue'] as const;
   const tiers = [-1, 4, 8, 13];
+  if (location.hash.includes('bodies')) {
+    const steps = [0, 7, 21, 32];
+    const zero = { STR: 0, INT: 0, VIT: 0, WIS: 0 };
+    return (
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4 }}>
+        {classes.flatMap((c) =>
+          steps.map((v) => (
+            <div key={`${c}${v}`} style={{ textAlign: 'center', fontSize: 10 }}>
+              <Avatar hero={{ ...hero, cls: c, equipped: {}, stats: { STR: v, INT: v, VIT: v, WIS: v }, trained: zero }} size={110} />
+              <div>
+                {c ?? 'none'} stats {v}
+              </div>
+            </div>
+          )),
+        )}
+      </div>
+    );
+  }
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4 }}>
       {classes.flatMap((c) =>
@@ -44,6 +62,7 @@ export function HeroScreen() {
   const { allocate, buyPotion } = useStore.getState();
   const [shop, setShop] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [spending, setSpending] = useState(() => import.meta.env.DEV && location.hash.includes('spend'));
   const st = totalStats(hero);
   const boss = bossAt(hero.bossIndex);
   const mhp = maxHp(hero);
@@ -110,7 +129,11 @@ export function HeroScreen() {
       <div className="card">
         <div className="row between">
           <h3>Stats</h3>
-          {hero.statPoints > 0 && <span className="pill gold">✨ {hero.statPoints} point{hero.statPoints > 1 ? 's' : ''} to spend</span>}
+          {hero.statPoints > 0 && (
+            <button className="pill gold" onClick={() => setSpending(true)}>
+              ✨ {hero.statPoints} point{hero.statPoints > 1 ? 's' : ''} to spend
+            </button>
+          )}
         </div>
         {(Object.keys(STAT_INFO) as StatKey[]).map((k) => (
           <div key={k} className="stat-line">
@@ -128,12 +151,15 @@ export function HeroScreen() {
               <div className="small muted">{STAT_INFO[k].desc}</div>
             </div>
             {hero.statPoints > 0 && (
-              <button className="btn tiny primary" onClick={() => (allocate(k), haptic.tap())}>
+              <button className="btn tiny primary" onClick={() => setSpending(true)}>
                 +1
               </button>
             )}
           </div>
         ))}
+        <div className="small muted">
+          Your hero’s look shows the stats you’ve earned (not gear): 💪 STR builds muscle, 🔮 INT summons runes, ❤️ VIT grows a life aura, 🦉 WIS brings an owl companion.
+        </div>
         <div className="small muted">
           Crit chance {(critChance(hero) * 100).toFixed(1)}% · Damage reduction {(armorTotal(hero) * 100).toFixed(0)}% · XP bonus +{st.INT}% · Gold bonus +{st.WIS}%
         </div>
@@ -158,6 +184,7 @@ export function HeroScreen() {
 
       {shop && <Shop onClose={() => setShop(false)} />}
       {settings && <Settings onClose={() => setSettings(false)} />}
+      {spending && <SpendPoints onClose={() => setSpending(false)} />}
     </div>
   );
 }
@@ -224,10 +251,63 @@ function Shop({ onClose }: { onClose: () => void }) {
           );
         })}
       </div>
-      <p className="small muted">Armory gear is always Common. Rarer gear with bonus effects drops from quests, habits, good things, adventures and bosses.</p>
+      <p className="small muted">Armory gear is always Common. Rarer gear with bonus effects drops from quests, habits, deeds, adventures and bosses.</p>
     </Sheet>
   );
 }
+
+/** spend stat points with the hero in view, so body changes are visible */
+function SpendPoints({ onClose }: { onClose: () => void }) {
+  const hero = useStore((s) => s.hero);
+  const allocate = useStore((s) => s.allocate);
+  const st = totalStats(hero);
+  const stages = (Object.keys(STAT_INFO) as StatKey[]).map((k) => bodyStage(hero, k)).join('');
+  const [first] = useState(stages); // only flash when the look actually changes
+  return (
+    <Sheet open onClose={onClose} title="✨ Spend stat points">
+      <div className="spend-hero">
+        <div key={stages} className={stages === first ? '' : 'avatar-pop'}>
+          <Avatar hero={hero} size={130} />
+        </div>
+        <div className={`spend-left ${hero.statPoints ? '' : 'done'}`}>
+          <b>{hero.statPoints}</b>
+          <small>point{hero.statPoints === 1 ? '' : 's'} left</small>
+        </div>
+      </div>
+      {(Object.keys(STAT_INFO) as StatKey[]).map((k) => {
+        const own = hero.stats[k] + hero.trained[k];
+        const stage = bodyStage(hero, k);
+        const next = BODY_STEPS[stage + 1];
+        return (
+          <div key={k} className="stat-line">
+            <span className="stat-icon">{STAT_INFO[k].icon}</span>
+            <div className="grow">
+              <b>
+                {STAT_INFO[k].name} <span style={{ color: STAT_INFO[k].color }}>{st[k]}</span>
+              </b>
+              <div className="small muted">
+                {BODY_LOOK[k]} · {next !== undefined ? `next change in ${next - own} point${next - own === 1 ? '' : 's'}` : 'maxed out!'}
+              </div>
+              <div className="pips">
+                {Array.from({ length: BODY_MAX }, (_, i) => (
+                  <i key={i} className={i < stage ? 'on' : ''} />
+                ))}
+              </div>
+            </div>
+            <button className="btn tiny primary" disabled={hero.statPoints <= 0} onClick={() => (allocate(k), haptic.tap())}>
+              +1
+            </button>
+          </div>
+        );
+      })}
+      <p className="small muted">Only points you earn change your hero’s look; gear stats don’t.</p>
+      <button className="btn big primary" onClick={onClose}>
+        Done
+      </button>
+    </Sheet>
+  );
+}
+const BODY_LOOK: Record<StatKey, string> = { STR: '💪 Muscle', INT: '🔮 Runes', VIT: '❤️ Life aura', WIS: '🦉 Owl' };
 
 const SKINS = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac', '#a1665e'];
 const HAIRS = ['#4a3020', '#1f1a17', '#d6b370', '#a0522d', '#e5e5e5', '#7c3aed', '#ef4444', '#22d3ee'];
@@ -238,9 +318,11 @@ function Settings({ onClose }: { onClose: () => void }) {
   const deeds = useStore((s) => s.deeds);
   const { updateHero, saveDeeds, importData, resetAll, toast } = useStore.getState();
   const [hint, setHint] = useState<string | null>(null);
+  const [sound, setSound] = useState<string | null>(null);
   const [live, setLive] = useState<{ supported: boolean; allowed: boolean } | null>(null);
   useEffect(() => {
     exactAlarmHint().then(setHint);
+    alarmSoundName().then(setSound);
     liveUpdateStatus().then(setLive);
     const t = setInterval(() => liveUpdateStatus().then(setLive), 2000);
     return () => clearInterval(t);
@@ -317,9 +399,21 @@ function Settings({ onClose }: { onClose: () => void }) {
         </div>
       )}
 
+      {sound !== null && (
+        <div className="setting-row">
+          <div className="grow">
+            <b>⏰ Break timer alarm sound</b>
+            <div className="small muted">{sound}</div>
+          </div>
+          <button className="btn tiny" onClick={() => pickAlarmSound().then((n) => n && setSound(n))}>
+            Change
+          </button>
+        </div>
+      )}
+
       <NudgeSettingsBox />
 
-      <h3>Good deeds list (break timer)</h3>
+      <h3>Deeds list (break timer)</h3>
       <DeedListEditor />
 
       <div className="small muted center">Questlog v{__APP_VERSION__}</div>

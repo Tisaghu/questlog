@@ -199,9 +199,9 @@ function BreakCard() {
     <div className="card break-card">
       <div className="row between">
         <div>
-          <h3>⏰ Do-one-good-thing timer</h3>
+          <h3>⏰ Break timer</h3>
           <div className="small muted">
-            {todayDeeds} good deed{todayDeeds === 1 ? '' : 's'} today
+            {todayDeeds} deed{todayDeeds === 1 ? '' : 's'} today
           </div>
         </div>
         {!breaks.length && (
@@ -242,7 +242,7 @@ function BreakCard() {
         </button>
       )}
       <Sheet open={open} onClose={() => setOpen(false)} title="Break timer">
-        <p className="muted">When it goes off, stop and do one good thing.</p>
+        <p className="muted">When it goes off, stop and do a deed.</p>
         <Chips
           options={[5, 10, 15, 20, 30, 45, 60].map((m) => ({ value: m, label: `${m}m` }))}
           value={mins}
@@ -265,7 +265,7 @@ function BreakCard() {
         </label>
         <label className="check-row">
           <input type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />
-          Repeat after each good deed
+          Repeat after each deed
         </label>
         <button
           className="btn big primary"

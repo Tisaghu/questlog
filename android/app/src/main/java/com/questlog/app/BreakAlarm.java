@@ -24,7 +24,6 @@ import java.util.Map;
  * Each alert is persisted so it can be re-armed after a reboot.
  */
 public class BreakAlarm extends BroadcastReceiver {
-    static final String CHANNEL = "break_alarm";
     private static final String PREFS = "questlog_break_alarms";
     private static final String ACTION_FIRE = "questlog.BREAK_ALARM";
     private static final String ACTION_SILENCE = "questlog.BREAK_SILENCE";
@@ -80,6 +79,10 @@ public class BreakAlarm extends BroadcastReceiver {
                 JSONObject a = new JSONObject(String.valueOf(en.getValue()));
                 if (!breakId.equals(a.optString("breakId"))) continue;
                 if (en.getKey().startsWith(POSTED)) {
+                    // removing the notification is the only reliable way to stop a looping (insistent) alarm sound;
+                    // then leave a quiet reminder on the silent channel
+                    if (a.optBoolean("silent")) continue; // already the quiet reminder
+                    NotificationManagerCompat.from(ctx).cancel(a.optInt("nid"));
                     a.put("insistent", false);
                     a.put("silent", true);
                     post(ctx, a);
@@ -130,11 +133,11 @@ public class BreakAlarm extends BroadcastReceiver {
         String breakId = a.optString("breakId");
         Intent si = new Intent(ctx, BreakAlarm.class).setAction(ACTION_SILENCE).putExtra("breakId", breakId);
         PendingIntent silencePi = PendingIntent.getBroadcast(ctx, nid + 1, si, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL)
+        NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, silent ? TimerNotificationPlugin.BREAK_QUIET : TimerNotificationPlugin.breakChannelId(ctx))
                 .setSmallIcon(R.drawable.ic_stat_quest)
                 .setContentTitle(a.optString("title"))
                 .setContentText(a.optString("body"))
-                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setPriority(silent ? NotificationCompat.PRIORITY_LOW : NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setColor(0xFF8B5CF6)

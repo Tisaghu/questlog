@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Hero, Slot } from '../types';
-import { resolveItem, type Item } from '../game';
+import { BODY_MAX, bodyStage, resolveItem, type Item } from '../game';
 import { classInfo, type ClassId } from '../classes';
 
 interface Props {
@@ -61,7 +61,16 @@ export function Avatar({ hero, size = 160, preview }: Props) {
   const shield = mat('shield', '#6b4a2e', '#8a8f98');
   const boots = mat('boots', base.boots, shade(base.boots, 0.15));
   const cape = mat('cape', base.cape, shade(base.cape, 0.2));
-  const ctx: Ctx = { id, k, skin: hero.skin, hair: hero.hair, base };
+  // body reflects earned stats
+  const str = bodyStage(hero, 'STR') / BODY_MAX;
+  const int = bodyStage(hero, 'INT');
+  const vit = bodyStage(hero, 'VIT');
+  const wis = bodyStage(hero, 'WIS');
+  const sx = 0.82 + 0.34 * str; // upper body width
+  const lx = 0.9 + 0.2 * str; // legs
+  const hand = 31 * (sx - 1); // how far the hands move out
+  const up = `translate(60 0) scale(${sx} 1) translate(-60 0)`;
+  const ctx: Ctx = { id, k, skin: hero.skin, hair: hero.hair, base, str };
 
   return (
     <svg viewBox={`0 ${VB_Y} 120 ${VB_H}`} width={size} height={size * (VB_H / 120)} className="avatar">
@@ -74,23 +83,38 @@ export function Avatar({ hero, size = 160, preview }: Props) {
       {/* ground */}
       {topTier >= 7 && <ellipse cx="60" cy="151" rx="38" ry="6" fill="none" stroke={glow ?? classColor} strokeWidth="1" opacity="0.6" filter={`url(#${id}-glow)`} />}
       <ellipse cx="60" cy="151" rx="32" ry="4.5" fill="#000" opacity="0.55" />
+      {vit > 0 && <LifeAura stage={vit} id={id} />}
+      {wis > 0 && <Owl stage={wis} id={id} />}
 
       {/* behind */}
-      <Cape c={ctx} m={cape} />
+      <g transform={up}>
+        <Cape c={ctx} m={cape} />
+      </g>
       {k === 'druid' && <DruidHairBack c={ctx} />}
-      {k === 'mage' && <Staff m={weapon} gid={id} />}
-      {k === 'druid' && <GnarledStaff m={weapon} gid={id} />}
+      <g transform={`translate(${hand} 0)`}>
+        {k === 'mage' && <Staff m={weapon} gid={id} />}
+        {k === 'druid' && <GnarledStaff m={weapon} gid={id} />}
+      </g>
 
       {/* body */}
-      <Legs c={ctx} m={armor} boots={boots} />
-      <Torso c={ctx} m={armor} />
-      <Arms c={ctx} m={armor} />
-      <Head c={ctx} m={helmet} />
+      <g transform={`translate(60 0) scale(${lx} 1) translate(-60 0)`}>
+        <Legs c={ctx} m={armor} boots={boots} />
+      </g>
+      <g transform={up}>
+        <Torso c={ctx} m={armor} />
+        <Arms c={ctx} m={armor} />
+      </g>
+      <Head c={ctx} m={helmet} neck={sx} />
+      {int > 0 && <Runes stage={int} id={id} />}
 
       {/* in front */}
-      {(k === 'warrior' || k === 'none') && <Greatsword m={weapon} gid={id} />}
-      {k === 'rogue' && <Dagger m={weapon} gid={id} x={91} y={92} side={1} />}
-      <OffHand c={ctx} m={shield} />
+      <g transform={`translate(${hand} 0)`}>
+        {(k === 'warrior' || k === 'none') && <Greatsword m={weapon} gid={id} />}
+        {k === 'rogue' && <Dagger m={weapon} gid={id} x={91} y={92} side={1} />}
+      </g>
+      <g transform={`translate(${-hand} 0)`}>
+        <OffHand c={ctx} m={shield} />
+      </g>
     </svg>
   );
 }
@@ -101,6 +125,8 @@ interface Ctx {
   skin: string;
   hair: string;
   base: (typeof BASE)[K];
+  /** 0..1 muscle */
+  str: number;
 }
 
 function Defs({ id, classColor, glow }: { id: string; classColor: string; glow?: string }) {
@@ -314,7 +340,8 @@ function Torso({ c, m }: { c: Ctx; m: Mat }) {
       <g>
         {/* bare chest under an open hide vest */}
         <P d={TORSO} fill={skin} gid={id} light="tv" />
-        <path d="M46 57 Q53 62 60 57 Q67 62 74 57 M60 58 V80 M50 68 Q55 70 60 68 Q65 70 70 68 M51 75 Q55 77 60 75 Q65 77 69 75" stroke={shade(skin, -0.25)} strokeWidth="0.9" fill="none" />
+        <path d="M46 57 Q53 62 60 57 Q67 62 74 57 M60 58 V80" stroke={shade(skin, -0.25)} strokeWidth={0.6 + c.str * 0.6} fill="none" opacity={0.4 + c.str * 0.6} />
+        {c.str > 0.3 && <path d="M50 68 Q55 70 60 68 Q65 70 70 68 M51 75 Q55 77 60 75 Q65 77 69 75" stroke={shade(skin, -0.25)} strokeWidth="0.9" fill="none" opacity={c.str} />}
         {/* tattoo */}
         <path d="M66 50 q6 4 4 10 q-3 4 1 8" stroke="#166534" strokeWidth="1.2" fill="none" opacity="0.8" />
         <P d="M38 46 Q46 43 54 44 L50 70 L48 84 L45 84 L41 64 Z" fill={m.c} gid={id} />
@@ -428,8 +455,7 @@ function Arms({ c, m }: { c: Ctx; m: Mat }) {
         <P d={FORE_L} fill={skin} gid={id} />
         <P d={UPPER_R} fill={skin} gid={id} />
         <P d={FORE_R} fill={skin} gid={id} />
-        {/* biceps */}
-        <path d="M36 56 Q40 62 37 68 M84 56 Q80 62 83 68" stroke={shade(skin, -0.25)} strokeWidth="0.9" fill="none" />
+        <Muscles c={c} />
         {/* vine tattoos */}
         <path d="M34 50 q-3 6 1 10 q3 4 -1 8 M86 50 q3 6 -1 10 q-3 4 1 8" stroke="#166534" strokeWidth="1.1" fill="none" />
         {/* wrapped bracers */}
@@ -463,6 +489,7 @@ function Arms({ c, m }: { c: Ctx; m: Mat }) {
     <g>
       <P d={UPPER_L} fill={plated ? mail : skin} gid={id} />
       <P d={UPPER_R} fill={plated ? mail : skin} gid={id} />
+      {!plated && <Muscles c={c} />}
       {plated && <path d="M34 54 l6 1.5 M33 60 l6 1.5 M32 66 l6 1.5 M86 54 l-6 1.5 M87 60 l-6 1.5 M88 66 l-6 1.5" stroke="#374151" strokeWidth="0.8" />}
       {/* gauntlets */}
       <P d={FORE_L} fill={plated ? m.c : skin} gid={id} />
@@ -497,7 +524,7 @@ function Hand({ x, y, skin, gid }: { x: number; y: number; skin: string; gid: st
 // ---------- head ----------
 const FACE = 'M51.5 20 Q51.5 9 60 9 Q68.5 9 68.5 20 L68.5 27 Q67.5 34.5 60 38 Q52.5 34.5 51.5 27 Z';
 
-function Head({ c, m }: { c: Ctx; m: Mat }) {
+function Head({ c, m, neck }: { c: Ctx; m: Mat; neck: number }) {
   const { k, id, skin, hair } = c;
   const t = Math.max(0, m.tier);
   const greatHelm = (k === 'warrior' || k === 'none') && m.on && t >= 4;
@@ -506,7 +533,10 @@ function Head({ c, m }: { c: Ctx; m: Mat }) {
   return (
     <g>
       {/* neck + traps */}
-      <P d="M54.5 32 L65.5 32 L67 43 Q60 46 53 43 Z" fill={shade(skin, -0.12)} gid={id} />
+      <g transform={`translate(60 0) scale(${0.85 + (neck - 0.86) * 1.6} 1) translate(-60 0)`}>
+        <P d="M54.5 32 L65.5 32 L67 43 Q60 46 53 43 Z" fill={shade(skin, -0.12)} gid={id} />
+        {c.str > 0.5 && <path d="M53 43 Q48 42 44 44 M67 43 Q72 42 76 44" stroke={shade(skin, -0.25)} strokeWidth="0.9" fill="none" />}
+      </g>
       {!greatHelm && (
         <>
           {/* ears */}
@@ -788,6 +818,91 @@ function OffHand({ c, m }: { c: Ctx; m: Mat }) {
       <circle cx={cx} cy={cy - 10} r={t >= 8 ? 3.4 : 2.4} fill={t >= 8 ? (m.g ?? '#fde68a') : m.t} stroke={INK} strokeWidth="0.7" />
       {t >= 10 &&
         [-1, 1].map((s) => <circle key={s} cx={cx + s * 10} cy={cy - 13} r="1.4" fill={m.g ?? '#fde68a'} stroke={INK} strokeWidth="0.4" />)}
+    </g>
+  );
+}
+
+// ---------- stat visuals ----------
+/** biceps / forearm definition on bare arms, stronger with STR */
+function Muscles({ c }: { c: Ctx }) {
+  const col = shade(c.skin, -0.25);
+  if (c.str < 0.2) return null;
+  return (
+    <g opacity={0.4 + c.str * 0.6} stroke={col} strokeWidth="0.9" fill="none">
+      <path d="M36 55 Q40.5 61 37.5 68 M84 55 Q79.5 61 82.5 68" />
+      {c.str >= 0.6 && <path d="M29 56 Q31 52 35 50 M91 56 Q89 52 85 50 M28 76 Q30 82 29 87 M92 76 Q90 82 91 87" />}
+    </g>
+  );
+}
+
+/** INT: arcane glyphs orbiting above the head */
+function Runes({ stage, id }: { stage: number; id: string }) {
+  const n = [0, 1, 2, 3, 5, 7][stage];
+  const glyphs = ['M0 -2 L0 2 M-1.5 -1 L1.5 1', 'M-1.5 2 L0 -2 L1.5 2', 'M-1.6 0 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0 M0 -2.5 V2.5', 'M-1.5 -2 L1.5 -2 L-1.5 2 L1.5 2', 'M0 -2 L1.8 1.2 L-1.8 1.2Z M0 -0.4 V2.4', 'M-1.8 0 H1.8 M0 -2 V2 M-1.2 -1.2 L1.2 1.2', 'M-1.5 -2 Q1.5 0 -1.5 2'];
+  const col = stage >= 4 ? '#93c5fd' : '#60a5fa';
+  return (
+    <g className="rune-orbit" filter={`url(#${id}-glow)`}>
+      {Array.from({ length: n }, (_, i) => {
+        // alternate sides of the hero, drifting down from shoulder height
+        const side = i % 2 ? 1 : -1;
+        const row = Math.floor(i / 2);
+        const x = 60 + side * (44 - row * 2);
+        const y = 36 + row * 16 + (side > 0 ? 6 : 0);
+        return (
+          <path key={i} d={glyphs[i % glyphs.length]} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${stage >= 5 ? 1.4 : 1.15})`} stroke={col} strokeWidth="0.8" fill="none" strokeLinecap="round" style={{ animationDelay: `${i * 0.4}s` }} />
+        );
+      })}
+    </g>
+  );
+}
+
+/** VIT: a warm life aura, with rising sparks at high stages */
+function LifeAura({ stage, id }: { stage: number; id: string }) {
+  return (
+    <g>
+      <defs>
+        <radialGradient id={`${id}-life`} cx="50%" cy="60%" r="50%">
+          <stop offset="0%" stopColor="#fb7185" stopOpacity={0.05 + stage * 0.05} />
+          <stop offset="70%" stopColor="#f97316" stopOpacity={0.02 + stage * 0.02} />
+          <stop offset="100%" stopColor="#f97316" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <ellipse cx="60" cy="90" rx={30 + stage * 3} ry={58 + stage * 3} fill={`url(#${id}-life)`} className={stage >= 4 ? 'aura-pulse' : ''} />
+      {stage >= 3 && <ellipse cx="60" cy="151" rx={24 + stage * 2} ry="3.5" fill="none" stroke="#fb7185" strokeWidth="0.8" opacity="0.6" />}
+      {stage >= 3 &&
+        [[38, 120], [84, 110], [44, 70], [80, 64], [34, 96], [88, 130]].slice(0, (stage - 2) * 2).map(([x, y], i) => (
+          <path key={i} className="life-spark" d={`M${x} ${y} l1.2 -2.4 l1.2 2.4 l-1.2 2.4z`} fill="#fda4af" style={{ animationDelay: `${i * 0.5}s` }} />
+        ))}
+    </g>
+  );
+}
+
+/** WIS: an owl companion that grows into a glowing spirit owl */
+function Owl({ stage, id }: { stage: number; id: string }) {
+  const spirit = stage >= 4;
+  const body = spirit ? '#e0f2fe' : stage >= 3 ? '#a8a29e' : '#8b6b4a';
+  const belly = spirit ? '#ffffff' : '#d6c3a5';
+  const s = 0.75 + stage * 0.07;
+  return (
+    <g className={stage >= 3 ? 'float' : ''}>
+    <g transform={`translate(14 ${stage >= 3 ? 10 : 128}) scale(${s})`} filter={spirit ? `url(#${id}-glow)` : undefined} opacity={spirit ? 0.92 : 1}>
+      {stage < 3 && <path d="M-9 11 Q0 8 9 11" stroke="#4a3020" strokeWidth="2.2" strokeLinecap="round" />}
+      {/* wings spread when flying */}
+      {stage >= 3 && (
+        <>
+          <path d="M-5 0 Q-16 -6 -18 4 Q-12 2 -6 6Z" fill={shade(body, -0.15)} stroke={INK} strokeWidth="0.7" />
+          <path d="M5 0 Q16 -6 18 4 Q12 2 6 6Z" fill={shade(body, -0.15)} stroke={INK} strokeWidth="0.7" />
+        </>
+      )}
+      <path d="M-6 -5 L-7 -10 L-3 -7 Q0 -8 3 -7 L7 -10 L6 -5 Q8 4 4 9 Q0 11 -4 9 Q-8 4 -6 -5Z" fill={body} stroke={INK} strokeWidth="0.8" />
+      <path d="M-3.5 1 Q0 -1 3.5 1 Q3 7 0 8.5 Q-3 7 -3.5 1Z" fill={belly} />
+      <circle cx="-2.6" cy="-3.6" r="2.1" fill={spirit ? '#7dd3fc' : '#fde68a'} stroke={INK} strokeWidth="0.5" />
+      <circle cx="2.6" cy="-3.6" r="2.1" fill={spirit ? '#7dd3fc' : '#fde68a'} stroke={INK} strokeWidth="0.5" />
+      <circle cx="-2.6" cy="-3.6" r="0.8" fill={INK} />
+      <circle cx="2.6" cy="-3.6" r="0.8" fill={INK} />
+      <path d="M-0.8 -1.6 L0 0 L0.8 -1.6Z" fill="#f59e0b" />
+      {stage >= 5 && <ellipse cx="0" cy="-12" rx="5" ry="1.3" fill="none" stroke="#7dd3fc" strokeWidth="0.7" />}
+    </g>
     </g>
   );
 }

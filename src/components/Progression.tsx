@@ -141,7 +141,7 @@ export function AdventureCard() {
               </div>
             </div>
           </div>
-          <div className="small muted">Every quest, habit, good thing and good minute you track slays monsters.</div>
+          <div className="small muted">Every quest, habit, deed and good minute you track slays monsters.</div>
         </button>
       ) : (
         <button className="card adv-card empty" onClick={() => setOpen(true)}>
@@ -182,7 +182,7 @@ function AdventureBoard({ onClose }: { onClose: () => void }) {
         </div>
       )}
       <p className="small muted">
-        One adventure at a time. Monsters fall as you do good things: bigger actions slay more. New offers every day; zones unlock as you beat bosses.
+        One adventure at a time. Monsters fall as you do good stuff: bigger actions slay more. New offers every day; zones unlock as you beat bosses.
       </p>
       {offers.map((o) => (
         <div key={o.id} className={`adv-offer size-${o.size}`}>
@@ -312,7 +312,7 @@ function BagSheet({ initial, onClose, onPick }: { initial: Slot | 'all'; onClose
   return (
     <Sheet open onClose={onClose} title={`🎒 Bag (${hero.inventory?.length ?? 0}/60)`}>
       <Chips options={[{ value: 'all' as Slot | 'all', label: 'All' }, ...slotsFor(hero.cls).map((s) => ({ value: s.slot as Slot | 'all', label: s.icon }))]} value={slot} onChange={setSlot} />
-      {items.length === 0 && <p className="muted">Nothing here yet. Loot drops from quests, habits, good things, adventures and bosses.</p>}
+      {items.length === 0 && <p className="muted">Nothing here yet. Loot drops from quests, habits, deeds, adventures and bosses.</p>}
       <div className="shop-list">
         {items.map((g) => {
           const it = instItem(g, hero.cls);

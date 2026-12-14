@@ -523,7 +523,7 @@ export function BreakPrompt() {
       <div className="celebrate pop break-prompt">
         <div className="ach-icon ring-bell">⏰</div>
         <div className="celebrate-title">Time’s up!</div>
-        <div className="celebrate-sub">Stop and do one good thing.</div>
+        <div className="celebrate-sub">Stop and do a deed.</div>
         {suggestion && sp && (
           <div className="suggestion-wrap">
             <button

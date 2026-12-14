@@ -43,7 +43,7 @@ export interface ClassInfo {
 export const CLASSES: ClassInfo[] = [
   { id: 'warrior', name: 'Warrior', icon: '⚔️', stat: 'STR', color: '#ef4444', tagline: 'Turns focus time into raw power.', playstyle: 'Best if you track lots of good activity time (exercise, deep work, reading). Big boss damage.' },
   { id: 'mage', name: 'Mage', icon: '🔮', stat: 'INT', color: '#8b5cf6', tagline: 'Knowledge is power. Quests are fuel.', playstyle: 'Best if you live in your to-do list. Huge XP from quests and the fastest leveling overall.' },
-  { id: 'druid', name: 'Druid', icon: '🌿', stat: 'VIT', color: '#22c55e', tagline: 'Small good things, endlessly renewed.', playstyle: 'Best for habits and good things. Heals itself, shrugs off damage, rarely gets knocked out.' },
+  { id: 'druid', name: 'Druid', icon: '🌿', stat: 'VIT', color: '#22c55e', tagline: 'Small deeds, endlessly renewed.', playstyle: 'Best for habits and deeds. Heals itself, shrugs off damage, rarely gets knocked out.' },
   { id: 'rogue', name: 'Rogue', icon: '🗡️', stat: 'WIS', color: '#f59e0b', tagline: 'Strike fast, strike lucky, get rich.', playstyle: 'Best if you love loot. Extra gold everywhere, frequent critical hits and big payouts.' },
 ];
 export const classInfo = (id?: ClassId) => CLASSES.find((c) => c.id === id);
@@ -112,7 +112,7 @@ export const skillName = (sk: Skill, rank: number) => sk.names[formIndex(Math.ma
 export const skillIcon = (sk: Skill, rank: number) => sk.icons[formIndex(Math.max(1, rank))];
 export const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
-const SRC_LABEL: Record<Src, string> = { timer: 'tracked activities', task: 'quests', habit: 'habits', deed: 'good things', note: 'notes' };
+const SRC_LABEL: Record<Src, string> = { timer: 'tracked activities', task: 'quests', habit: 'habits', deed: 'deeds', note: 'notes' };
 const srcText = (src: Src[] | 'all') => (src === 'all' ? 'everything' : src.map((x) => SRC_LABEL[x]).join(' & '));
 
 export function describe(e: Effect): string {

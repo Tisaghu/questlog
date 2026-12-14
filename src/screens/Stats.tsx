@@ -95,7 +95,7 @@ export function Stats() {
           </div>
           <div className="stat">
             <div className="stat-v">⏰ {data.deedsToday}</div>
-            <div className="small muted">good deeds</div>
+            <div className="small muted">deeds</div>
           </div>
         </div>
       </div>
@@ -221,7 +221,7 @@ function DeedStats() {
   if (!rows.length) return null;
   return (
     <div className="card">
-      <h3>Good deeds</h3>
+      <h3>Deeds</h3>
       <div className="deed-table">
         <span />
         <span className="small muted">Today</span>

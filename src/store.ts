@@ -12,7 +12,7 @@ import type {
 } from './types';
 import {
   ACHIEVEMENTS, AchCtx, DEED_XP, DEFAULT_DEEDS, DIFFICULTY_XP, HABIT_XP, MAX_LEVEL, MILESTONES_H, NOTE_XP,
-  POTION, SUBTASK_XP, TRAIN, TRAIN_PER_POINT, bossAt, guessStat, critChance, instItem, itemById, legendaryItem, maxHp,
+  BODY_MSG, bodyStage, POTION, SUBTASK_XP, TRAIN, TRAIN_PER_POINT, bossAt, guessStat, critChance, instItem, itemById, legendaryItem, maxHp,
   monthlyGoal, titleFor, totalStats, weeklyGoal, xpToNext,
 } from './game';
 import { DAY, MIN, addDays, dayKey, keyToDate, fmtDate, fmtDur, minutesByDay, minutesIn, startOfDay, startOfMonth, startOfWeek, uid } from './time';
@@ -545,6 +545,7 @@ export const useStore = create<State>()(
               events.push({ kind: 'achievement', name: a.name, desc: a.desc, icon: a.icon });
             }
           }
+          for (const k of ['STR', 'INT', 'VIT', 'WIS'] as StatKey[]) if (bodyStage(d.hero, k) > bodyStage(s.hero, k)) d.toasts.push(BODY_MSG[k]);
           const toasts = [...s.toasts, ...d.toasts.map((text) => ({ id: toastSeq++, text, tone: 'good' as const }))];
           return { ...patch, hero: d.hero, xpByDay: d.xpByDay, achievements: ach, events, toasts };
         });
@@ -1031,7 +1032,7 @@ export const useStore = create<State>()(
               kind: 'reward',
               tone: 'good',
               title: `${deed.emoji} ${deed.text}`,
-              subtitle: `Good deed #${todays} today`,
+              subtitle: `Deed #${todays} today`,
               xp: r.xp,
               gold: r.gold,
               lines,
@@ -1109,7 +1110,8 @@ export const useStore = create<State>()(
             const hero = structuredClone(s.hero);
             hero.statPoints--;
             hero.stats[k]++;
-            return { hero };
+            const grew = bodyStage(hero, k) > bodyStage(s.hero, k);
+            return grew ? { hero, toasts: [...s.toasts, { id: toastSeq++, text: BODY_MSG[k], tone: 'good' as const }] } : { hero };
           }),
         upgradeGear: (gid) => {
           const s = get();

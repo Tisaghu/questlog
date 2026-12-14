@@ -5,9 +5,9 @@
 
 ## The pitch
 A single Android app (Google Pixel) that merges my productivity tools into one place: activity time
-tracking, to‑dos, daily habits, quick notes, and "do one good thing" break timers. All of it feeds an
+tracking, to‑dos, daily habits, quick notes, and "do one deed" break timers. All of it feeds an
 RPG character (Habitica-style) that levels up, earns gold, buys better-looking gear, and fights bosses.
-Doing good things should feel *great*. Doing bad things should *sting*. Everything must be fast:
+Doing deeds should feel *great*. Doing bad things should *sting*. Everything must be fast:
 one or two taps for anything I do daily.
 
 ## Platform & tech
@@ -84,12 +84,12 @@ one or two taps for anything I do daily.
   Also reachable from a launcher shortcut.
 - Notes list with search, pin, delete, and "convert to task".
 
-## 5. "Do one good thing" break timer
+## 5. "Do one deed" break timer
 - Pick a duration (5/10/15/20/30/45/60 or custom). Optionally start a bad-activity timer at the
   same time (e.g. "Computer").
 - When it fires: a real alarm on its own channel (alarm sound, long vibration pattern, heads-up, shown on
   the lock screen). It stays in the shade until a deed is logged, and nags again at +2 and +5 minutes.
-  Notification syncing is diff-based and never cancels a notification that is firing right now. In-app prompt "Time's up, do one good thing" with a random
+  Notification syncing is diff-based and never cancels a notification that is firing right now. In-app prompt "Time's up, do one deed" with a random
   suggestion from my list (10 push-ups, drink water, eat something, stretch, step outside…).
 - Logging the good deed gives XP and counts toward stats. "Snooze" and "repeat again" buttons.
 - My good-deeds list is editable from the break card, the Time's up screen, the Log-a-deed sheet, and
@@ -99,7 +99,7 @@ one or two taps for anything I do daily.
   times done. "push-ups" and "pushups" count as the same thing. Today's tallies show on the break card, the
   reward pop-up shows today and all-time totals, lifetime rep milestones (100, 250, 500, 1000…) give
   bonus XP, and the Stats tab has a Good deeds table (today / week / all time / best day).
-- **Good things** tab (✨, second in the nav). It has a one-tap grid, a last-7-days bar chart, and today's log, where ✕ removes an entry and refunds its XP. Each button in the grid: one button per deed in the list. One tap logs it once
+- **Deeds** tab (✨, second in the nav). It has a one-tap grid, a last-7-days bar chart, and today's log, where ✕ removes an entry and refunds its XP. Each button in the grid: one button per deed in the list. One tap logs it once
   (any number of times a day), with a today badge on each button ("10", "×3"), a haptic bump, and a
   small XP toast with **Undo**. There's no pop-up unless a lifetime milestone is hit. It shares its
   list with the break timer, and "Add your own" / "Edit" open the deed editor.
@@ -188,7 +188,7 @@ Handling or snoozing a break cancels its alarms and notifications.
 - There are 4 classes. Each has a main stat that gets a class bonus: +1, plus 1 more every 10 levels.
   - ⚔️ Warrior (STR): tracked time and boss damage
   - 🔮 Mage (INT): quests and XP
-  - 🌿 Druid (VIT): habits and good things, healing and armor
+  - 🌿 Druid (VIT): habits and deeds, healing and armor
   - 🗡️ Rogue (WIS): gold and crits
 - Choosing a class is free the first time (the Hero tab shows a card for it). Changing class costs 300 gold
   and resets buffs and cooldowns.
@@ -201,12 +201,12 @@ Handling or snoozing a break cancels its alarms and notifications.
   - crit chance by source
   - boss damage %
   - armor (total damage reduction capped at 75%)
-  - heal on habit or good thing
+  - heal on habit or deed
 - Active effects: timed or charge-based buffs (xp/gold/crit), instant heal, instant gold, boss strike.
   Each has a cooldown of 12–72 h.
 
 
-## Timed good things
+## Timed deeds
 - A deed whose text names a duration ("for 1 min", "2 minutes", "30 sec", "5 min meditation";
   parseDuration in deeds.ts, from 5 s to 3 h) gets a ⏱ badge. Durations are not counted as reps.
 - Tapping one (in the Good tab or the Time's up prompt) opens a full-screen countdown:
@@ -233,16 +233,16 @@ TRAIN_PER_POINT is 300.
 | Quests | trivial 3 / easy 5 / medium 8 / hard 12 |
 | Subtasks | 2 |
 | Habits | 8 |
-| Good things | 5 |
+| Deeds | 5 |
 | Notes | 1 (INT) |
-Quests, habits and good things each train their own stat:
+Quests, habits and deeds each train their own stat:
 - Quests and habits have a "Trains stat" picker. Auto is the default.
 - Auto guesses the stat from keywords in the text (guessStat in game.ts):
   - STR: exercise, chores
   - INT: study, read, work
   - VIT: sleep, food, water, health
   - WIS: mindfulness, planning, money, people
-- Fallbacks when nothing matches: quests INT, habits and good things VIT.
+- Fallbacks when nothing matches: quests INT, habits and deeds VIT.
 
 
 ## Class gear & avatar
@@ -259,9 +259,9 @@ Quests, habits and good things each train their own stat:
   - tier materials; glow at tier 7+, sparkles at 7+ (more at 11+), pulsing orbs and auras
   - a rogue's eyes glow at tier 9+
 
-## Neglect bonus (good things)
+## Neglect bonus (deeds)
 neglectBonus in deeds.ts:
-- Nothing for the first 3 days, then +2% XP per extra day since a good thing was last done, capped at +25% (about 2 weeks). Never done = +5%.
+- Nothing for the first 3 days, then +2% XP per extra day since a deed was last done, capped at +25% (about 2 weeks). Never done = +5%.
 - Shown as a "+X% XP" badge on the Good grid (hidden once done today), and in the reward line or toast.
 
 ## Time bank
@@ -283,7 +283,7 @@ Typing a quest shows a 4-chip difficulty row (Trivial / Easy / Medium / Hard, wi
 - **Effects** (effects.ts): one aggregator for skill passives, talents, gear affixes, set bonuses, ascension and buffs. Kinds are xp, gold, crit, boss, armor, bank, loot, mobs, cdr and healOn.
 - **Loot** (gear.ts, loot.ts): gear is now instances: slot, tier, rarity, +0..+10 upgrade, affixes, set.
   - Rarities run Common → Legendary. Rarity multiplies stats ×1–1.8 and adds 0–4 random affixes.
-  - Drops roll on quests, habits, good things and tracked good time: about 3% + 0.1% per base XP, boosted by loot find. A pity drop comes every 25 actions.
+  - Drops roll on quests, habits, deeds and tracked good time: about 3% + 0.1% per base XP, boosted by loot find. A pity drop comes every 25 actions.
   - Monster kills and loot fire once per task and once per habit-day. A deed undo takes them back.
   - Bosses drop their legendary as a gear instance. The Armory sells Common gear only.
   - The bag holds 60; past that, drops auto-salvage.
@@ -307,4 +307,13 @@ Typing a quest shows a 4-chip difficulty row (Trivial / Easy / Medium / Hard, wi
   - druid: Sapling, Oaken, Moonlit, Elderwood...
   - rogue: Shadowed, Nightshade, Wraith...; blades use Iron, Serrated, Mithril...
   The names are computed, so owned gear renames automatically.
+
+
+## Body reflects earned stats
+- bodyStage(h, k) uses only stats + trained (never gear or class bonus). Steps 0/3/7/13/21/32 give stages 0-5.
+  - STR: upper body scales from 0.82 to 1.16 wide and legs from 0.9 to 1.1; weapons follow the hands; muscle definition appears on bare skin.
+  - INT: glowing runes float on both sides (1, 2, 3, 5, 7).
+  - VIT: a warm life aura, then a ground ring and rising sparks.
+  - WIS: a small owl on a branch, then a flying owl, then a glowing spirit owl with a halo.
+- A toast fires when any stage goes up. Dev view: #avatars&bodies.
 

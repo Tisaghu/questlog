@@ -352,6 +352,22 @@ export function totalStats(h: Hero): Record<StatKey, number> {
   return out;
 }
 
+/** how built-up the hero's body looks for a stat: only earned points (level-ups + training) count, not gear */
+export const BODY_STEPS = [0, 3, 7, 13, 21, 32];
+export const BODY_MAX = BODY_STEPS.length - 1;
+export function bodyStage(h: Hero, k: StatKey) {
+  const v = h.stats[k] + h.trained[k];
+  let s = 0;
+  BODY_STEPS.forEach((t, i) => v >= t && (s = i));
+  return s;
+}
+export const BODY_MSG: Record<StatKey, string> = {
+  STR: '💪 Your hero is getting more muscular!',
+  INT: '🔮 More arcane runes circle your hero!',
+  VIT: '❤️ Your hero’s life aura grows stronger!',
+  WIS: '🦉 Your owl companion grows wiser!',
+};
+
 export const maxHp = (h: Hero) => 50 + h.level * 2 + totalStats(h).VIT * 5;
 export const critChance = (h: Hero) => Math.min(0.3, 0.03 + totalStats(h).WIS * 0.004);
 /** VIT part of damage reduction (talents/gear/skills add on top: see effects.armorTotal) */
@@ -393,9 +409,9 @@ export const ACHIEVEMENTS: { id: string; name: string; desc: string; icon: strin
   { id: 'habit-100', name: 'Creature of Habit', desc: '100 habit check-ins', icon: '📅', test: (c) => c.habitChecks >= 100 },
   { id: 'note-10', name: 'Idea Machine', desc: 'Jot down 10 notes', icon: '💡', test: (c) => c.notes >= 10 },
   { id: 'note-100', name: 'Archivist', desc: 'Jot down 100 notes', icon: '🗃️', test: (c) => c.notes >= 100 },
-  { id: 'deed-1', name: 'Good Interrupt', desc: 'Do one good thing on a break timer', icon: '⏰', test: (c) => c.deeds >= 1 },
-  { id: 'deed-50', name: 'Habitual Hero', desc: '50 good deeds on breaks', icon: '🦸', test: (c) => c.deeds >= 50 },
-  { id: 'deed-250', name: 'Kindness Engine', desc: '250 good deeds on breaks', icon: '♾️', test: (c) => c.deeds >= 250 },
+  { id: 'deed-1', name: 'Good Interrupt', desc: 'Do a deed on a break timer', icon: '⏰', test: (c) => c.deeds >= 1 },
+  { id: 'deed-50', name: 'Habitual Hero', desc: '50 deeds on breaks', icon: '🦸', test: (c) => c.deeds >= 50 },
+  { id: 'deed-250', name: 'Kindness Engine', desc: '250 deeds on breaks', icon: '♾️', test: (c) => c.deeds >= 250 },
   { id: 'lvl-5', name: 'Level 5', desc: 'Reach level 5', icon: '⭐', test: (c) => c.level >= 5 },
   { id: 'lvl-10', name: 'Level 10', desc: 'Reach level 10', icon: '🌟', test: (c) => c.level >= 10 },
   { id: 'lvl-25', name: 'Level 25', desc: 'Reach level 25', icon: '💫', test: (c) => c.level >= 25 },

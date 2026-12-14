@@ -23,7 +23,10 @@ import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+
+import androidx.activity.result.ActivityResult;
 
 import org.json.JSONObject;
 
@@ -77,16 +80,42 @@ public class TimerNotificationPlugin extends Plugin {
         if (getActivity() != null) capture(getActivity().getIntent());
     }
 
+    static final String BREAK_QUIET = "break_quiet";
+    private static final String SOUND_PREFS = "questlog_alarm_sound";
+
+    /** current break alarm channel id: a channel's sound can't change after creation, so a new sound = a new channel */
+    static String breakChannelId(android.content.Context ctx) {
+        return ctx.getSharedPreferences(SOUND_PREFS, android.content.Context.MODE_PRIVATE).getString("channel", BREAK_CHANNEL);
+    }
+
+    /** chosen alarm sound: "" = silent (vibrate only), null = default alarm */
+    static Uri chosenSound(android.content.Context ctx) {
+        String s = ctx.getSharedPreferences(SOUND_PREFS, android.content.Context.MODE_PRIVATE).getString("uri", null);
+        if (s == null) {
+            Uri d = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+            return d != null ? d : RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        }
+        return s.isEmpty() ? null : Uri.parse(s);
+    }
+
     /** Break timer alarm channel: alarm sound + long vibration + heads-up, visible on the lock screen. */
     static void ensureBreakChannel(android.content.Context ctx) {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
-        if (nm == null || nm.getNotificationChannel(BREAK_CHANNEL) != null) return;
-        NotificationChannel alarm = new NotificationChannel(BREAK_CHANNEL, "Break timer alarm", NotificationManager.IMPORTANCE_HIGH);
-        alarm.setDescription("Goes off when a do-one-good-thing timer ends");
-        Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
-        if (sound == null) sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-        alarm.setSound(sound, new AudioAttributes.Builder()
+        if (nm == null) return;
+        if (nm.getNotificationChannel(BREAK_QUIET) == null) {
+            NotificationChannel q = new NotificationChannel(BREAK_QUIET, "Silenced break reminders", NotificationManager.IMPORTANCE_LOW);
+            q.setDescription("A quiet reminder left behind after you silence a break alarm");
+            q.setSound(null, null);
+            q.enableVibration(false);
+            nm.createNotificationChannel(q);
+        }
+        String id = breakChannelId(ctx);
+        if (nm.getNotificationChannel(id) != null) return;
+        NotificationChannel alarm = new NotificationChannel(id, "Break timer alarm", NotificationManager.IMPORTANCE_HIGH);
+        alarm.setDescription("Goes off when a break timer ends");
+        Uri sound = chosenSound(ctx);
+        alarm.setSound(sound, sound == null ? null : new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build());
@@ -96,6 +125,64 @@ public class TimerNotificationPlugin extends Plugin {
         alarm.setBypassDnd(true);
         alarm.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(alarm);
+    }
+
+    /** name of the current break alarm sound */
+    @PluginMethod
+    public void getAlarmSound(PluginCall call) {
+        JSObject r = new JSObject();
+        Uri u = chosenSound(getContext());
+        r.put("name", soundName(u));
+        call.resolve(r);
+    }
+
+    private String soundName(Uri u) {
+        if (u == null) return "Silent (vibrate only)";
+        try {
+            android.media.Ringtone rt = RingtoneManager.getRingtone(getContext(), u);
+            if (rt != null) return rt.getTitle(getContext());
+        } catch (Exception ignored) {
+        }
+        return "Custom sound";
+    }
+
+    /** open Android's sound picker; the result becomes the break alarm sound */
+    @PluginMethod
+    public void pickAlarmSound(PluginCall call) {
+        Intent i = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
+        i.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM | RingtoneManager.TYPE_NOTIFICATION | RingtoneManager.TYPE_RINGTONE);
+        i.putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Break timer alarm sound");
+        i.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true);
+        i.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true);
+        i.putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));
+        i.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, chosenSound(getContext()));
+        startActivityForResult(call, i, "soundPicked");
+    }
+
+    @ActivityCallback
+    private void soundPicked(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        JSObject r = new JSObject();
+        if (result.getResultCode() != android.app.Activity.RESULT_OK || result.getData() == null) {
+            r.put("changed", false);
+            r.put("name", soundName(chosenSound(getContext())));
+            call.resolve(r);
+            return;
+        }
+        Uri u = result.getData().getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+        android.content.Context ctx = getContext();
+        android.content.SharedPreferences p = ctx.getSharedPreferences(SOUND_PREFS, android.content.Context.MODE_PRIVATE);
+        String old = breakChannelId(ctx);
+        String fresh = "break_alarm_" + System.currentTimeMillis();
+        p.edit().putString("uri", u == null ? "" : u.toString()).putString("channel", fresh).apply();
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+            if (nm != null) nm.deleteNotificationChannel(old);
+        }
+        ensureBreakChannel(ctx);
+        r.put("changed", true);
+        r.put("name", soundName(u));
+        call.resolve(r);
     }
 
     /** {alerts: [{nid, at, title, body, ongoing, breakId}]}: (re)arm alarm-clock alarms */

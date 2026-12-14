@@ -87,7 +87,7 @@ export function rollRarity(rnd = Math.random, floor: Rarity = 'common', luck = 0
 /** effective affix value after upgrades */
 export const affixValue = (a: Affix, plus: number) => Math.round(a.v * (1 + plus * 0.08) * 10) / 10;
 
-const SRC_NAME: Record<Src, string> = { timer: 'tracked time', task: 'quests', habit: 'habits', deed: 'good things', note: 'notes' };
+const SRC_NAME: Record<Src, string> = { timer: 'tracked time', task: 'quests', habit: 'habits', deed: 'deeds', note: 'notes' };
 export function affixText(a: Affix, plus = 0): string {
   const v = affixValue(a, plus);
   switch (a.k) {
@@ -166,9 +166,9 @@ export const SETS: GearSet[] = [
     name: "Grovewarden's Mantle",
     prefix: "Grovewarden's",
     bonuses: [
-      { pieces: 2, text: '+12% XP from habits & good things', fx: [{ k: 'xp', v: 12, src: ['habit', 'deed'] }] },
+      { pieces: 2, text: '+12% XP from habits & deeds', fx: [{ k: 'xp', v: 12, src: ['habit', 'deed'] }] },
       { pieces: 4, text: '10% less damage taken', fx: [{ k: 'armor', v: 10 }] },
-      { pieces: 6, text: 'Heal 3 HP per habit/good thing and +8% XP from everything', fx: [{ k: 'healOn', v: 3, src: ['habit', 'deed'] }, { k: 'xp', v: 8, src: 'all' }] },
+      { pieces: 6, text: 'Heal 3 HP per habit/deed and +8% XP from everything', fx: [{ k: 'healOn', v: 3, src: ['habit', 'deed'] }, { k: 'xp', v: 8, src: 'all' }] },
     ],
   },
   {
