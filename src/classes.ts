@@ -159,40 +159,12 @@ export function liveBuffs(h: Hero, now = Date.now()): Buff[] {
   return (h.buffs ?? []).filter((b) => (b.until === undefined || b.until > now) && (b.charges === undefined || b.charges > 0));
 }
 
-/** passive + buff bonuses that apply to a reward from `src` */
-export function bonusesFor(h: Hero, src?: Src) {
-  const out = { xp: 0, gold: 0, crit: 0, heal: 0 };
-  for (const sk of classSkills(h.cls)) {
-    if (sk.kind !== 'passive') continue;
-    const r = skillRank(sk, h.level);
-    if (!r) continue;
-    const e = sk.effect(r, h.level);
-    if (e.t === 'xp' && matches(e.src, src)) out.xp += e.pct;
-    if (e.t === 'gold' && matches(e.src, src)) out.gold += e.pct;
-    if (e.t === 'crit' && matches(e.src, src)) out.crit += e.add;
-    if (e.t === 'healOn' && matches(e.src, src)) out.heal += e.hp;
-  }
-  for (const b of liveBuffs(h)) if (matches(b.src, src)) out[b.stat] += b.pct;
-  return out;
-}
-
 /** use up one charge of charge-based buffs that matched this reward */
 export function consumeCharges(h: Hero, src?: Src) {
   if (!h.buffs) return;
   h.buffs = liveBuffs(h)
     .map((b) => (b.charges !== undefined && matches(b.src, src) ? { ...b, charges: b.charges - 1 } : b))
     .filter((b) => b.charges === undefined || b.charges > 0);
-}
-
-export function passive(h: Hero, t: 'boss' | 'armor') {
-  let v = 0;
-  for (const sk of classSkills(h.cls)) {
-    const r = skillRank(sk, h.level);
-    if (sk.kind !== 'passive' || !r) continue;
-    const e = sk.effect(r, h.level);
-    if (e.t === t) v += e.pct;
-  }
-  return v;
 }
 
 /** class stat bonus: +1 at level 1, +1 more every 10 levels */

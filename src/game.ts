@@ -1,7 +1,8 @@
 import type { Difficulty, Hero, Slot, StatKey } from './types';
 
 import type { Activity } from './types';
-import { classStatBonus, passive, type ClassId } from './classes';
+import { classStatBonus, type ClassId } from './classes';
+import { RARITY, setById, type GearInst, type Rarity, type Affix } from './gear';
 
 export const MAX_LEVEL = 150;
 
@@ -152,11 +153,50 @@ export interface Item {
   color: string;
   trim: string;
   glow?: string;
+  // instance info (loot system)
+  uid?: string;
+  rarity?: Rarity;
+  plus?: number;
+  affixes?: Affix[];
+  set?: string;
+}
+
+/** per-class tier names + colors, so a druid gets an "Oaken Leaf Cloak", not a "Copper" one */
+type Look = { names: string[]; colors?: string[] };
+const METAL: Look = { names: TIERS.map((t) => t.name) };
+const LOOKS: Record<string, Look> = {
+  warriorCloth: {
+    names: ['Ragged', 'Woolen', "Soldier's", "Sergeant's", "Knight's", 'Crimson', 'Royal', "Champion's", 'Bloodsworn', 'Dragonhide', 'Runic', 'Starwoven', 'Celestial', 'Void', 'Eternal'],
+    colors: ['#5b4636', '#6b5a48', '#7f1d1d', '#8b1d1d', '#1e3a8a', '#991b1b', '#581c87', '#7c2d12', '#4c0519', '#b45309', '#1e40af', '#4c1d95', '#f5f0d0', '#1e1040', '#ffffff'],
+  },
+  mage: {
+    names: ["Apprentice's", 'Novice', "Acolyte's", "Adept's", "Scholar's", 'Enchanted', 'Mystic', 'Arcane', 'Shadowwoven', 'Phoenix', 'Runic', 'Starwoven', 'Celestial', 'Void-touched', 'Eternal'],
+    colors: ['#5b5470', '#4b5563', '#3730a3', '#312e81', '#1e3a8a', '#6d28d9', '#7e22ce', '#0e7490', '#3b2f4a', '#9f1239', '#1d4ed8', '#5b21b6', '#fff3b0', '#1e1040', '#ffffff'],
+  },
+  druid: {
+    names: ['Sapling', 'Mossy', 'Barkwoven', 'Thornwood', 'Oaken', 'Wildgrowth', 'Sunblessed', 'Moonlit', 'Elderwood', 'Primal', 'Ancient', 'Starbloom', 'Celestial', 'Worldroot', 'Eternal'],
+    colors: ['#6b5638', '#4d6b2e', '#5b4632', '#3f6212', '#7c5a3c', '#4d7c0f', '#a16207', '#334155', '#3f3122', '#166534', '#365314', '#0f766e', '#fef9c3', '#1e1040', '#ffffff'],
+  },
+  rogue: {
+    names: ['Worn', 'Patched', 'Cutpurse', 'Shadowed', 'Silent', 'Blackened', 'Venomous', 'Nightshade', 'Phantom', 'Wraith', 'Umbral', 'Starless', 'Eclipse', 'Void', 'Eternal'],
+    colors: ['#4b4b4b', '#3f3f46', '#3a3530', '#27272a', '#1f2937', '#18181b', '#14532d', '#3b0764', '#312e81', '#1e1b2e', '#0f172a', '#1e1b4b', '#e2e8f0', '#1e1040', '#ffffff'],
+  },
+  rogueBlade: {
+    names: ['Rusty', 'Chipped', 'Sharpened', 'Iron', 'Steel', 'Serrated', 'Venomous', 'Mithril', 'Obsidian', 'Wraith', 'Runic', 'Starless', 'Eclipse', 'Void', 'Eternal'],
+  },
+};
+function lookFor(cls: ClassId | undefined, slot: Slot): Look {
+  if (cls === 'warrior') return slot === 'cape' ? LOOKS.warriorCloth : METAL;
+  if (cls === 'mage') return LOOKS.mage;
+  if (cls === 'druid') return LOOKS.druid;
+  if (cls === 'rogue') return slot === 'weapon' || slot === 'shield' ? LOOKS.rogueBlade : LOOKS.rogue;
+  return METAL;
 }
 
 export function gearItem(slot: Slot, tier: number, cls?: ClassId): Item {
   const s = slotInfo(slot, cls);
-  const t = TIERS[tier];
+  const look = lookFor(cls, slot);
+  const t = { ...TIERS[tier], name: look.names[tier], color: look.colors?.[tier] ?? TIERS[tier].color };
   const stats: Partial<Record<StatKey, number>> = {};
   for (const [k, v] of Object.entries(s.stats)) stats[k as StatKey] = Math.round(v! * (tier + 1));
   return {
@@ -257,6 +297,41 @@ export function legendaryItem(bossIdx: number, cls?: ClassId): Item {
   };
 }
 
+/** a gear instance as a displayable item: rarity scales stats, +N upgrades add 10% each */
+export function instItem(g: GearInst, cls?: ClassId): Item {
+  const base = g.leg !== undefined ? legendaryItem(g.leg, cls) : gearItem(g.slot, g.tier, cls);
+  const mult = RARITY[g.rarity].statMult * (1 + g.plus * 0.1);
+  const stats: Partial<Record<StatKey, number>> = {};
+  for (const [k, v] of Object.entries(base.stats)) stats[k as StatKey] = Math.max(1, Math.round(v! * mult));
+  const set = setById(g.set);
+  const name = g.leg !== undefined ? base.name : set ? `${set.prefix} ${base.name}` : base.name;
+  return {
+    ...base,
+    id: g.uid,
+    uid: g.uid,
+    name: g.plus ? `${name} +${g.plus}` : name,
+    stats,
+    rarity: g.rarity,
+    plus: g.plus,
+    affixes: g.affixes,
+    set: g.set,
+    legendary: g.rarity === 'legendary' || base.legendary,
+    glow: base.glow ?? (g.rarity === 'epic' || g.rarity === 'legendary' ? RARITY[g.rarity].color : undefined),
+  };
+}
+
+/** resolve an equipped/preview ref: a gear-instance uid, or a base id like "weapon:3" / "leg:2" */
+export function resolveItem(h: Hero, ref: string | undefined, cls = h.cls): Item | undefined {
+  if (!ref) return undefined;
+  const g = h.inventory?.find((x) => x.uid === ref);
+  if (g) return instItem(g, cls);
+  return /^(\w+:\d+|leg:\d+)$/.test(ref) ? itemById(ref, cls) : undefined;
+}
+export const equippedGear = (h: Hero): GearInst[] =>
+  Object.values(h.equipped)
+    .map((u) => h.inventory?.find((x) => x.uid === u))
+    .filter((x): x is GearInst => !!x);
+
 /** an owned item, shaped by the hero's class (same ids, so gear carries over when changing class) */
 export function itemById(id: string | undefined, cls?: ClassId): Item | undefined {
   if (!id) return undefined;
@@ -270,7 +345,7 @@ export function totalStats(h: Hero): Record<StatKey, number> {
   for (const k of Object.keys(out) as StatKey[]) out[k] = h.stats[k] + h.trained[k];
   for (const [k, v] of Object.entries(classStatBonus(h))) out[k as StatKey] += v!;
   for (const id of Object.values(h.equipped)) {
-    const it = itemById(id, h.cls);
+    const it = resolveItem(h, id);
     if (!it) continue;
     for (const [k, v] of Object.entries(it.stats)) out[k as StatKey] += v!;
   }
@@ -279,7 +354,8 @@ export function totalStats(h: Hero): Record<StatKey, number> {
 
 export const maxHp = (h: Hero) => 50 + h.level * 2 + totalStats(h).VIT * 5;
 export const critChance = (h: Hero) => Math.min(0.3, 0.03 + totalStats(h).WIS * 0.004);
-export const damageReduction = (h: Hero) => Math.min(0.75, Math.min(0.6, totalStats(h).VIT * 0.008) + passive(h, 'armor') / 100);
+/** VIT part of damage reduction (talents/gear/skills add on top: see effects.armorTotal) */
+export const damageReduction = (h: Hero) => Math.min(0.6, totalStats(h).VIT * 0.008);
 
 // ---------- achievements ----------
 export interface AchCtx {

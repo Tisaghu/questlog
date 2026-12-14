@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react';
 import type { Hero, Slot } from '../types';
-import { itemById, type Item } from '../game';
+import { resolveItem, type Item } from '../game';
 import { classInfo, type ClassId } from '../classes';
 
 interface Props {
@@ -8,130 +9,163 @@ interface Props {
   preview?: Partial<Record<Slot, string>>;
 }
 
-/** material for a slot: equipped item colors, or the class's plain cloth look */
+/** material for a slot: equipped item colors, or the class's plain look */
 interface Mat {
   c: string; // main color
   t: string; // trim / accent
   g?: string; // glow
   tier: number;
+  on: boolean; // actually equipped
 }
+type K = ClassId | 'none';
 
-const BASE: Record<ClassId | 'none', { body: string; trim: string; cape: string; boots: string }> = {
-  none: { body: '#7c6a55', trim: '#4a3f33', cape: '#7f1d1d', boots: '#5b3a22' },
-  warrior: { body: '#8b7355', trim: '#4a3f33', cape: '#991b1b', boots: '#5b3a22' },
-  mage: { body: '#4338ca', trim: '#c4b5fd', cape: '#312e81', boots: '#3b2f6b' },
-  druid: { body: '#4d7c3a', trim: '#a3e635', cape: '#365314', boots: '#5b3a22' },
-  rogue: { body: '#2f3340', trim: '#64748b', cape: '#1e1b2e', boots: '#1f2937' },
+const BASE: Record<K, { body: string; trim: string; cape: string; boots: string; cloth: string }> = {
+  none: { body: '#6b5a48', trim: '#3d3127', cape: '#5c1a1a', boots: '#4a3020', cloth: '#3f3a36' },
+  warrior: { body: '#7a6650', trim: '#3d3127', cape: '#7f1d1d', boots: '#4a3020', cloth: '#3a3532' },
+  mage: { body: '#312e81', trim: '#a5b4fc', cape: '#1e1b4b', boots: '#2e2557', cloth: '#1e1b4b' },
+  druid: { body: '#5b4632', trim: '#84cc16', cape: '#2f4a1a', boots: '#4a3020', cloth: '#3f3122' },
+  rogue: { body: '#24262f', trim: '#64748b', cape: '#15141f', boots: '#17181f', cloth: '#1b1c24' },
 };
 
+const INK = '#0b0a12';
+
 const shade = (hex: string, amt: number) => {
-  const n = parseInt(hex.slice(1), 16);
+  const n = parseInt(hex.slice(1, 7), 16);
   const f = (v: number) => Math.max(0, Math.min(255, Math.round(v + amt * 255)));
   return `#${((f(n >> 16) << 16) | (f((n >> 8) & 255) << 8) | f(n & 255)).toString(16).padStart(6, '0')}`;
 };
 
+const VB_Y = -16;
+const VB_H = 176;
+
 export function Avatar({ hero, size = 160, preview }: Props) {
   const cls = hero.cls;
-  const k: ClassId | 'none' = cls ?? 'none';
+  const k: K = cls ?? 'none';
   const base = BASE[k];
   const eq = { ...hero.equipped, ...preview };
-  const get = (s: Slot): Item | undefined => itemById(eq[s], cls);
   const items: Partial<Record<Slot, Item>> = {};
-  for (const s of ['weapon', 'helmet', 'armor', 'shield', 'boots', 'cape'] as Slot[]) items[s] = get(s);
+  for (const s of ['weapon', 'helmet', 'armor', 'shield', 'boots', 'cape'] as Slot[]) items[s] = resolveItem(hero, eq[s], cls);
   const mat = (s: Slot, c: string, t: string): Mat => {
     const it = items[s];
-    return it ? { c: it.color, t: it.trim, g: it.glow, tier: it.tier + (it.legendary ? 2 : 0) } : { c, t, tier: -1 };
+    return it ? { c: it.color, t: it.trim, g: it.glow, tier: it.tier + (it.legendary ? 2 : 0), on: true } : { c, t, tier: -1, on: false };
   };
   const all = Object.values(items).filter(Boolean) as Item[];
   const topTier = Math.max(-1, ...all.map((i) => i.tier + (i.legendary ? 2 : 0)));
   const glow = all.filter((i) => i.glow).sort((a, b) => b.tier - a.tier)[0]?.glow;
   const classColor = classInfo(cls)?.color ?? '#8b5cf6';
   const id = 'av' + size + k;
-  const P = { id, skin: hero.skin, hair: hero.hair };
 
   const armor = mat('armor', base.body, base.trim);
   const helmet = mat('helmet', base.body, base.trim);
-  const weapon = mat('weapon', '#9a6b3f', '#6b4423');
-  const shield = mat('shield', '#9a6b3f', '#6b4423');
-  const boots = mat('boots', base.boots, shade(base.boots, -0.12));
-  const cape = mat('cape', base.cape, shade(base.cape, -0.15));
-  const has = (s: Slot) => !!items[s];
+  const weapon = mat('weapon', '#8a8f98', '#5b3a22');
+  const shield = mat('shield', '#6b4a2e', '#8a8f98');
+  const boots = mat('boots', base.boots, shade(base.boots, 0.15));
+  const cape = mat('cape', base.cape, shade(base.cape, 0.2));
+  const ctx: Ctx = { id, k, skin: hero.skin, hair: hero.hair, base };
 
   return (
-    <svg viewBox="0 0 120 140" width={size} height={size * (140 / 120)} className="avatar">
-      <defs>
-        <radialGradient id={`${id}-bg`} cx="50%" cy="45%" r="55%">
-          <stop offset="0%" stopColor={classColor} stopOpacity="0.35" />
-          <stop offset="70%" stopColor={classColor} stopOpacity="0.08" />
-          <stop offset="100%" stopColor={classColor} stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id={`${id}-aura`}>
-          <stop offset="0%" stopColor={glow ?? '#000'} stopOpacity={glow ? 0.6 : 0} />
-          <stop offset="100%" stopColor={glow ?? '#000'} stopOpacity={0} />
-        </radialGradient>
-        <linearGradient id={`${id}-shine`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#fff" stopOpacity="0.28" />
-          <stop offset="45%" stopColor="#fff" stopOpacity="0" />
-          <stop offset="100%" stopColor="#000" stopOpacity="0.22" />
-        </linearGradient>
-        <filter id={`${id}-glow`} x="-60%" y="-60%" width="220%" height="220%">
-          <feGaussianBlur stdDeviation="1.8" result="b" />
-          <feMerge>
-            <feMergeNode in="b" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
+    <svg viewBox={`0 ${VB_Y} 120 ${VB_H}`} width={size} height={size * (VB_H / 120)} className="avatar">
+      <Defs id={id} classColor={classColor} glow={glow} />
 
-      {/* backdrop + aura */}
-      <circle cx="60" cy="68" r="56" fill={`url(#${id}-bg)`} />
-      {glow && <ellipse cx="60" cy="72" rx="58" ry="66" fill={`url(#${id}-aura)`} className={topTier >= 10 ? 'aura-pulse' : ''} />}
+      {/* backdrop */}
+      <ellipse cx="60" cy="70" rx="60" ry="84" fill={`url(#${id}-bg)`} />
+      {glow && <ellipse cx="60" cy="72" rx="56" ry="80" fill={`url(#${id}-aura)`} className={topTier >= 10 ? 'aura-pulse' : ''} />}
       {topTier >= 7 && <Sparkles color={glow ?? classColor} many={topTier >= 11} />}
-      <ellipse cx="60" cy="131" rx="30" ry="5" fill="#000" opacity="0.4" />
+      {/* ground */}
+      {topTier >= 7 && <ellipse cx="60" cy="151" rx="38" ry="6" fill="none" stroke={glow ?? classColor} strokeWidth="1" opacity="0.6" filter={`url(#${id}-glow)`} />}
+      <ellipse cx="60" cy="151" rx="32" ry="4.5" fill="#000" opacity="0.55" />
 
-      {/* behind the body */}
-      <Cape k={k} m={cape} show={has('cape') || k !== 'none'} gid={id} />
+      {/* behind */}
+      <Cape c={ctx} m={cape} />
+      {k === 'druid' && <DruidHairBack c={ctx} />}
       {k === 'mage' && <Staff m={weapon} gid={id} />}
-      {k === 'druid' && <LivingStaff m={weapon} gid={id} />}
+      {k === 'druid' && <GnarledStaff m={weapon} gid={id} />}
 
-      {/* legs + boots */}
-      {k !== 'mage' && (
-        <>
-          <rect x="49" y="98" width="9" height="22" rx="3" fill={shade(armor.c, -0.25)} />
-          <rect x="62" y="98" width="9" height="22" rx="3" fill={shade(armor.c, -0.25)} />
-        </>
-      )}
-      <Boots m={boots} k={k} />
+      {/* body */}
+      <Legs c={ctx} m={armor} boots={boots} />
+      <Torso c={ctx} m={armor} />
+      <Arms c={ctx} m={armor} />
+      <Head c={ctx} m={helmet} />
 
-      {/* torso */}
-      <Torso k={k} m={armor} gid={id} />
-
-      {/* arms */}
-      <Arms k={k} m={armor} skin={P.skin} />
-
-      {/* head */}
-      <Head {...P} k={k} m={helmet} hasHelm={has('helmet')} />
-
-      {/* hands' items in front */}
-      {k === 'warrior' || k === 'none' ? <Sword m={weapon} gid={id} /> : null}
-      {k === 'rogue' && <Dagger m={weapon} gid={id} x={88} flip={false} />}
-      <OffHand k={k} m={shield} show={has('shield') || k !== 'none'} gid={id} />
+      {/* in front */}
+      {(k === 'warrior' || k === 'none') && <Greatsword m={weapon} gid={id} />}
+      {k === 'rogue' && <Dagger m={weapon} gid={id} x={91} y={92} side={1} />}
+      <OffHand c={ctx} m={shield} />
     </svg>
   );
 }
 
-// ---------- pieces ----------
+interface Ctx {
+  id: string;
+  k: K;
+  skin: string;
+  hair: string;
+  base: (typeof BASE)[K];
+}
 
+function Defs({ id, classColor, glow }: { id: string; classColor: string; glow?: string }) {
+  return (
+    <defs>
+      <radialGradient id={`${id}-bg`} cx="50%" cy="38%" r="60%">
+        <stop offset="0%" stopColor={classColor} stopOpacity="0.38" />
+        <stop offset="55%" stopColor={classColor} stopOpacity="0.1" />
+        <stop offset="100%" stopColor="#000" stopOpacity="0" />
+      </radialGradient>
+      <radialGradient id={`${id}-aura`}>
+        <stop offset="0%" stopColor={glow ?? '#000'} stopOpacity={glow ? 0.55 : 0} />
+        <stop offset="100%" stopColor={glow ?? '#000'} stopOpacity={0} />
+      </radialGradient>
+      {/* cylinder lighting: key light from upper-left, deep shadow on the right */}
+      <linearGradient id={`${id}-sh`} x1="0" y1="0" x2="1" y2="0.25">
+        <stop offset="0%" stopColor="#fff" stopOpacity="0.32" />
+        <stop offset="30%" stopColor="#fff" stopOpacity="0.06" />
+        <stop offset="62%" stopColor="#000" stopOpacity="0.08" />
+        <stop offset="100%" stopColor="#000" stopOpacity="0.5" />
+      </linearGradient>
+      {/* top-down light for faces / chests */}
+      <linearGradient id={`${id}-tv`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#fff" stopOpacity="0.15" />
+        <stop offset="100%" stopColor="#000" stopOpacity="0.35" />
+      </linearGradient>
+      <linearGradient id={`${id}-blade`} x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stopColor="#fff" stopOpacity="0.55" />
+        <stop offset="48%" stopColor="#fff" stopOpacity="0.1" />
+        <stop offset="52%" stopColor="#000" stopOpacity="0.15" />
+        <stop offset="100%" stopColor="#000" stopOpacity="0.4" />
+      </linearGradient>
+      <filter id={`${id}-glow`} x="-60%" y="-60%" width="220%" height="220%">
+        <feGaussianBlur stdDeviation="1.6" result="b" />
+        <feMerge>
+          <feMergeNode in="b" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </defs>
+  );
+}
+
+/** a shaded, outlined shape */
+function P({ d, fill, gid, sw = 1.1, light = 'sh', stroke = INK, children }: { d: string; fill: string; gid: string; sw?: number; light?: 'sh' | 'tv' | 'none'; stroke?: string; children?: ReactNode }) {
+  return (
+    <g>
+      <path d={d} fill={fill} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />
+      {light !== 'none' && <path d={d} fill={`url(#${gid}-${light})`} />}
+      {children}
+    </g>
+  );
+}
+
+// ---------- effects ----------
 function Sparkles({ color, many }: { color: string; many: boolean }) {
   const pts = many
-    ? [[18, 40], [100, 30], [14, 92], [106, 84], [30, 16], [92, 110], [60, 8]]
-    : [[20, 44], [100, 36], [16, 96], [104, 90]];
+    ? [[14, 30], [104, 18], [10, 96], [110, 82], [24, 2], [96, 124], [60, -10], [18, 128]]
+    : [[16, 36], [104, 26], [12, 100], [108, 90]];
   return (
     <g className="sparkles">
       {pts.map(([x, y], i) => (
         <path
           key={i}
-          d={`M${x} ${y - 3.5} L${x + 1} ${y - 1} L${x + 3.5} ${y} L${x + 1} ${y + 1} L${x} ${y + 3.5} L${x - 1} ${y + 1} L${x - 3.5} ${y} L${x - 1} ${y - 1} Z`}
+          d={`M${x} ${y - 3.5} L${x + 0.8} ${y - 0.8} L${x + 3.5} ${y} L${x + 0.8} ${y + 0.8} L${x} ${y + 3.5} L${x - 0.8} ${y + 0.8} L${x - 3.5} ${y} L${x - 0.8} ${y - 0.8} Z`}
           fill={color}
           style={{ animationDelay: `${i * 0.37}s` }}
         />
@@ -140,351 +174,620 @@ function Sparkles({ color, many }: { color: string; many: boolean }) {
   );
 }
 
-function Cape({ k, m, show, gid }: { k: ClassId | 'none'; m: Mat; show: boolean; gid: string }) {
-  if (!show) return null;
+// ---------- cape ----------
+function Cape({ c, m }: { c: Ctx; m: Mat }) {
+  const { k, id } = c;
+  if (k === 'none' && !m.on) return null;
   const t = Math.max(0, m.tier);
-  const f = m.g ? `url(#${gid}-glow)` : undefined;
-  const bottom = 104 + Math.min(14, t * 1.2);
-  if (k === 'rogue')
-    return (
-      <path
-        d={`M42 54 Q60 50 78 54 L84 ${bottom - 8} L78 ${bottom - 3} L72 ${bottom} L66 ${bottom - 4} L60 ${bottom + 1} L54 ${bottom - 4} L48 ${bottom} L42 ${bottom - 3} L36 ${bottom - 8} Z`}
-        fill={m.c}
-        stroke={m.t}
-        strokeWidth="1.5"
-        filter={f}
-      />
-    );
-  if (k === 'druid')
+  const b = 136 + Math.min(12, t);
+  const f = m.g && t >= 6 ? `url(#${id}-glow)` : undefined;
+  const inner = shade(m.c, -0.18);
+  if (k === 'rogue') {
+    // tattered half-cloak
+    const d = `M40 46 Q60 41 80 46 Q90 80 92 ${b - 14} L86 ${b - 20} L82 ${b - 8} L76 ${b - 18} L70 ${b - 4} L64 ${b - 16} L58 ${b - 6} L52 ${b - 18} L46 ${b - 8} L42 ${b - 22} L36 ${b - 12} Q30 80 40 46Z`;
     return (
       <g filter={f}>
-        <path d={`M41 54 Q60 50 79 54 L86 ${bottom} Q60 ${bottom + 8} 34 ${bottom} Z`} fill={m.c} stroke={m.t} strokeWidth="1.5" />
-        {[38, 48, 60, 72, 82].map((x, i) => (
-          <path key={i} d={`M${x} ${bottom - 2} q4 6 0 10 q-4 -4 0 -10z`} fill={shade(m.c, 0.12)} stroke={m.t} strokeWidth="0.8" />
-        ))}
-      </g>
-    );
-  const wide = k === 'mage' ? 6 : 0;
-  return (
-    <g filter={f}>
-      <path d={`M42 54 Q60 49 78 54 L${86 + wide} ${bottom} Q60 ${bottom + 7} ${34 - wide} ${bottom} Z`} fill={m.c} stroke={m.t} strokeWidth="1.8" />
-      <path d={`M${36 - wide} ${bottom - 3} Q60 ${bottom + 4} ${84 + wide} ${bottom - 3}`} stroke={m.t} strokeWidth="1.5" fill="none" opacity="0.7" />
-    </g>
-  );
-}
-
-function Boots({ m, k }: { m: Mat; k: ClassId | 'none' }) {
-  const tall = k === 'warrior' || k === 'none';
-  const y = tall ? 114 : 118;
-  return (
-    <g>
-      <path d={`M46 ${y} h13 v${126 - y} h-16 q0 -5 3 -${126 - y}z`} fill={m.c} stroke={m.t} strokeWidth="1.5" />
-      <path d={`M61 ${y} h13 q3 ${126 - y - 3} 3 ${126 - y} h-16z`} fill={m.c} stroke={m.t} strokeWidth="1.5" />
-      {m.tier >= 8 && (
-        <>
-          <path d="M43 121 l-6 -3 l6 -2z" fill={m.t} />
-          <path d="M77 121 l6 -3 l-6 -2z" fill={m.t} />
-        </>
-      )}
-    </g>
-  );
-}
-
-function Torso({ k, m, gid }: { k: ClassId | 'none'; m: Mat; gid: string }) {
-  const f = m.g && m.tier >= 7 ? `url(#${gid}-glow)` : undefined;
-  if (k === 'mage')
-    return (
-      <g>
-        <path d="M42 58 Q60 52 78 58 L88 124 Q60 130 32 124 Z" fill={m.c} stroke={m.t} strokeWidth="2" />
-        <path d="M42 58 Q60 52 78 58 L88 124 Q60 130 32 124 Z" fill={`url(#${gid}-shine)`} />
-        <path d="M60 60 L60 126" stroke={m.t} strokeWidth="2" opacity="0.8" />
-        <path d="M45 86 Q60 91 75 86" stroke={m.t} strokeWidth="3.5" fill="none" />
-        <path d="M34 120 Q60 127 86 120" stroke={m.t} strokeWidth="2" fill="none" />
-        {m.tier >= 4 && [70, 100, 112].map((y, i) => <circle key={i} cx={i % 2 ? 50 : 70} cy={y} r="1.6" fill={m.g ?? m.t} filter={f} />)}
-        {m.tier >= 8 && <path d="M60 64 l4 6 l-4 6 l-4 -6z" fill={m.g ?? m.t} filter={`url(#${gid}-glow)`} />}
-      </g>
-    );
-  if (k === 'druid')
-    return (
-      <g>
-        <path d="M41 58 Q60 52 79 58 L80 100 L74 106 L68 100 L62 107 L56 100 L50 106 L44 100 L40 100 Z" fill={m.c} stroke={m.t} strokeWidth="2" />
-        <path d="M41 58 Q60 52 79 58 L80 100 L40 100 Z" fill={`url(#${gid}-shine)`} />
-        <path d="M43 88 Q60 92 77 88" stroke="#6b4423" strokeWidth="3.5" fill="none" />
-        <circle cx="60" cy="90" r="2.6" fill={m.g ?? '#a3e635'} />
-        <path d="M33 58 q7 -8 14 -2 q-6 7 -14 2z" fill="#65a30d" stroke={m.t} strokeWidth="1" />
-        <path d="M87 58 q-7 -8 -14 -2 q6 7 14 2z" fill="#65a30d" stroke={m.t} strokeWidth="1" />
-        {m.tier >= 7 && <path d="M60 64 q5 6 0 12 q-5 -6 0 -12z" fill={m.g ?? '#bef264'} filter={`url(#${gid}-glow)`} />}
-      </g>
-    );
-  if (k === 'rogue')
-    return (
-      <g>
-        <path d="M42 58 Q60 53 78 58 L77 102 Q60 106 43 102 Z" fill={m.c} stroke={m.t} strokeWidth="2" />
-        <path d="M42 58 Q60 53 78 58 L77 102 Q60 106 43 102 Z" fill={`url(#${gid}-shine)`} />
-        <path d="M44 60 L76 96 M76 60 L44 96" stroke={shade(m.c, -0.2)} strokeWidth="3.5" />
-        <path d="M44 92 H76" stroke="#3f2a1a" strokeWidth="4" />
-        <rect x="66" y="89" width="6" height="7" rx="1.5" fill="#6b4423" />
-        <rect x="48" y="89" width="6" height="7" rx="1.5" fill="#6b4423" />
-        {m.tier >= 7 && <circle cx="60" cy="78" r="2.4" fill={m.g ?? m.t} filter={`url(#${gid}-glow)`} />}
-      </g>
-    );
-  // warrior / none: plate
-  const plated = m.tier >= 3 || k === 'warrior';
-  return (
-    <g>
-      <path d="M40 58 Q60 52 80 58 L78 102 Q60 106 42 102 Z" fill={m.c} stroke={m.t} strokeWidth="2" />
-      <path d="M40 58 Q60 52 80 58 L78 102 Q60 106 42 102 Z" fill={`url(#${gid}-shine)`} />
-      {plated ? (
-        <>
-          <path d="M60 56 L60 102" stroke={m.t} strokeWidth="1.5" opacity="0.6" />
-          <path d="M44 86 Q60 90 76 86" stroke={m.t} strokeWidth="2.5" fill="none" />
-          <path d="M46 72 Q60 76 74 72" stroke={m.t} strokeWidth="1.5" fill="none" opacity="0.6" />
-          <ellipse cx="40" cy="60" rx={9 + Math.min(4, Math.max(0, m.tier) / 3)} ry="7.5" fill={m.c} stroke={m.t} strokeWidth="2" />
-          <ellipse cx="80" cy="60" rx={9 + Math.min(4, Math.max(0, m.tier) / 3)} ry="7.5" fill={m.c} stroke={m.t} strokeWidth="2" />
-          {m.tier >= 9 && (
-            <>
-              <path d="M31 56 l-5 -9 l10 5z" fill={m.t} />
-              <path d="M89 56 l5 -9 l-10 5z" fill={m.t} />
-            </>
-          )}
-        </>
-      ) : (
-        <path d="M44 86 h32" stroke={m.t} strokeWidth="3" />
-      )}
-      {m.tier >= 7 && <path d="M60 64 l5 7 l-5 7 l-5 -7z" fill={m.g ?? m.t} filter={`url(#${gid}-glow)`} />}
-    </g>
-  );
-}
-
-function Arms({ k, m, skin }: { k: ClassId | 'none'; m: Mat; skin: string }) {
-  const sleeve = k === 'mage' || k === 'druid' ? m.c : k === 'rogue' ? shade(m.c, -0.1) : m.tier >= 3 || k === 'warrior' ? m.t : skin;
-  return (
-    <g>
-      <path d="M33 62 q-3 14 1 28 h8 q2 -14 -1 -28z" fill={sleeve} stroke={shade(sleeve, -0.25)} strokeWidth="1" />
-      <path d="M87 62 q3 14 -1 28 h-8 q-2 -14 1 -28z" fill={sleeve} stroke={shade(sleeve, -0.25)} strokeWidth="1" />
-      {k === 'mage' && (
-        <>
-          <path d="M31 84 l13 0 l-2 8 h-9z" fill={sleeve} stroke={m.t} strokeWidth="1" />
-          <path d="M89 84 l-13 0 l2 8 h9z" fill={sleeve} stroke={m.t} strokeWidth="1" />
-        </>
-      )}
-      <circle cx="37.5" cy="93" r="5" fill={skin} />
-      <circle cx="82.5" cy="93" r="5" fill={skin} />
-    </g>
-  );
-}
-
-function Head({ skin, hair, id, k, m, hasHelm }: { skin: string; hair: string; id: string; k: ClassId | 'none'; m: Mat; hasHelm: boolean }) {
-  const masked = k === 'rogue';
-  return (
-    <g>
-      {/* neck */}
-      <rect x="55" y="50" width="10" height="8" fill={shade(skin, -0.12)} />
-      {/* hair back */}
-      {/* side locks */}
-      {k !== 'rogue' && (
-        <>
-          <path d="M40 34 Q37 46 42 52 Q44 44 44 36z" fill={shade(hair, -0.08)} />
-          <path d="M80 34 Q83 46 78 52 Q76 44 76 36z" fill={shade(hair, -0.08)} />
-        </>
-      )}
-      <circle cx="60" cy="38" r="20" fill={skin} />
-      <ellipse cx="51" cy="45" rx="3.6" ry="2" fill="#f472b6" opacity="0.35" />
-      <ellipse cx="69" cy="45" rx="3.6" ry="2" fill="#f472b6" opacity="0.35" />
-      {/* eyes */}
-      <Eyes glow={masked && m.tier >= 9 ? m.g ?? '#22d3ee' : undefined} gid={id} />
-      {!masked && <path d="M56 47 Q60 50 64 47" stroke="#1f1a2e" strokeWidth="1.6" fill="none" strokeLinecap="round" />}
-      {/* fringe */}
-      {(k === 'none' || k === 'warrior') && !(hasHelm && m.tier >= 3) && (
-        <path d="M40 36 Q41 16 60 16 Q79 16 80 36 Q74 26 66 27 Q63 22 58 27 Q49 25 40 36z" fill={hair} />
-      )}
-      {(k === 'mage' || k === 'druid') && <path d="M41 36 Q44 22 60 22 Q76 22 79 36 Q72 29 60 30 Q48 29 41 36z" fill={hair} />}
-      <Headgear k={k} m={m} gid={id} hasHelm={hasHelm} />
-    </g>
-  );
-}
-
-function Eyes({ glow, gid }: { glow?: string; gid: string }) {
-  if (glow)
-    return (
-      <g filter={`url(#${gid}-glow)`}>
-        <path d="M50 39 q4 -3 8 0 q-4 2 -8 0z" fill={glow} />
-        <path d="M62 39 q4 -3 8 0 q-4 2 -8 0z" fill={glow} />
-      </g>
-    );
-  return (
-    <g>
-      <ellipse cx="53" cy="39" rx="3" ry="3.6" fill="#1f1a2e" />
-      <ellipse cx="67" cy="39" rx="3" ry="3.6" fill="#1f1a2e" />
-      <circle cx="54.2" cy="37.6" r="1.2" fill="#fff" />
-      <circle cx="68.2" cy="37.6" r="1.2" fill="#fff" />
-    </g>
-  );
-}
-
-function Headgear({ k, m, gid, hasHelm }: { k: ClassId | 'none'; m: Mat; gid: string; hasHelm: boolean }) {
-  const f = m.g ? `url(#${gid}-glow)` : undefined;
-  const t = Math.max(0, m.tier);
-  if (k === 'mage') {
-    const h = 30 + Math.min(10, t);
-    return (
-      <g filter={f}>
-        <path d={`M38 28 Q60 ${30 - h} 74 ${18 - h * 0.7} Q70 ${8 - h * 0.3} 76 4 Q62 ${18 - h * 0.6} 82 28 Z`} fill={m.c} stroke={m.t} strokeWidth="2" />
-        <ellipse cx="60" cy="28" rx="27" ry="6" fill={m.c} stroke={m.t} strokeWidth="2" />
-        <path d="M41 25 Q60 19 79 25" stroke={m.t} strokeWidth="3" fill="none" />
-        {(t >= 6 || hasHelm) && <path d="M60 10 l2 4 l4 0.5 l-3 3 l1 4 l-4 -2 l-4 2 l1 -4 l-3 -3 l4 -0.5z" fill={m.g ?? '#fde68a'} />}
+        <P d={d} fill={inner} gid={id} />
       </g>
     );
   }
   if (k === 'druid') {
-    const a = 6 + Math.min(10, t);
+    const d = `M40 46 Q60 41 80 46 Q94 90 96 ${b} Q78 ${b + 4} 60 ${b - 3} Q42 ${b + 4} 24 ${b} Q26 90 40 46Z`;
     return (
       <g filter={f}>
-        {/* antlers */}
-        <path d={`M47 22 Q40 ${14 - a / 2} ${38 - a / 3} ${6 - a} M43 ${14 - a / 3} l-7 -2 M45 ${10 - a / 2} l-6 -6`} stroke={shade(m.c, -0.05)} strokeWidth="3" fill="none" strokeLinecap="round" />
-        <path d={`M73 22 Q80 ${14 - a / 2} ${82 + a / 3} ${6 - a} M77 ${14 - a / 3} l7 -2 M75 ${10 - a / 2} l6 -6`} stroke={shade(m.c, -0.05)} strokeWidth="3" fill="none" strokeLinecap="round" />
-        {/* leaf circlet */}
-        <path d="M40 30 Q60 22 80 30" stroke="#4d7c0f" strokeWidth="3.5" fill="none" />
-        {[44, 52, 60, 68, 76].map((x, i) => (
-          <path key={i} d={`M${x} ${27 - (i === 2 ? 2 : 0)} q3 -6 6 -1 q-3 4 -6 1z`} fill={i === 2 && t >= 5 ? m.g ?? '#a3e635' : '#65a30d'} />
+        <P d={d} fill={inner} gid={id} />
+        {[28, 40, 52, 64, 76, 88].map((x, i) => (
+          <path key={i} d={`M${x} ${b - 3 + (i % 2) * 2} q3 7 0 11 q-3 -4 0 -11z`} fill={shade(m.c, 0.08)} stroke={INK} strokeWidth="0.6" />
         ))}
       </g>
     );
   }
-  if (k === 'rogue')
-    return (
-      <g filter={t >= 7 ? f : undefined}>
-        {/* hood */}
-        <path d="M37 44 Q34 12 60 12 Q86 12 83 44 L80 60 Q72 52 72 40 Q72 26 60 26 Q48 26 48 40 Q48 52 40 60 Z" fill={m.c} stroke={m.t} strokeWidth="2" />
-        <path d="M60 12 Q66 4 72 2 Q68 10 68 16z" fill={m.c} stroke={m.t} strokeWidth="1.5" />
-        {/* mask */}
-        <path d="M44 44 Q60 50 76 44 L74 54 Q60 60 46 54 Z" fill={shade(m.c, -0.15)} stroke={m.t} strokeWidth="1.2" />
-      </g>
-    );
-  // warrior / none
-  if (!hasHelm && k === 'none') return null;
-  if (t < 3 && k === 'none')
-    return <path d="M40 34 Q40 14 60 14 Q80 14 80 34 L75 32 Q60 22 45 32 Z" fill={m.c} stroke={m.t} strokeWidth="2" filter={f} />;
+  const wide = k === 'mage' ? 4 : 0;
+  const d = `M40 46 Q60 41 80 46 Q${94 + wide} 90 ${98 + wide} ${b} Q86 ${b + 5} 74 ${b - 2} Q60 ${b + 4} 46 ${b - 2} Q34 ${b + 5} ${22 - wide} ${b} Q${26 - wide} 90 40 46Z`;
   return (
     <g filter={f}>
-      <path d="M39 42 Q38 12 60 12 Q82 12 81 42 L76 44 L76 33 Q60 28 44 33 L44 44 Z" fill={m.c} stroke={m.t} strokeWidth="2" />
-      <path d="M39 42 Q38 12 60 12 Q82 12 81 42 L76 44 L76 33 Q60 28 44 33 L44 44 Z" fill={`url(#${gid}-shine)`} />
-      <path d="M60 12 V30" stroke={m.t} strokeWidth="2" />
-      {/* plume */}
-      {t < 9 && <path d="M60 12 Q66 -2 80 2 Q70 6 64 16z" fill={k === 'warrior' ? '#dc2626' : m.t} />}
-      {t >= 9 && (
-        <>
-          <path d="M42 24 Q32 14 32 2 Q41 11 48 17z" fill={m.t} />
-          <path d="M78 24 Q88 14 88 2 Q79 11 72 17z" fill={m.t} />
-        </>
-      )}
-      {t >= 12 && <path d="M50 13 L53 5 L57 11 L60 3 L63 11 L67 5 L70 13 Z" fill={m.g ?? '#fde68a'} stroke={m.t} strokeWidth="1" />}
+      <P d={d} fill={inner} gid={id} />
+      {/* fold lines */}
+      <path d={`M48 60 Q44 100 40 ${b - 4} M72 60 Q76 100 82 ${b - 4}`} stroke={shade(m.c, -0.35)} strokeWidth="1.2" fill="none" opacity="0.8" />
+      <path d={`M${24 - wide} ${b - 3} Q34 ${b + 2} 46 ${b - 5} Q60 ${b + 1} 74 ${b - 5} Q86 ${b + 2} ${96 + wide} ${b - 3}`} stroke={m.t} strokeWidth="1.3" fill="none" opacity={m.on ? 0.9 : 0.4} />
     </g>
   );
 }
 
-function Sword({ m, gid }: { m: Mat; gid: string }) {
-  const t = Math.max(0, m.tier);
-  const len = t < 4 ? 36 : t < 10 ? 46 : 56;
-  const w = t < 4 ? 5 : t < 10 ? 7 : 9;
-  const x = 88;
-  const y = 92;
+function DruidHairBack({ c }: { c: Ctx }) {
+  return <path d="M50 14 Q44 32 47 50 L54 46 L56 30Z M70 14 Q76 32 73 50 L66 46 L64 30Z" fill={shade(c.hair, -0.1)} stroke={INK} strokeWidth="0.8" />;
+}
+
+// ---------- legs ----------
+function Legs({ c, m, boots }: { c: Ctx; m: Mat; boots: Mat }) {
+  const { k, id, base } = c;
+  const thighL = 'M46 86 L59 86 Q58.8 102 57.5 117 L46.5 117 Q44.5 100 46 86 Z';
+  const thighR = 'M61 86 L74 86 Q75.5 100 73.5 117 L62.5 117 Q61.2 102 61 86 Z';
+  const shinL = 'M46.5 117 L57.5 117 Q57.5 130 56 141 L45.5 141 Q44 133 44.8 126 Q45.3 121 46.5 117 Z';
+  const shinR = 'M62.5 117 L73.5 117 Q74.7 121 75.2 126 Q76 133 74.5 141 L64 141 Q62.5 130 62.5 117 Z';
+  const t = Math.max(0, boots.tier);
+  const bootTop = k === 'warrior' || k === 'none' ? (boots.on ? 116 : 128) : k === 'rogue' ? 118 : 126;
+  const pants = k === 'warrior' || k === 'none' ? shade(base.cloth, 0.04) : k === 'rogue' ? shade(m.c, -0.08) : base.cloth;
+  if (k === 'mage')
+    // robe covers legs: only feet peek out
+    return (
+      <g>
+        <P d="M44 142 L56 142 L56 150 L40 150 Q40 145 44 142Z" fill={boots.c} gid={id} />
+        <P d="M64 142 L76 142 Q80 145 80 150 L64 150Z" fill={boots.c} gid={id} />
+      </g>
+    );
   return (
-    <g filter={m.g ? `url(#${gid}-glow)` : undefined}>
-      <path d={`M${x - w / 2} ${y - 6} L${x - w / 2} ${y - 6 - len} L${x} ${y - 13 - len} L${x + w / 2} ${y - 6 - len} L${x + w / 2} ${y - 6} Z`} fill={m.c} stroke={m.t} strokeWidth="1.5" />
-      <path d={`M${x - w / 2 + 1.2} ${y - 8} L${x - w / 2 + 1.2} ${y - 4 - len}`} stroke="#fff" strokeWidth="1" opacity="0.5" />
-      {t >= 10 && <path d={`M${x} ${y - 10} L${x} ${y - 4 - len}`} stroke={m.g ?? m.t} strokeWidth="1.5" />}
-      <path d={`M${x - 10} ${y - 7} Q${x} ${y - 3} ${x + 10} ${y - 7} L${x + 10} ${y - 4} Q${x} 0 ${x - 10} ${y - 4} Z`} fill={m.t} />
-      <rect x={x - 2} y={y - 3} width="4" height="10" fill="#3b2414" />
-      <circle cx={x} cy={y + 8} r="2.5" fill={m.t} />
-      {t >= 6 && <circle cx={x} cy={y - 5} r="2.4" fill={m.g ?? '#fde68a'} />}
+    <g>
+      <P d={thighL} fill={pants} gid={id} />
+      <P d={thighR} fill={pants} gid={id} />
+      <P d={shinL} fill={pants} gid={id} />
+      <P d={shinR} fill={pants} gid={id} />
+      {k === 'druid' &&
+        [122, 128, 134].map((y) => <path key={y} d={`M46 ${y} L57 ${y - 2} M63.5 ${y - 2} L74.5 ${y}`} stroke={shade(base.cloth, 0.25)} strokeWidth="1.4" />)}
+      {/* boots / greaves */}
+      <P d={`M45.5 ${bootTop} L57.8 ${bootTop} L56 142 L56.5 150 L39 150 Q39 144 45 141 Z`} fill={boots.c} gid={id}>
+        <path d={`M45.6 ${bootTop + 1.5} L57.6 ${bootTop + 1.5}`} stroke={boots.t} strokeWidth="1.6" />
+      </P>
+      <P d={`M62.3 ${bootTop} L74.6 ${bootTop} L75 141 Q81 144 81 150 L63.5 150 L64 142 Z`} fill={boots.c} gid={id}>
+        <path d={`M62.4 ${bootTop + 1.5} L74.5 ${bootTop + 1.5}`} stroke={boots.t} strokeWidth="1.6" />
+      </P>
+      {/* knee guards */}
+      {(k === 'warrior' || k === 'none') && boots.on && (
+        <>
+          <P d="M45 114 Q52 109 58 114 L56.5 122 Q52 125 47 122Z" fill={boots.c} gid={id} />
+          <P d="M62 114 Q68 109 75 114 L73.5 122 Q68 125 63.5 122Z" fill={boots.c} gid={id} />
+          {t >= 8 && (
+            <>
+              <path d="M51.5 112 l0 -6 l2 6z" fill={boots.t} stroke={INK} strokeWidth="0.6" />
+              <path d="M68.5 112 l0 -6 l2 6z" fill={boots.t} stroke={INK} strokeWidth="0.6" />
+            </>
+          )}
+        </>
+      )}
+      {k === 'rogue' && (
+        <path d="M46 124 L57 128 M46 131 L56.5 135 M63 128 L74.5 124 M63.5 135 L74.5 131" stroke={shade(boots.c, 0.2)} strokeWidth="1.2" />
+      )}
+      {t >= 10 && <path d="M40 148 h16 M64 148 h16" stroke={boots.g ?? boots.t} strokeWidth="1.2" filter={`url(#${id}-glow)`} />}
+    </g>
+  );
+}
+
+// ---------- torso ----------
+const TORSO = 'M38 46 Q60 40 82 46 L79 64 L75 84 L45 84 L41 64 Z';
+
+function Torso({ c, m }: { c: Ctx; m: Mat }) {
+  const { k, id, skin } = c;
+  const t = Math.max(0, m.tier);
+  const f = m.g && t >= 7 ? `url(#${id}-glow)` : undefined;
+  const dark = shade(m.c, -0.25);
+
+  if (k === 'mage') {
+    const robe = 'M39 46 Q60 40 81 46 L78 82 L88 146 Q60 151 32 146 L42 82 Z';
+    return (
+      <g>
+        <P d={robe} fill={m.c} gid={id} />
+        {/* front panel */}
+        <path d="M54 46 L52 84 L48 147 M66 46 L68 84 L72 147" stroke={m.t} strokeWidth="1.4" fill="none" opacity="0.85" />
+        <path d="M60 84 L60 148" stroke={dark} strokeWidth="1.2" />
+        {/* fold shadows */}
+        <path d="M44 96 Q40 120 38 145 M78 96 Q82 120 84 145" stroke={dark} strokeWidth="1.3" fill="none" />
+        {/* sash */}
+        <P d="M42 80 Q60 85 78 80 L78 86 Q60 91 42 86Z" fill={shade(m.t, -0.35)} gid={id} />
+        <path d="M64 86 L62 104 L66 102 L68 106 L68 87" fill={shade(m.t, -0.35)} stroke={INK} strokeWidth="0.8" />
+        {/* shoulder mantle with high collar */}
+        <P d="M35 50 Q60 38 85 50 L83 60 Q72 55 60 58 Q48 55 37 60Z" fill={shade(m.c, -0.12)} gid={id} />
+        <path d="M37 59 Q48 54 60 57 Q72 54 83 59" stroke={m.t} strokeWidth="1.4" fill="none" />
+        <P d="M50 46 L44 28 L56 40Z" fill={shade(m.c, -0.12)} gid={id} />
+        <P d="M70 46 L76 28 L64 40Z" fill={shade(m.c, -0.12)} gid={id} />
+        {/* hem runes */}
+        {t >= 4 &&
+          [38, 48, 58, 68, 78].map((x, i) => (
+            <path key={i} d={`M${x} 140 l2 -4 l2 4 m-2 -4 v-3`} stroke={m.g ?? m.t} strokeWidth="1" fill="none" filter={f} />
+          ))}
+        {t >= 8 && <path d="M60 62 l4 6 l-4 6 l-4 -6z" fill={m.g ?? m.t} filter={`url(#${id}-glow)`} />}
+      </g>
+    );
+  }
+
+  if (k === 'druid') {
+    return (
+      <g>
+        {/* bare chest under an open hide vest */}
+        <P d={TORSO} fill={skin} gid={id} light="tv" />
+        <path d="M46 57 Q53 62 60 57 Q67 62 74 57 M60 58 V80 M50 68 Q55 70 60 68 Q65 70 70 68 M51 75 Q55 77 60 75 Q65 77 69 75" stroke={shade(skin, -0.25)} strokeWidth="0.9" fill="none" />
+        {/* tattoo */}
+        <path d="M66 50 q6 4 4 10 q-3 4 1 8" stroke="#166534" strokeWidth="1.2" fill="none" opacity="0.8" />
+        <P d="M38 46 Q46 43 54 44 L50 70 L48 84 L45 84 L41 64 Z" fill={m.c} gid={id} />
+        <P d="M82 46 Q74 43 66 44 L70 70 L72 84 L75 84 L79 64 Z" fill={m.c} gid={id} />
+        <path d="M52 50 L68 54 M51 58 L69 62 M50 66 L70 70" stroke={shade(m.c, 0.25)} strokeWidth="0.9" opacity="0.8" />
+        {/* fur mantle */}
+        <path
+          d="M33 52 Q34 42 44 41 Q52 38 60 40 Q68 38 76 41 Q86 42 87 52 L84 50 L82 55 L78 51 L75 56 L71 51 L66 55 L60 50 L54 55 L49 51 L45 56 L42 51 L38 55 L36 50Z"
+          fill={t >= 6 ? '#e7e5e4' : '#7c5a3c'}
+          stroke={INK}
+          strokeWidth="1"
+        />
+        <path d="M40 46 l3 3 M50 44 l2 3 M70 44 l-2 3 M80 46 l-3 3" stroke={t >= 6 ? '#a8a29e' : '#4a3020'} strokeWidth="1" />
+        {/* belt + leaf kilt */}
+        <P d="M44 82 L76 82 L76 88 L44 88Z" fill="#3f2a1a" gid={id} />
+        <circle cx="60" cy="85" r="3" fill={m.g ?? '#a3e635'} stroke={INK} strokeWidth="0.8" filter={f} />
+        {[45, 51, 57, 63, 69].map((x, i) => (
+          <P key={i} d={`M${x} 88 L${x + 6} 88 L${x + 4} ${102 + (i % 2) * 4} L${x + 1} ${102 + (i % 2) * 4}Z`} fill={i % 2 ? shade(m.c, 0.1) : '#4d7c0f'} gid={id} sw={0.8} />
+        ))}
+        {t >= 7 && <path d="M60 58 q5 6 0 12 q-5 -6 0 -12z" fill={m.g ?? '#bef264'} filter={`url(#${id}-glow)`} />}
+      </g>
+    );
+  }
+
+  if (k === 'rogue') {
+    return (
+      <g>
+        <P d={TORSO} fill={m.c} gid={id} />
+        {/* stitched panels */}
+        <path d="M46 56 Q53 60 60 56 Q67 60 74 56 M60 46 V82" stroke={shade(m.c, 0.12)} strokeWidth="0.9" fill="none" />
+        {/* cross straps with throwing knives */}
+        <path d="M42 48 L76 82 M78 48 L44 82" stroke="#3a2618" strokeWidth="3.2" />
+        {[0, 1, 2].map((i) => (
+          <path key={i} d={`M${66 - i * 5} ${56 + i * 5} l-4 -5`} stroke="#cbd5e1" strokeWidth="1.6" strokeLinecap="round" />
+        ))}
+        {/* collar / scarf */}
+        <P d="M46 44 Q60 50 74 44 L72 52 Q60 56 48 52Z" fill={shade(m.c, -0.1)} gid={id} />
+        {/* belt + pouches */}
+        <P d="M44 81 L76 81 L76 87 L44 87Z" fill="#2a1d14" gid={id} />
+        <rect x="58" y="81.5" width="5" height="5" fill="none" stroke={m.t} strokeWidth="1" />
+        <P d="M46 86 h7 v7 h-7z" fill="#4a3020" gid={id} sw={0.8} />
+        <P d="M67 86 h7 v7 h-7z" fill="#4a3020" gid={id} sw={0.8} />
+        {t >= 7 && <circle cx="60" cy="66" r="2.2" fill={m.g ?? m.t} filter={`url(#${id}-glow)`} />}
+      </g>
+    );
+  }
+
+  // warrior / none: chainmail under plate
+  const plated = m.on || k === 'warrior';
+  return (
+    <g>
+      <P d={TORSO} fill={plated ? m.c : c.base.body} gid={id} />
+      {plated ? (
+        <>
+          {/* sculpted breastplate */}
+          <path d="M60 44 V82" stroke={shade(m.c, 0.25)} strokeWidth="1.2" />
+          <path d="M43 56 Q51 63 60 57 Q69 63 77 56" stroke={INK} strokeWidth="1" fill="none" />
+          <path d="M44 56 Q51 62 60 56.5" stroke={shade(m.c, 0.35)} strokeWidth="0.8" fill="none" />
+          {[67, 73, 79].map((y) => (
+            <path key={y} d={`M${44 + (y - 64) * 0.06} ${y} Q60 ${y + 4} ${76 - (y - 64) * 0.06} ${y}`} stroke={INK} strokeWidth="0.9" fill="none" />
+          ))}
+          {/* gorget */}
+          <P d="M48 44 Q60 49 72 44 L70 40 Q60 43 50 40Z" fill={shade(m.c, -0.1)} gid={id} />
+        </>
+      ) : (
+        <path d="M46 54 Q60 60 74 54 M45 64 h30 M45 72 h30" stroke={shade(c.base.body, -0.25)} strokeWidth="1" fill="none" />
+      )}
+      {/* belt */}
+      <P d="M44 81 L76 81 L76 88 L44 88Z" fill="#2a1d14" gid={id} />
+      <P d="M56 80 h8 v9 h-8z" fill={m.t} gid={id} sw={0.9} />
+      {/* tassets */}
+      {plated &&
+        [43.5, 52.5, 61.5, 67.5].map((x, i) => (
+          <P key={i} d={`M${x} 88 L${x + 9} 88 L${x + 8.5 + (i > 1 ? 1 : -1)} 99 L${x + 0.5 + (i > 1 ? 1 : -1)} 99Z`} fill={m.c} gid={id} sw={0.9} />
+        ))}
+      {t >= 7 && <path d="M60 58 l5 7 l-5 7 l-5 -7z" fill={m.g ?? m.t} filter={`url(#${id}-glow)`} />}
+    </g>
+  );
+}
+
+// ---------- arms ----------
+const UPPER_L = 'M34 45 Q27.5 48 27.5 56 Q28.5 63 27.5 69 L37.5 71 Q38.5 64 39.5 58 Q41 53 42 50 Z';
+const FORE_L = 'M27.5 69 Q24.5 75 24.8 81 Q25 85 25 88.5 L34 90 Q34.5 84 36 78 Q37.8 74 37.5 71 Z';
+const UPPER_R = 'M86 45 Q92.5 48 92.5 56 Q91.5 63 92.5 69 L82.5 71 Q81.5 64 80.5 58 Q79 53 78 50 Z';
+const FORE_R = 'M92.5 69 Q95.5 75 95.2 81 Q95 85 95 88.5 L86 90 Q85.5 84 84 78 Q82.2 74 82.5 71 Z';
+
+function Arms({ c, m }: { c: Ctx; m: Mat }) {
+  const { k, id, skin } = c;
+  const t = Math.max(0, m.tier);
+  if (k === 'mage') {
+    return (
+      <g>
+        <P d={UPPER_L} fill={m.c} gid={id} />
+        <P d={UPPER_R} fill={m.c} gid={id} />
+        {/* bell sleeves */}
+        <P d="M27.5 69 L37.5 71 L38 92 L22 90 Z" fill={m.c} gid={id}>
+          <path d="M22.5 88.5 L37.8 90.5" stroke={m.t} strokeWidth="1.6" />
+        </P>
+        <P d="M92.5 69 L82.5 71 L82 92 L98 90 Z" fill={m.c} gid={id}>
+          <path d="M97.5 88.5 L82.2 90.5" stroke={m.t} strokeWidth="1.6" />
+        </P>
+        <Hand x={30} y={94} skin={skin} gid={id} />
+        <Hand x={91} y={94} skin={skin} gid={id} />
+      </g>
+    );
+  }
+  if (k === 'druid') {
+    return (
+      <g>
+        <P d={UPPER_L} fill={skin} gid={id} />
+        <P d={FORE_L} fill={skin} gid={id} />
+        <P d={UPPER_R} fill={skin} gid={id} />
+        <P d={FORE_R} fill={skin} gid={id} />
+        {/* biceps */}
+        <path d="M36 56 Q40 62 37 68 M84 56 Q80 62 83 68" stroke={shade(skin, -0.25)} strokeWidth="0.9" fill="none" />
+        {/* vine tattoos */}
+        <path d="M34 50 q-3 6 1 10 q3 4 -1 8 M86 50 q3 6 -1 10 q-3 4 1 8" stroke="#166534" strokeWidth="1.1" fill="none" />
+        {/* wrapped bracers */}
+        <P d="M27 76 L36.5 77.5 L34.5 89 L25.5 87.5Z" fill={m.c} gid={id} sw={0.9} />
+        <P d="M93 76 L83.5 77.5 L85.5 89 L94.5 87.5Z" fill={m.c} gid={id} sw={0.9} />
+        <path d="M26.5 80 L36 81.5 M26 84 L35.5 85.5 M93.5 80 L84 81.5 M94 84 L84.5 85.5" stroke={shade(m.c, 0.25)} strokeWidth="0.8" />
+        <Hand x={29.5} y={93} skin={skin} gid={id} />
+        <Hand x={90.5} y={93} skin={skin} gid={id} />
+      </g>
+    );
+  }
+  if (k === 'rogue') {
+    const s = shade(m.c, -0.05);
+    return (
+      <g>
+        <P d={UPPER_L} fill={s} gid={id} />
+        <P d={FORE_L} fill={s} gid={id} />
+        <P d={UPPER_R} fill={s} gid={id} />
+        <P d={FORE_R} fill={s} gid={id} />
+        <path d="M28 74 L36.5 76 M27 79 L36 81 M26.5 84 L35 86 M92 74 L83.5 76 M93 79 L84 81 M93.5 84 L85 86" stroke={shade(m.c, 0.18)} strokeWidth="1" />
+        <Hand x={29.5} y={93} skin={'#1f1f27'} gid={id} />
+        <Hand x={90.5} y={93} skin={'#1f1f27'} gid={id} />
+      </g>
+    );
+  }
+  // warrior / none
+  const plated = m.on || k === 'warrior';
+  const mail = '#6b7280';
+  const pw = 10 + Math.min(4, t / 3);
+  return (
+    <g>
+      <P d={UPPER_L} fill={plated ? mail : skin} gid={id} />
+      <P d={UPPER_R} fill={plated ? mail : skin} gid={id} />
+      {plated && <path d="M34 54 l6 1.5 M33 60 l6 1.5 M32 66 l6 1.5 M86 54 l-6 1.5 M87 60 l-6 1.5 M88 66 l-6 1.5" stroke="#374151" strokeWidth="0.8" />}
+      {/* gauntlets */}
+      <P d={FORE_L} fill={plated ? m.c : skin} gid={id} />
+      <P d={FORE_R} fill={plated ? m.c : skin} gid={id} />
+      {plated && <path d="M27 72 L37 74 M93 72 L83 74" stroke={m.t} strokeWidth="1.4" />}
+      <Hand x={29.5} y={93} skin={plated ? shade(m.c, -0.1) : skin} gid={id} />
+      <Hand x={90.5} y={93} skin={plated ? shade(m.c, -0.1) : skin} gid={id} />
+      {/* layered pauldrons */}
+      {plated && (
+        <>
+          <P d={`M${46 - pw * 1.9} 52 Q${44 - pw} ${36 - pw / 3} 47 42 L45 52 Q40 57 ${46 - pw * 1.9} 52Z`} fill={m.c} gid={id} />
+          <P d={`M${43 - pw * 1.6} 57 Q${41 - pw} 50 43 50 L42 58 Q38 61 ${43 - pw * 1.6} 57Z`} fill={shade(m.c, -0.08)} gid={id} sw={0.9} />
+          <P d={`M${74 + pw * 1.9} 52 Q${76 + pw} ${36 - pw / 3} 73 42 L75 52 Q80 57 ${74 + pw * 1.9} 52Z`} fill={m.c} gid={id} />
+          <P d={`M${77 + pw * 1.6} 57 Q${79 + pw} 50 77 50 L78 58 Q82 61 ${77 + pw * 1.6} 57Z`} fill={shade(m.c, -0.08)} gid={id} sw={0.9} />
+          <path d={`M${47 - pw * 1.7} 49 Q${45 - pw} ${39 - pw / 3} 46 44 M${73 + pw * 1.7} 49 Q${75 + pw} ${39 - pw / 3} 74 44`} stroke={m.t} strokeWidth="1.2" fill="none" />
+          {t >= 9 && (
+            <>
+              <path d={`M${40 - pw} 42 l-6 -10 l9 6z M${44 - pw * 0.5} 40 l-2 -10 l5 8z`} fill={m.t} stroke={INK} strokeWidth="0.7" />
+              <path d={`M${80 + pw} 42 l6 -10 l-9 6z M${76 + pw * 0.5} 40 l2 -10 l-5 8z`} fill={m.t} stroke={INK} strokeWidth="0.7" />
+            </>
+          )}
+        </>
+      )}
+    </g>
+  );
+}
+
+function Hand({ x, y, skin, gid }: { x: number; y: number; skin: string; gid: string }) {
+  return <P d={`M${x - 4.5} ${y - 4} Q${x} ${y - 6.5} ${x + 4.5} ${y - 4} L${x + 4} ${y + 3} Q${x} ${y + 5.5} ${x - 4} ${y + 3}Z`} fill={skin} gid={gid} sw={1} />;
+}
+
+// ---------- head ----------
+const FACE = 'M51.5 20 Q51.5 9 60 9 Q68.5 9 68.5 20 L68.5 27 Q67.5 34.5 60 38 Q52.5 34.5 51.5 27 Z';
+
+function Head({ c, m }: { c: Ctx; m: Mat }) {
+  const { k, id, skin, hair } = c;
+  const t = Math.max(0, m.tier);
+  const greatHelm = (k === 'warrior' || k === 'none') && m.on && t >= 4;
+  const ink = shade(skin, -0.45);
+  const eyeGlow = (k === 'rogue' && t >= 9) || (k === 'mage' && t >= 7) ? (m.g ?? (k === 'rogue' ? '#22d3ee' : '#c4b5fd')) : undefined;
+  return (
+    <g>
+      {/* neck + traps */}
+      <P d="M54.5 32 L65.5 32 L67 43 Q60 46 53 43 Z" fill={shade(skin, -0.12)} gid={id} />
+      {!greatHelm && (
+        <>
+          {/* ears */}
+          <P d="M51.8 21 q-3 1 -2 5 q1 3 2.4 2.5Z" fill={skin} gid={id} light="none" sw={0.9} />
+          <P d="M68.2 21 q3 1 2 5 q-1 3 -2.4 2.5Z" fill={skin} gid={id} light="none" sw={0.9} />
+          <P d={FACE} fill={skin} gid={id} light="tv" />
+          {/* cheekbones / jaw shadow */}
+          <path d="M53 26 Q55 28.5 57 28 M67 26 Q65 28.5 63 28" stroke={shade(skin, -0.2)} strokeWidth="0.8" fill="none" />
+          <path d="M68 27 Q67 33.5 60 37" stroke={shade(skin, -0.3)} strokeWidth="1.4" fill="none" opacity="0.6" />
+          {/* nose */}
+          <path d="M60.3 22.5 L59 28.2 L61.4 28.6" stroke={ink} strokeWidth="0.9" fill="none" strokeLinejoin="round" />
+          {/* mouth */}
+          <path d="M57.2 31.6 Q60 31.1 62.8 31.6" stroke={ink} strokeWidth="1" fill="none" />
+          {/* stern brows + eyes */}
+          <path d="M53 19.6 L58.4 21.4 M67 19.6 L61.6 21.4" stroke={shade(hair, -0.2)} strokeWidth="1.7" strokeLinecap="round" />
+          {eyeGlow ? (
+            <g filter={`url(#${id}-glow)`}>
+              <path d="M54 23.3 L58 23.8 M66 23.3 L62 23.8" stroke={eyeGlow} strokeWidth="1.6" strokeLinecap="round" />
+            </g>
+          ) : (
+            <>
+              <path d="M53.8 23.2 Q56 22.4 58.2 23.6 Q56 24.6 53.8 23.2Z" fill="#f5f5f4" stroke={INK} strokeWidth="0.5" />
+              <path d="M66.2 23.2 Q64 22.4 61.8 23.6 Q64 24.6 66.2 23.2Z" fill="#f5f5f4" stroke={INK} strokeWidth="0.5" />
+              <circle cx="56.3" cy="23.5" r="0.85" fill={INK} />
+              <circle cx="63.7" cy="23.5" r="0.85" fill={INK} />
+            </>
+          )}
+          {/* facial hair */}
+          {(k === 'warrior' || k === 'none') && (
+            <path d="M51.8 26 Q52.5 35.5 60 39 Q67.5 35.5 68.2 26 Q66.5 30.5 64 31 Q62 30 60 30.3 Q58 30 56 31 Q53.5 30.5 51.8 26Z M57 32.6 Q60 34 63 32.6" fill={hair} stroke={INK} strokeWidth="0.7" />
+          )}
+          {k === 'mage' && <path d="M57.5 32.8 Q60 34.5 62.5 32.8 L61.5 38.5 Q60 40.5 58.5 38.5Z" fill={hair} stroke={INK} strokeWidth="0.6" />}
+          {k === 'druid' && <path d="M53 24.5 l3.5 1.2 M53.2 26.6 l3.2 1 M67 24.5 l-3.5 1.2 M66.8 26.6 l-3.2 1" stroke="#16a34a" strokeWidth="0.9" />}
+          {/* hair */}
+          {(k === 'warrior' || k === 'none') && !m.on && <path d="M51 21 Q49 7 60 6 Q71 7 69 21 Q68 13 63 12.5 Q60 14 57 12.5 Q52 13 51 21Z" fill={hair} stroke={INK} strokeWidth="0.8" />}
+          {k === 'druid' && <path d="M51 21 Q49 6 60 5.5 Q71 6 69 21 Q66 12 60 12 Q54 12 51 21Z" fill={hair} stroke={INK} strokeWidth="0.8" />}
+          {k === 'mage' && <path d="M51.5 22 Q51 13 60 12.5 Q69 13 68.5 22 Q66 16 60 16 Q54 16 51.5 22Z" fill={hair} stroke={INK} strokeWidth="0.7" />}
+        </>
+      )}
+      <Headgear c={c} m={m} greatHelm={greatHelm} />
+    </g>
+  );
+}
+
+function Headgear({ c, m, greatHelm }: { c: Ctx; m: Mat; greatHelm: boolean }) {
+  const { k, id } = c;
+  const f = m.g ? `url(#${id}-glow)` : undefined;
+  const t = Math.max(0, m.tier);
+  if (k === 'mage') {
+    const h = Math.min(8, t);
+    return (
+      <g filter={t >= 6 ? f : undefined}>
+        {/* shadow cast by the brim */}
+        <path d="M52 17 Q60 22 68 17 L68 21 Q60 25 52 21Z" fill="#000" opacity="0.3" />
+        <P d={`M47 15 Q54 ${-2 - h} 60 ${-10 - h} Q64 ${-16 - h} 76 ${-14 - h} Q66 ${-8 - h} 67 ${2 - h / 2} L73 15 Z`} fill={m.c} gid={id} />
+        <path d={`M49 9 Q60 6 71 9`} stroke={m.t} strokeWidth="2.4" fill="none" />
+        <P d="M36 16 Q60 9 84 16 Q60 22 36 16Z" fill={shade(m.c, -0.1)} gid={id} />
+        {(t >= 6 || m.on) && <path d="M60 1 l1.4 3 l3 .4 l-2.2 2.1 l.6 3 l-2.8 -1.5 l-2.8 1.5 l.6 -3 l-2.2 -2.1 l3 -.4z" fill={m.g ?? '#fde68a'} />}
+      </g>
+    );
+  }
+  if (k === 'druid') {
+    const a = 4 + Math.min(10, t);
+    const col = t >= 8 ? '#f5f5f4' : '#d6c3a5';
+    return (
+      <g filter={t >= 6 ? f : undefined}>
+        <path
+          d={`M54 10 Q48 2 ${44 - a / 3} ${-6 - a} M49 3 L${40 - a / 3} ${0 - a / 3} M46.5 -2 L${44 - a / 2} ${-12 - a / 2} M${45 - a / 4} ${-4 - a / 2} L${36 - a / 2} ${-6 - a / 2}`}
+          stroke={INK}
+          strokeWidth="3.6"
+          fill="none"
+          strokeLinecap="round"
+        />
+        <path
+          d={`M54 10 Q48 2 ${44 - a / 3} ${-6 - a} M49 3 L${40 - a / 3} ${0 - a / 3} M46.5 -2 L${44 - a / 2} ${-12 - a / 2} M${45 - a / 4} ${-4 - a / 2} L${36 - a / 2} ${-6 - a / 2}`}
+          stroke={col}
+          strokeWidth="2"
+          fill="none"
+          strokeLinecap="round"
+        />
+        <path
+          d={`M66 10 Q72 2 ${76 + a / 3} ${-6 - a} M71 3 L${80 + a / 3} ${0 - a / 3} M73.5 -2 L${76 + a / 2} ${-12 - a / 2} M${75 + a / 4} ${-4 - a / 2} L${84 + a / 2} ${-6 - a / 2}`}
+          stroke={INK}
+          strokeWidth="3.6"
+          fill="none"
+          strokeLinecap="round"
+        />
+        <path
+          d={`M66 10 Q72 2 ${76 + a / 3} ${-6 - a} M71 3 L${80 + a / 3} ${0 - a / 3} M73.5 -2 L${76 + a / 2} ${-12 - a / 2} M${75 + a / 4} ${-4 - a / 2} L${84 + a / 2} ${-6 - a / 2}`}
+          stroke={col}
+          strokeWidth="2"
+          fill="none"
+          strokeLinecap="round"
+        />
+        {/* leaf circlet */}
+        <path d="M51 15 Q60 10 69 15" stroke="#3f6212" strokeWidth="2.4" fill="none" />
+        {[52, 56, 60, 64, 68].map((x, i) => (
+          <path key={i} d={`M${x - 1.5} ${13.5 - (i === 2 ? 1.5 : 0)} q2 -5 4 -1 q-2 3 -4 1z`} fill={i === 2 && t >= 5 ? (m.g ?? '#a3e635') : '#65a30d'} stroke={INK} strokeWidth="0.4" />
+        ))}
+      </g>
+    );
+  }
+  if (k === 'rogue') {
+    const eyes = t >= 9 ? (m.g ?? '#22d3ee') : '#94a3b8';
+    return (
+      <g>
+        {/* deep hood */}
+        <P d="M46 30 Q43 2 60 1 Q77 2 74 30 L78 46 Q70 42 68 32 Q68 14 60 14 Q52 14 52 32 Q50 42 42 46 Z" fill={m.c} gid={id} />
+        <path d="M60 1 Q67 -6 74 -8 Q70 -1 69 5" fill={m.c} stroke={INK} strokeWidth="1" />
+        {/* face in shadow */}
+        <path d="M52 15 Q60 13 68 15 L68.5 27 Q60 30 51.5 27Z" fill="#000" opacity="0.55" />
+        <g filter={`url(#${id}-glow)`}>
+          <path d="M54 23.4 L58 23.9 M66 23.4 L62 23.9" stroke={eyes} strokeWidth={t >= 9 ? 1.6 : 1} strokeLinecap="round" />
+        </g>
+        {/* face mask */}
+        <P d="M51.5 26 Q60 29.5 68.5 26 L68 30 Q66.5 35.5 60 38.5 Q53.5 35.5 52 30Z" fill={shade(m.c, -0.12)} gid={id} />
+        <path d="M54 30 Q60 32 66 30" stroke={shade(m.c, 0.15)} strokeWidth="0.7" fill="none" />
+      </g>
+    );
+  }
+  // warrior / none
+  if (!m.on) return null;
+  if (!greatHelm)
+    // open nasal helm
+    return (
+      <g filter={f}>
+        <P d="M50.5 21 Q49 5 60 4.5 Q71 5 69.5 21 L67.5 19.5 Q60 15.5 52.5 19.5 Z" fill={m.c} gid={id} />
+        <P d="M59 17 h2 v10 l-1 1.5 l-1 -1.5z" fill={m.c} gid={id} sw={0.8} />
+        <path d="M51 15.5 Q60 11 69 15.5" stroke={m.t} strokeWidth="1.4" fill="none" />
+      </g>
+    );
+  return (
+    <g filter={f}>
+      <P d="M49 25 Q47.5 4 60 3.5 Q72.5 4 71 25 L70.5 34 Q66 40 60 40.5 Q54 40 49.5 34 Z" fill={m.c} gid={id} />
+      {/* visor */}
+      <path d="M51.5 21.5 L68.5 21.5" stroke={INK} strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M60 22 V33" stroke={INK} strokeWidth="2" strokeLinecap="round" />
+      {[27, 30, 33].map((y) => (
+        <path key={y} d={`M54 ${y} h2.5 M63.5 ${y} h2.5`} stroke={INK} strokeWidth="1" />
+      ))}
+      <path d="M60 3.5 V20" stroke={m.t} strokeWidth="1.6" />
+      <path d="M49.5 18 Q60 14.5 70.5 18" stroke={m.t} strokeWidth="1.3" fill="none" />
+      {t >= 9 && (
+        <g filter={`url(#${id}-glow)`}>
+          <path d="M53 21.5 h4.5 M62.5 21.5 h4.5" stroke={m.g ?? '#f97316'} strokeWidth="1.3" strokeLinecap="round" />
+        </g>
+      )}
+      {/* plume / horns / crown */}
+      {t < 9 && <P d="M60 4 Q62 -10 80 -8 Q70 -4 72 6 Q66 2 61 8Z" fill={c.k === 'warrior' ? '#b91c1c' : m.t} gid={id} sw={0.9} />}
+      {t >= 9 && (
+        <>
+          <P d="M50 12 Q40 10 36 -6 Q34 -12 38 -16 Q38 -4 52 6Z" fill={shade(m.t, 0.1)} gid={id} sw={0.9} />
+          <P d="M70 12 Q80 10 84 -6 Q86 -12 82 -16 Q82 -4 68 6Z" fill={shade(m.t, 0.1)} gid={id} sw={0.9} />
+        </>
+      )}
+      {t >= 12 && <P d="M51 6 L53 -2 L56.5 4 L60 -5 L63.5 4 L67 -2 L69 6 Q60 3 51 6Z" fill={m.g ?? '#fde68a'} gid={id} sw={0.8} />}
+    </g>
+  );
+}
+
+// ---------- weapons ----------
+function Greatsword({ m, gid }: { m: Mat; gid: string }) {
+  const t = Math.max(0, m.tier);
+  const len = t < 4 ? 46 : t < 10 ? 58 : 68;
+  const w = t < 4 ? 5 : t < 10 ? 6.5 : 8;
+  const x = 91;
+  const y = 86; // guard sits just above the hand
+  const glowF = m.g ? `url(#${gid}-glow)` : undefined;
+  return (
+    <g transform={`rotate(14 ${x} ${y + 7})`}>
+      <g filter={t >= 6 ? glowF : undefined}>
+        <path
+          d={`M${x - w / 2} ${y} L${x - w / 2} ${y - len} L${x} ${y - len - w * 1.6} L${x + w / 2} ${y - len} L${x + w / 2} ${y} Z`}
+          fill={m.on ? m.c : '#9ca3af'}
+          stroke={INK}
+          strokeWidth="1.1"
+        />
+        <path d={`M${x - w / 2} ${y} L${x - w / 2} ${y - len} L${x} ${y - len - w * 1.6} L${x + w / 2} ${y - len} L${x + w / 2} ${y} Z`} fill={`url(#${gid}-blade)`} />
+        <path d={`M${x} ${y - 3} L${x} ${y - len}`} stroke={INK} strokeWidth="0.5" opacity="0.6" />
+        {t >= 8 &&
+          [0.25, 0.45, 0.65].map((p) => (
+            <path key={p} d={`M${x - 1.2} ${y - len * p} l1.2 -2.2 l1.2 2.2`} stroke={m.g ?? m.t} strokeWidth="0.9" fill="none" />
+          ))}
+      </g>
+      {/* crossguard */}
+      <P d={`M${x - 11} ${y - 1} Q${x - 13} ${y - 5} ${x - 15} ${y - 4} Q${x - 12} ${y + 3} ${x} ${y + 2} Q${x + 12} ${y + 3} ${x + 15} ${y - 4} Q${x + 13} ${y - 5} ${x + 11} ${y - 1} Z`} fill={m.t} gid={gid} sw={0.9} />
+      <rect x={x - 2} y={y + 2} width="4" height="13" fill="#2a1a10" stroke={INK} strokeWidth="0.8" />
+      <circle cx={x} cy={y + 16.5} r="2.8" fill={m.t} stroke={INK} strokeWidth="0.8" />
+      {t >= 6 && <circle cx={x} cy={y - 0.5} r="2" fill={m.g ?? '#fde68a'} stroke={INK} strokeWidth="0.5" />}
     </g>
   );
 }
 
 function Staff({ m, gid }: { m: Mat; gid: string }) {
   const t = Math.max(0, m.tier);
-  const orb = m.g ?? (t >= 0 ? m.t : '#a78bfa');
+  const orb = m.g ?? (m.on ? m.t : '#a78bfa');
   return (
     <g>
-      <path d="M86 126 L88 30" stroke="#5b3a22" strokeWidth="4" strokeLinecap="round" />
-      <path d="M86 126 L88 30" stroke={m.c} strokeWidth="2" strokeLinecap="round" opacity="0.6" />
-      <path d={`M80 34 Q88 18 96 34`} stroke={m.t} strokeWidth="2.5" fill="none" />
-      <circle cx="88" cy="28" r={5 + Math.min(4, t / 3)} fill={orb} filter={`url(#${gid}-glow)`} className={t >= 7 ? 'orb-pulse' : ''} />
-      <circle cx="86.5" cy="26.5" r="1.6" fill="#fff" opacity="0.8" />
-      {t >= 10 && <path d="M88 14 v-6 M78 22 l-5 -4 M98 22 l5 -4" stroke={orb} strokeWidth="1.5" strokeLinecap="round" />}
+      <path d="M90 150 L93 6" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+      <path d="M90 150 L93 6" stroke="#4a2f1c" strokeWidth="3.4" strokeLinecap="round" />
+      <path d="M89.6 150 L92.4 6" stroke="#fff" strokeWidth="0.7" opacity="0.25" />
+      {/* crescent head */}
+      <P d="M84 8 Q82 -8 93 -12 Q88 -4 93 2 Q99 -4 96 -12 Q106 -6 102 8 Q98 2 93 6 Q88 2 84 8Z" fill={m.on ? m.c : '#64748b'} gid={gid} sw={0.9} />
+      <circle cx="93" cy="-3" r={4 + Math.min(3, t / 3)} fill={orb} filter={`url(#${gid}-glow)`} className={t >= 7 ? 'orb-pulse' : ''} />
+      <circle cx="91.8" cy="-4.4" r="1.2" fill="#fff" opacity="0.85" />
+      {t >= 10 && <path d="M93 -16 v-5 M83 -8 l-4 -3 M103 -8 l4 -3" stroke={orb} strokeWidth="1.3" strokeLinecap="round" filter={`url(#${gid}-glow)`} />}
     </g>
   );
 }
 
-function LivingStaff({ m, gid }: { m: Mat; gid: string }) {
+function GnarledStaff({ m, gid }: { m: Mat; gid: string }) {
   const t = Math.max(0, m.tier);
+  const d = 'M89 150 Q85 120 91 96 Q96 72 89 50 Q85 34 92 20 Q96 12 91 4';
   return (
     <g>
-      <path d="M86 126 Q82 100 88 80 Q93 60 86 44 Q82 34 90 26" stroke="#6b4423" strokeWidth="4.5" fill="none" strokeLinecap="round" />
-      <path d="M88 26 Q96 22 98 30 Q92 34 88 26z" fill="#65a30d" />
-      <path d="M86 44 Q78 40 76 46 Q82 50 86 44z" fill="#84cc16" />
-      <path d="M90 70 Q98 66 99 73 Q93 76 90 70z" fill="#65a30d" />
-      <circle cx="90" cy="24" r={3.5 + Math.min(4, t / 3)} fill={m.g ?? '#bef264'} filter={`url(#${gid}-glow)`} className={t >= 7 ? 'orb-pulse' : ''} />
+      <path d={d} stroke={INK} strokeWidth="6" fill="none" strokeLinecap="round" />
+      <path d={d} stroke="#5b3a22" strokeWidth="4.2" fill="none" strokeLinecap="round" />
+      <path d="M86 4 Q84 -6 91 -8 Q99 -6 97 4" stroke="#5b3a22" strokeWidth="2.6" fill="none" />
+      <path d="M90 60 q8 -4 9 3 q-6 3 -9 -3z M88 34 q-8 -3 -9 3 q6 3 9 -3z" fill="#4d7c0f" stroke={INK} strokeWidth="0.6" />
+      <circle cx="91.5" cy="-1" r={3.8 + Math.min(3.5, t / 3)} fill={m.g ?? '#bef264'} filter={`url(#${gid}-glow)`} className={t >= 7 ? 'orb-pulse' : ''} />
     </g>
   );
 }
 
-function Dagger({ m, gid, x, flip }: { m: Mat; gid: string; x: number; flip: boolean }) {
+function Dagger({ m, gid, x, y, side }: { m: Mat; gid: string; x: number; y: number; side: 1 | -1 }) {
   const t = Math.max(0, m.tier);
-  const len = t < 6 ? 18 : 24;
-  const y = 92;
-  const s = flip ? -1 : 1;
+  const len = t < 6 ? 20 : 27;
+  // reverse grip: blade points down and back along the forearm
   return (
-    <g filter={m.g ? `url(#${gid}-glow)` : undefined} transform={`rotate(${s * 28} ${x} ${y})`}>
-      <path d={`M${x - 2.5} ${y - 5} L${x - 2.5} ${y - 5 - len} L${x} ${y - 10 - len} L${x + 2.5} ${y - 5 - len} L${x + 2.5} ${y - 5} Z`} fill={m.c} stroke={m.t} strokeWidth="1.2" />
-      <rect x={x - 6} y={y - 6} width="12" height="3" rx="1.5" fill={m.t} />
-      <rect x={x - 1.5} y={y - 3} width="3" height="8" fill="#1f1a2e" />
-      {t >= 8 && <path d={`M${x} ${y - 8} L${x} ${y - 4 - len}`} stroke={m.g ?? '#22d3ee'} strokeWidth="1" />}
+    <g transform={`rotate(${side * 160} ${x} ${y})`} filter={m.g && t >= 6 ? `url(#${gid}-glow)` : undefined}>
+      <path d={`M${x - 2.4} ${y - 5} L${x - 2.6} ${y - 5 - len} Q${x + 3} ${y - 8 - len} ${x + 2.4} ${y - 5 - len * 0.6} L${x + 2.4} ${y - 5} Z`} fill={m.on ? m.c : '#9ca3af'} stroke={INK} strokeWidth="1" />
+      <path d={`M${x - 2.4} ${y - 5} L${x - 2.6} ${y - 5 - len} Q${x + 3} ${y - 8 - len} ${x + 2.4} ${y - 5 - len * 0.6} L${x + 2.4} ${y - 5} Z`} fill={`url(#${gid}-blade)`} />
+      <rect x={x - 6} y={y - 6.5} width="12" height="3" rx="1" fill={m.t} stroke={INK} strokeWidth="0.7" />
+      <rect x={x - 1.6} y={y - 3.5} width="3.2" height="8" fill="#1a1410" stroke={INK} strokeWidth="0.6" />
+      {t >= 8 && <path d={`M${x} ${y - 8} L${x} ${y - 3 - len}`} stroke={m.g ?? '#22d3ee'} strokeWidth="0.9" />}
     </g>
   );
 }
 
-function OffHand({ k, m, show, gid }: { k: ClassId | 'none'; m: Mat; show: boolean; gid: string }) {
-  if (!show) return null;
+function OffHand({ c, m }: { c: Ctx; m: Mat }) {
+  const { k, id } = c;
   const t = Math.max(0, m.tier);
-  const f = m.g ? `url(#${gid}-glow)` : undefined;
+  const f = m.g ? `url(#${id}-glow)` : undefined;
   if (k === 'mage')
     return (
-      <g filter={f} className="float">
-        <path d="M18 74 L32 70 L46 74 L46 92 L32 88 L18 92 Z" fill={m.c} stroke={m.t} strokeWidth="1.8" />
-        <path d="M32 70 V88" stroke={m.t} strokeWidth="1.5" />
-        <path d="M21 77 L30 74.5 M21 81 L30 78.5 M34 74.5 L43 77 M34 78.5 L43 81" stroke="#f5f3ff" strokeWidth="1" opacity="0.8" />
-        {t >= 6 && <circle cx="32" cy="66" r="2.5" fill={m.g ?? '#c4b5fd'} />}
+      <g className="float" filter={t >= 6 ? f : undefined}>
+        <P d="M12 66 L25 62 L38 66 L38 84 L25 80 L12 84 Z" fill={m.on ? m.c : '#4c1d95'} gid={id} />
+        <path d="M14.5 67.5 L24 64.5 L24 78.5 L14.5 81.5Z M26 64.5 L35.5 67.5 L35.5 81.5 L26 78.5Z" fill="#f5f0e1" stroke={INK} strokeWidth="0.5" />
+        <path d="M16 70 l6 -2 M16 73 l6 -2 M16 76 l4 -1.3 M28 68 l6 2 M28 71 l6 2 M28 74 l4 1.3" stroke={m.g ?? '#7c3aed'} strokeWidth="0.8" />
+        {t >= 4 && <path d="M25 58 l1 2 l2 .3 l-1.5 1.4 l.4 2 l-1.9 -1 l-1.9 1 l.4 -2 l-1.5 -1.4 l2 -.3z" fill={m.g ?? '#c4b5fd'} filter={`url(#${id}-glow)`} />}
       </g>
     );
   if (k === 'druid')
     return (
       <g className="float">
-        <circle cx="30" cy="82" r={8 + Math.min(3, t / 4)} fill={m.g ?? '#4ade80'} opacity="0.35" filter={`url(#${gid}-glow)`} />
-        <circle cx="30" cy="82" r={6 + Math.min(3, t / 4)} fill={m.c} stroke={m.t} strokeWidth="1.5" />
-        <path d="M30 78 q4 3 0 8 q-4 -5 0 -8z" fill="#a3e635" />
+        <circle cx="29.5" cy="84" r={9 + Math.min(3, t / 4)} fill={m.g ?? '#4ade80'} opacity="0.3" filter={`url(#${id}-glow)`} />
+        <circle cx="29.5" cy="84" r={5.5 + Math.min(2.5, t / 4)} fill={m.on ? m.c : '#15803d'} stroke={INK} strokeWidth="0.9" />
+        <path d="M29.5 80 q4 3 0 8 q-4 -5 0 -8z" fill="#bef264" />
+        {[0, 120, 240].map((r) => (
+          <path key={r} d="M29.5 72 q2 -2 3 0 q-1.5 1.5 -3 0z" fill="#84cc16" transform={`rotate(${r} 29.5 84)`} />
+        ))}
       </g>
     );
-  if (k === 'rogue') return <Dagger m={m} gid={gid} x={34} flip />;
+  if (k === 'rogue') return <Dagger m={m} gid={id} x={29.5} y={92} side={-1} />;
   // shield
-  const cx = 32;
+  if (!m.on && k === 'none') return null;
+  const cx = 26;
   const cy = 82;
-  if (t < 4 && k === 'none')
-    return (
-      <g filter={f}>
-        <circle cx={cx} cy={cy} r="14" fill={m.c} stroke={m.t} strokeWidth="3" />
-        <circle cx={cx} cy={cy} r="4" fill={m.t} />
-      </g>
-    );
-  const h = t < 10 ? 32 : 38;
+  const h = t < 10 ? 36 : 42;
+  const w = t < 10 ? 15 : 17;
+  const d = `M${cx - w} ${cy - h / 2} Q${cx} ${cy - h / 2 - 4} ${cx + w} ${cy - h / 2} L${cx + w} ${cy} Q${cx + w} ${cy + h / 2} ${cx} ${cy + h / 2 + 5} Q${cx - w} ${cy + h / 2} ${cx - w} ${cy} Z`;
   return (
-    <g filter={f}>
-      <path d={`M${cx - 15} ${cy - h / 2} H${cx + 15} V${cy} Q${cx + 15} ${cy + h / 2} ${cx} ${cy + h / 2 + 4} Q${cx - 15} ${cy + h / 2} ${cx - 15} ${cy} Z`} fill={m.c} stroke={m.t} strokeWidth="3" />
-      <path d={`M${cx - 15} ${cy - h / 2} H${cx + 15} V${cy} Q${cx + 15} ${cy + h / 2} ${cx} ${cy + h / 2 + 4} Q${cx - 15} ${cy + h / 2} ${cx - 15} ${cy} Z`} fill={`url(#${gid}-shine)`} />
-      <path d={`M${cx} ${cy - h / 2 + 4} V${cy + h / 2}`} stroke={m.t} strokeWidth="2.5" />
-      <path d={`M${cx - 11} ${cy - 3} H${cx + 11}`} stroke={m.t} strokeWidth="2.5" />
-      {t >= 10 && <circle cx={cx} cy={cy - 3} r="4" fill={m.g ?? m.t} />}
+    <g filter={t >= 6 ? f : undefined}>
+      <P d={d} fill={m.c} gid={id} sw={1.3} />
+      {/* rim */}
+      <path d={d} fill="none" stroke={m.t} strokeWidth="2.2" transform={`translate(${cx} ${cy}) scale(0.88) translate(${-cx} ${-cy})`} />
+      {/* emblem: chevron + boss */}
+      <path d={`M${cx - 9} ${cy + 2} L${cx} ${cy - 7} L${cx + 9} ${cy + 2} L${cx + 9} ${cy + 7} L${cx} ${cy - 2} L${cx - 9} ${cy + 7}Z`} fill={m.t} stroke={INK} strokeWidth="0.7" />
+      <circle cx={cx} cy={cy - 10} r={t >= 8 ? 3.4 : 2.4} fill={t >= 8 ? (m.g ?? '#fde68a') : m.t} stroke={INK} strokeWidth="0.7" />
+      {t >= 10 &&
+        [-1, 1].map((s) => <circle key={s} cx={cx + s * 10} cy={cy - 13} r="1.4" fill={m.g ?? '#fde68a'} stroke={INK} strokeWidth="0.4" />)}
     </g>
   );
 }

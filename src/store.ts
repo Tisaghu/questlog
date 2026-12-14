@@ -1,13 +1,18 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { CLASS_CHANGE_COST, bonusesFor, classInfo, classSkills, consumeCharges, describe, passive, skillById, skillIcon, skillName, skillRank, type ClassId, type Src } from './classes';
+import { CLASS_CHANGE_COST, classInfo, classSkills, consumeCharges, describe, skillById, skillIcon, skillName, skillRank, type ClassId, type Src } from './classes';
+import { armorTotal, bonusesFor, stat } from './effects';
+import { RARITIES, RARITY, MAX_PLUS, salvageValue, upgradeCost, type GearInst } from './gear';
+import { INVENTORY_CAP, PITY, dropChance, migrateGear, rollDrop } from './loot';
+import { REROLL_COST, killsFor, makeBoard, type AdventureDef } from './adventures';
+import { RESPEC_COST, specsFor, spentIn, spentTotal, talentById, talentPoints } from './talents';
 import type {
   Activity, BreakTimer, CelebrationEvent, Deed, DeedLog, Difficulty, Habit, Hero, Note, Running,
   Session, Slot, StatKey, Task, Toast,
 } from './types';
 import {
   ACHIEVEMENTS, AchCtx, DEED_XP, DEFAULT_DEEDS, DIFFICULTY_XP, HABIT_XP, MAX_LEVEL, MILESTONES_H, NOTE_XP,
-  POTION, SUBTASK_XP, TRAIN, TRAIN_PER_POINT, bossAt, guessStat, critChance, damageReduction, itemById, legendaryItem, maxHp,
+  POTION, SUBTASK_XP, TRAIN, TRAIN_PER_POINT, bossAt, guessStat, critChance, instItem, itemById, legendaryItem, maxHp,
   monthlyGoal, titleFor, totalStats, weeklyGoal, xpToNext,
 } from './game';
 import { DAY, MIN, addDays, dayKey, keyToDate, fmtDate, fmtDur, minutesByDay, minutesIn, startOfDay, startOfMonth, startOfWeek, uid } from './time';
@@ -87,6 +92,8 @@ function newHero(): Hero {
     training: { STR: 0, INT: 0, VIT: 0, WIS: 0 },
     trained: { STR: 0, INT: 0, VIT: 0, WIS: 0 },
     owned: [],
+    inventory: [],
+    shards: 0,
     equipped: {},
     bossIndex: 0,
     bossDmg: 0,
@@ -176,6 +183,10 @@ export function todayLimit(s: { limitBoosts?: Record<string, Record<string, numb
 export type Tab = 'track' | 'good' | 'tasks' | 'habits' | 'notes' | 'hero' | 'stats';
 
 export interface Data {
+  /** adventure board: day + reroll count seed the offers */
+  advBoard?: { day: string; n: number };
+  /** gear uids protected from salvage */
+  gearLocks?: string[];
   installedAt: number;
   activities: Activity[];
   sessions: Session[];
@@ -221,6 +232,16 @@ interface Actions {
   logManual: (activityId: string, minutes: number, endAt?: number) => void;
   deleteSession: (id: string) => void;
   chooseClass: (cls: ClassId) => void;
+  // gear / talents / adventures / ascension
+  upgradeGear: (uid: string) => void;
+  salvageGear: (uids: string[]) => void;
+  toggleLock: (uid: string) => void;
+  learnTalent: (id: string) => void;
+  respecTalents: () => void;
+  startAdventure: (def: AdventureDef) => void;
+  abandonAdventure: () => void;
+  rerollAdventures: () => void;
+  ascend: () => void;
   useSkill: (id: string) => void;
   /** remove auto-tracked sessions from before their app was linked; heals the hero. Returns minutes removed. */
   cleanBogusAuto: () => number;
@@ -304,6 +325,66 @@ interface Draft {
   events: CelebrationEvent[];
   xpByDay: Record<string, number>;
   toasts: string[];
+  /** extra lines (adventure progress, loot) appended to the main reward pop-up, or shown as toasts */
+  notes?: string[];
+}
+
+/** put a gear drop in the bag (auto-salvage if full) */
+function addGear(d: Draft, g: GearInst, announce: boolean) {
+  const h = d.hero;
+  h.inventory = h.inventory ?? [];
+  const it = instItem(g, h.cls);
+  if (h.inventory.length >= INVENTORY_CAP) {
+    const v = salvageValue(g);
+    h.shards = (h.shards ?? 0) + v;
+    d.toasts.push(`🎒 Bag full: salvaged ${it.name} for ${v} 💎`);
+    return it;
+  }
+  h.inventory.push(g);
+  if (!announce) return it;
+  const ri = RARITIES.indexOf(g.rarity);
+  if (ri >= 2) {
+    const lines = [Object.entries(it.stats).map(([k, v]) => `+${v} ${k}`).join(' · ')];
+    d.events.push({ kind: 'loot', name: it.name, rarity: g.rarity, icon: '', color: RARITY[g.rarity].color, lines });
+  } else (d.notes ??= []).push(`🎁 Found ${RARITY[g.rarity].name.toLowerCase()} loot: ${it.name}`);
+  return it;
+}
+
+/** adventure progress + loot rolls for a real action */
+function actionExtras(d: Draft, baseXp: number) {
+  const h = d.hero;
+  // loot
+  h.lootPity = (h.lootPity ?? 0) + 1;
+  if (h.lootPity >= PITY || Math.random() < dropChance(baseXp, stat(h, 'loot'))) {
+    h.lootPity = 0;
+    addGear(d, rollDrop(h, { luck: stat(h, 'loot') }), true);
+  }
+  // adventure
+  const a = h.adventure;
+  if (!a) return;
+  const before = Math.floor(a.kills);
+  a.kills = Math.min(a.def.count, a.kills + killsFor(baseXp, stat(h, 'mobs')));
+  const now = Math.floor(a.kills);
+  if (now > before && now < a.def.count) (d.notes ??= []).push(`${a.def.emoji} +${now - before} ${a.def.mob} slain (${now}/${a.def.count})`);
+  if (a.kills >= a.def.count) {
+    h.xp += a.def.xp;
+    h.totalXp += a.def.xp;
+    h.gold += a.def.gold;
+    const k = dayKey();
+    d.xpByDay[k] = (d.xpByDay[k] ?? 0) + a.def.xp;
+    const it = addGear(d, rollDrop(h, { floor: a.def.floor, luck: stat(h, 'loot') }), false);
+    h.adventure = undefined;
+    h.adventuresDone = (h.adventuresDone ?? 0) + 1;
+    d.events.push({
+      kind: 'adventure',
+      title: `${a.def.count} ${a.def.mob} slain!`,
+      emoji: a.def.emoji,
+      xp: a.def.xp,
+      gold: a.def.gold,
+      loot: it.name,
+      lootColor: it.rarity ? RARITY[it.rarity].color : undefined,
+    });
+  }
 }
 
 function draftOf(s: State): Draft {
@@ -349,12 +430,11 @@ function hitBoss(d: Draft, dmg: number) {
   if (h.bossDmg >= boss.hp) {
     const bxp = Math.round(boss.hp * 0.3);
     const bgold = Math.round(boss.hp * 0.2);
-    const drop = legendaryItem(h.bossIndex, h.cls);
+    const drop = addGear(d, rollDrop(h, { leg: h.bossIndex }), false);
     h.xp += bxp;
     h.totalXp += bxp;
     h.gold += bgold;
     d.xpByDay[k] = (d.xpByDay[k] ?? 0) + bxp;
-    if (!h.owned.includes(drop.id)) h.owned.push(drop.id);
     h.bossesDefeated++;
     h.bossIndex++;
     h.bossDmg = 0;
@@ -363,7 +443,7 @@ function hitBoss(d: Draft, dmg: number) {
 }
 
 /** returns final xp/gold/crit/damage. `src` lets class skills apply. */
-function grant(d: Draft, baseXp: number, baseGold: number, opts: { boss?: boolean; train?: [StatKey, number]; src?: Src } = {}) {
+function grant(d: Draft, baseXp: number, baseGold: number, opts: { boss?: boolean; train?: [StatKey, number]; src?: Src; once?: string } = {}) {
   const h = d.hero;
   const st = totalStats(h);
   const b = bonusesFor(h, opts.src);
@@ -380,9 +460,16 @@ function grant(d: Draft, baseXp: number, baseGold: number, opts: { boss?: boolea
   if (opts.train) train(d, opts.train[0], opts.train[1]);
   let dmg = 0;
   if (opts.boss !== false && xp > 0) {
-    dmg = Math.round(xp * (1 + st.STR * 0.025 + passive(h, 'boss') / 100) * (crit ? 2 : 1));
+    dmg = Math.round(xp * (1 + st.STR * 0.025 + stat(h, 'boss') / 100) * (crit ? 2 : 1));
     hitBoss(d, dmg);
   }
+  let fresh = true;
+  if (opts.once) {
+    const seen = h.extrasSeen ?? [];
+    fresh = !seen.includes(opts.once);
+    if (fresh) h.extrasSeen = [...seen.slice(-299), opts.once];
+  }
+  if (fresh && opts.src && opts.src !== 'note' && baseXp > 0) actionExtras(d, baseXp);
   levelLoop(d);
   return { xp, gold, crit, dmg };
 }
@@ -390,7 +477,7 @@ function grant(d: Draft, baseXp: number, baseGold: number, opts: { boss?: boolea
 function hurt(d: Draft, amount: number): number {
   const h = d.hero;
   const boss = bossAt(h.bossIndex);
-  const dmg = Math.max(1, Math.round(amount * boss.attack * (1 - damageReduction(h))));
+  const dmg = Math.max(1, Math.round(amount * boss.attack * (1 - armorTotal(h))));
   h.hp -= dmg;
   if (h.hp <= 0) {
     const lost = Math.floor(h.gold * 0.1);
@@ -430,7 +517,7 @@ function achCtx(s: Data): AchCtx {
     deeds: s.deedLog.length,
     bosses: s.hero.bossesDefeated,
     gold: s.hero.gold,
-    ownedCount: s.hero.owned.length,
+    ownedCount: (s.hero.inventory ?? []).length,
     longestSession: longest,
   };
 }
@@ -445,6 +532,8 @@ export const useStore = create<State>()(
         set((s) => {
           const next: Data = { ...(s as Data), ...patch, hero: d.hero, xpByDay: d.xpByDay };
           const events = [...s.events];
+          if (primary && primary.kind === 'reward' && d.notes?.length) primary = { ...primary, lines: [...(primary.lines ?? []), ...d.notes] };
+          else if (d.notes?.length) d.toasts.push(...d.notes);
           if (primary) events.push(primary);
           events.push(...d.events);
           // achievements
@@ -537,7 +626,7 @@ export const useStore = create<State>()(
           }
           if (r.dmg) lines.push(`⚔️ Hit ${bossAt(s.hero.bossIndex).name} for ${r.dmg}`);
           const bank0 = s.timeBank ?? 0;
-          const timeBank = Math.min(BANK_CAP, bank0 + minutes / BANK_RATE);
+          const timeBank = Math.min(BANK_CAP, bank0 + (minutes / BANK_RATE) * (1 + stat(s.hero, 'bank') / 100));
           if (timeBank - bank0 >= 1) lines.push(`🏦 +${fmtDur(timeBank - bank0)} banked (${fmtDur(timeBank)} total)`);
           commit(
             d,
@@ -700,13 +789,13 @@ export const useStore = create<State>()(
           } else if (e.t === 'strike') {
             const boss = bossAt(h.bossIndex);
             const crit = Math.random() < critChance(h);
-            const dmg = Math.round(e.dmg * (1 + passive(h, 'boss') / 100) * (crit ? 2 : 1));
+            const dmg = Math.round(e.dmg * (1 + stat(h, 'boss') / 100) * (crit ? 2 : 1));
             if (crit) lines.push('💥 CRITICAL!');
             lines.push(`${boss.icon} ${dmg} damage to ${boss.name}`);
             hitBoss(d, dmg);
             levelLoop(d);
           }
-          h.cooldowns = { ...(h.cooldowns ?? {}), [id]: now + (sk.cooldownH ?? 24) * 3600_000 };
+          h.cooldowns = { ...(h.cooldowns ?? {}), [id]: now + (sk.cooldownH ?? 24) * 3600_000 * (1 - stat(h, 'cdr') / 100) };
           commit(d, {}, { kind: 'reward', tone: 'good', title: `${skillIcon(sk, rank)} ${skillName(sk, rank)}!`, subtitle: `Rank ${rank}`, gold, hp, lines });
         },
         spendBank: (activityId, minutes) => {
@@ -784,7 +873,7 @@ export const useStore = create<State>()(
             lines.push('⏰ On time! x1.5');
           }
           const tStat = t.stat ?? guessStat(t.title, 'INT');
-          const r = grant(d, xp, Math.round(xp * 0.6), { train: [tStat, isSub ? TRAIN.subtask : TRAIN.task[t.difficulty]], src: 'task' });
+          const r = grant(d, xp, Math.round(xp * 0.6), { train: [tStat, isSub ? TRAIN.subtask : TRAIN.task[t.difficulty]], src: 'task', once: `t:${t.id}` });
           if (r.crit) lines.unshift('💥 CRITICAL!');
           if (r.dmg) lines.push(`⚔️ ${r.dmg} damage to ${bossAt(s.hero.bossIndex).name}`);
           // completing a parent completes children
@@ -859,7 +948,7 @@ export const useStore = create<State>()(
           const streak = habitStreak(nh);
           nh.bestStreak = Math.max(h.bestStreak, streak);
           const mult = streakMult(streak);
-          const r = grant(d, Math.round(HABIT_XP * mult), Math.round(HABIT_XP * 0.5 * mult), { train: [nh.stat ?? guessStat(nh.name, 'VIT'), TRAIN.habit], src: 'habit' });
+          const r = grant(d, Math.round(HABIT_XP * mult), Math.round(HABIT_XP * 0.5 * mult), { train: [nh.stat ?? guessStat(nh.name, 'VIT'), TRAIN.habit], src: 'habit', once: `h:${id}:${key}` });
           const lines = [`🔥 ${streak}-day streak${mult > 1 ? ` · x${mult.toFixed(2)} XP` : ''}`];
           if (streak > h.bestStreak && h.bestStreak > 0) lines.push('🏆 New best streak!');
           if (r.crit) lines.unshift('💥 CRITICAL!');
@@ -971,6 +1060,10 @@ export const useStore = create<State>()(
           if (nb.pct) lines.push(nb.days ? `🕰️ First time in ${nb.days} days: +${nb.pct}% XP` : `🆕 First time ever: +${nb.pct}% XP`);
           const r = grant(d, Math.round(DEED_XP * (1 + nb.pct / 100)) + bonus, 5 + Math.round(bonus / 2), { train: [guessStat(deed.text, 'VIT'), TRAIN.deed], src: 'deed' });
           const log: DeedLog = { id: uid(), text: deed.text, emoji: deed.emoji, at: Date.now(), xp: r.xp, gold: r.gold };
+          // remember side effects so a quick undo can't be used to farm monsters or loot
+          if (s.hero.adventure && d.hero.adventure && d.hero.adventure.def.id === s.hero.adventure.def.id) log.kills = d.hero.adventure.kills - s.hero.adventure.kills;
+          const had = new Set((s.hero.inventory ?? []).map((g) => g.uid));
+          log.loot = d.hero.inventory?.find((g) => !had.has(g.uid))?.uid;
           const todayStr = fmtDeedTotal({ total: todayTotal, unit: p.unit, counted: p.counted });
           if (bonus) {
             lines.push(`${deed.emoji} ${todayStr} today · ${fmtDeedTotal({ total: after, unit: p.unit, counted: p.counted })} all time`);
@@ -994,6 +1087,8 @@ export const useStore = create<State>()(
           hero.xp = Math.max(0, hero.xp - (log.xp ?? 0));
           hero.totalXp = Math.max(0, hero.totalXp - (log.xp ?? 0));
           hero.gold = Math.max(0, hero.gold - (log.gold ?? 0));
+          if (log.kills && hero.adventure) hero.adventure.kills = Math.max(0, hero.adventure.kills - log.kills);
+          if (log.loot && !Object.values(hero.equipped).includes(log.loot)) hero.inventory = hero.inventory?.filter((g) => g.uid !== log.loot);
           const k = dayKey(log.at);
           const xpByDay = { ...s.xpByDay, [k]: Math.max(0, (s.xpByDay[k] ?? 0) - (log.xp ?? 0)) };
           set({ hero, xpByDay, deedLog: s.deedLog.filter((l) => l.id !== logId), toasts: s.toasts.filter((t) => t.undoDeedId !== logId) });
@@ -1016,16 +1111,102 @@ export const useStore = create<State>()(
             hero.stats[k]++;
             return { hero };
           }),
+        upgradeGear: (gid) => {
+          const s = get();
+          const g = s.hero.inventory?.find((x) => x.uid === gid);
+          if (!g) return;
+          if (g.plus >= MAX_PLUS) return get().toast('Already fully upgraded', 'bad');
+          const c = upgradeCost(g);
+          if (s.hero.gold < c.gold) return get().toast(`Need ${c.gold} 🪙`, 'bad');
+          if ((s.hero.shards ?? 0) < c.shards) return get().toast(`Need ${c.shards} 💎 shards (salvage gear you don’t use)`, 'bad');
+          const hero = structuredClone(s.hero);
+          const h2 = hero.inventory!.find((x) => x.uid === gid)!;
+          hero.gold -= c.gold;
+          hero.shards = (hero.shards ?? 0) - c.shards;
+          h2.plus++;
+          const d: Draft = { hero, events: [], xpByDay: s.xpByDay, toasts: [`⚒️ ${instItem(h2, hero.cls).name}!`] };
+          commit(d);
+        },
+        salvageGear: (uids) => {
+          const s = get();
+          const hero = structuredClone(s.hero);
+          const eq = new Set(Object.values(hero.equipped));
+          const locks = new Set(s.gearLocks ?? []);
+          let shards = 0;
+          let n = 0;
+          hero.inventory = (hero.inventory ?? []).filter((g) => {
+            if (!uids.includes(g.uid) || eq.has(g.uid) || locks.has(g.uid)) return true;
+            shards += salvageValue(g);
+            n++;
+            return false;
+          });
+          if (!n) return;
+          hero.shards = (hero.shards ?? 0) + shards;
+          set({ hero });
+          get().toast(`♻️ Salvaged ${n} item${n > 1 ? 's' : ''} for ${shards} 💎`);
+        },
+        toggleLock: (gid) =>
+          set((s) => {
+            const l = new Set(s.gearLocks ?? []);
+            if (l.has(gid)) l.delete(gid);
+            else l.add(gid);
+            return { gearLocks: [...l] };
+          }),
+        learnTalent: (id) => {
+          const s = get();
+          const h = s.hero;
+          const found = talentById(id);
+          if (!found || found.spec.cls !== h.cls) return;
+          const { spec, talent } = found;
+          const rank = h.talents?.[id] ?? 0;
+          if (rank >= talent.max) return;
+          if (spentTotal(h.talents) >= talentPoints(h.level, h.ascensions)) return get().toast('No talent points left: you get one every 3 levels', 'bad');
+          if (spentIn(h.talents, spec) < talent.req) return get().toast(`Spend ${talent.req} points in ${spec.name} first`, 'bad');
+          set({ hero: { ...h, talents: { ...(h.talents ?? {}), [id]: rank + 1 } } });
+        },
+        respecTalents: () => {
+          const s = get();
+          if (!spentTotal(s.hero.talents)) return;
+          if (s.hero.gold < RESPEC_COST) return get().toast(`Need ${RESPEC_COST} 🪙 to reset talents`, 'bad');
+          set({ hero: { ...s.hero, gold: s.hero.gold - RESPEC_COST, talents: {} } });
+          get().toast('🔄 Talents reset: spend your points again');
+        },
+        startAdventure: (def) => {
+          const s = get();
+          if (s.hero.adventure) return get().toast('Finish or abandon your current adventure first', 'bad');
+          set({ hero: { ...s.hero, adventure: { def, kills: 0, startedAt: Date.now() } } });
+          get().toast(`${def.emoji} Adventure started: slay ${def.count} ${def.mob}!`);
+        },
+        abandonAdventure: () => set((s) => ({ hero: { ...s.hero, adventure: undefined } })),
+        rerollAdventures: () => {
+          const s = get();
+          if (s.hero.gold < REROLL_COST) return get().toast(`Need ${REROLL_COST} 🪙`, 'bad');
+          const day = dayKey();
+          const b = s.advBoard?.day === day ? s.advBoard : { day, n: 0 };
+          set({ hero: { ...s.hero, gold: s.hero.gold - REROLL_COST }, advBoard: { day, n: b.n + 1 } });
+        },
+        ascend: () => {
+          const s = get();
+          if (s.hero.level < MAX_LEVEL) return;
+          const hero = structuredClone(s.hero);
+          hero.ascensions = (hero.ascensions ?? 0) + 1;
+          hero.level = 1;
+          hero.xp = 0;
+          hero.talents = {};
+          hero.hp = maxHp(hero);
+          set({ hero, events: [...s.events, { kind: 'ascend', n: hero.ascensions }] });
+        },
         buyItem: (id) => {
           const s = get();
           const it = itemById(id, s.hero.cls);
-          if (!it || s.hero.owned.includes(id)) return;
+          if (!it) return;
           if (s.hero.gold < it.price) return get().toast('Not enough gold', 'bad');
           if (s.hero.level < it.level) return get().toast(`Requires level ${it.level}`, 'bad');
           const hero = structuredClone(s.hero);
           hero.gold -= it.price;
-          hero.owned.push(id);
-          hero.equipped[it.slot] = id;
+          const g: GearInst = { uid: uid(), slot: it.slot, tier: Number(id.split(':')[1]), rarity: 'common', plus: 0, affixes: [], at: Date.now() };
+          (hero.inventory ??= []).push(g);
+          hero.equipped[it.slot] = g.uid;
           const d: Draft = { hero, events: [], xpByDay: s.xpByDay, toasts: [`Equipped ${it.name}!`] };
           commit(d);
         },
@@ -1141,7 +1322,7 @@ export const useStore = create<State>()(
               lines.push(`${a.emoji} ${a.name}: +${fmtDur(g.m)} (${breakdown})`);
             }
           }
-          const patch = { sessions: [...s.sessions, ...added], usageCursor: cursor, timeBank: Math.min(BANK_CAP, (s.timeBank ?? 0) + good / BANK_RATE) };
+          const patch = { sessions: [...s.sessions, ...added], usageCursor: cursor, timeBank: Math.min(BANK_CAP, (s.timeBank ?? 0) + (good / BANK_RATE) * (1 + stat(s.hero, 'bank') / 100)) };
           if (bad >= 5) {
             if (hp) lines.push(`${bossAt(s.hero.bossIndex).icon} ${bossAt(s.hero.bossIndex).name} hits you for ${hp}`);
             commit(d, patch, { kind: 'reward', tone: hp ? 'bad' : 'good', title: `📱 ${fmtDur(bad)} in time-sink apps`, subtitle: 'Auto-tracked since you last checked in', hp: hp ? -hp : undefined, xp: xp || undefined, gold: gold || undefined, lines });
@@ -1210,18 +1391,20 @@ export const useStore = create<State>()(
           d.events.unshift(...reports);
           commit(d, patch);
         },
-        importData: (data) => set({ ...initialData(), ...data }),
+        importData: (data) => set({ ...initialData(), ...data, hero: migrateGear({ ...initialData().hero, ...data.hero }) }),
         resetAll: () => set({ ...initialData() }),
       };
     },
     {
       name: 'questlog-v1',
-      version: 2,
+      version: 3,
       migrate: (persisted, version) => {
         const st = persisted as Partial<Data>;
         // v2: auto-tracked apps get a start time (older builds read the phone's whole history by mistake)
         if (version < 2 && st.activities)
           st.activities = st.activities.map((a) => (a.autoApps ? { ...a, autoApps: a.autoApps.map((x) => ({ ...x, since: x.since ?? startOfDay() })) } : a));
+        // v3: gear becomes instances (rarity, upgrades, affixes)
+        if (st.hero) st.hero = migrateGear(st.hero);
         // v1: default squats 15 -> 10
         if (version < 1 && st.deeds) st.deeds = st.deeds.map((d) => (d.text === '15 squats' ? { ...d, text: '10 squats' } : d));
         return st as State;

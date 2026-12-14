@@ -261,7 +261,7 @@ Quests, habits and good things each train their own stat:
 
 ## Neglect bonus (good things)
 neglectBonus in deeds.ts:
-- +5% XP for each day past 2 since a good thing was last done, capped at +50%. Never done = +25%.
+- Nothing for the first 3 days, then +2% XP per extra day since a good thing was last done, capped at +25% (about 2 weeks). Never done = +5%.
 - Shown as a "+X% XP" badge on the Good grid (hidden once done today), and in the reward line or toast.
 
 ## Time bank
@@ -272,3 +272,39 @@ neglectBonus in deeds.ts:
 
 ## Quick-add difficulty
 Typing a quest shows a 4-chip difficulty row (Trivial / Easy / Medium / Hard, with XP). The last pick sticks, and "!hard" in the text still overrides it.
+
+## Deep progression (v1.3)
+- **Talents** (talents.ts): a point every 3 levels (+3 per ascension). Each class has 3 specializations:
+  - Warrior: Berserker / Guardian / Champion
+  - Mage: Arcanist / Chronomancer / Elementalist
+  - Druid: Grove Keeper / Wildheart / Stormcaller
+  - Rogue: Thief / Assassin / Shadow
+  Each spec has 4 talents with 5 ranks (unlock at 0/3/6/9 points in that spec) and a capstone at 15 points. Reset costs 250 gold.
+- **Effects** (effects.ts): one aggregator for skill passives, talents, gear affixes, set bonuses, ascension and buffs. Kinds are xp, gold, crit, boss, armor, bank, loot, mobs, cdr and healOn.
+- **Loot** (gear.ts, loot.ts): gear is now instances: slot, tier, rarity, +0..+10 upgrade, affixes, set.
+  - Rarities run Common → Legendary. Rarity multiplies stats ×1–1.8 and adds 0–4 random affixes.
+  - Drops roll on quests, habits, good things and tracked good time: about 3% + 0.1% per base XP, boosted by loot find. A pity drop comes every 25 actions.
+  - Monster kills and loot fire once per task and once per habit-day. A deed undo takes them back.
+  - Bosses drop their legendary as a gear instance. The Armory sells Common gear only.
+  - The bag holds 60; past that, drops auto-salvage.
+- **Upgrades**: each + costs gold and shards (💎 from salvaging) and gives +10% stats and +8% affix strength. Items can be locked against salvage.
+- **Class sets**: rare+ drops have a 30% chance to be set pieces, with 2/4/6-piece bonuses:
+  - Warlord's Regalia
+  - Archmage's Vestments
+  - Grovewarden's Mantle
+  - Nightblade's Garb
+- **Adventures** (adventures.ts): one at a time. There are 3 daily offers (Patrol / Hunt / Crusade), drawn from zones you've reached (one zone per 3 bosses); re-roll costs 40 gold.
+  - Every action slays max(1, baseXp/8) × (1 + mobs%) monsters.
+  - Completing one pays XP, gold and guaranteed loot: Uncommon+, Rare+ or Epic+.
+- **Ascension**: at level 150, go back to level 1 and reset talents. Each ascension gives a permanent +10% XP, +5% gold and +3 talent points; you keep gear and gold.
+- Migration v3 converts old owned item ids into Common instances (boss legendaries become Legendary).
+
+## Avatar & gear looks (v1.3)
+- The avatar has heroic proportions: a stern face, a V-shaped muscular build, shaded and outlined armor, and a dark backdrop with a class-color rim. It's taller (viewBox 120x176).
+- Gear tier names and colors are per class (lookFor in game.ts):
+  - warrior: metals; capes use cloth ranks (Woolen, Knight's, Royal...)
+  - mage: Apprentice's to Arcane to Celestial
+  - druid: Sapling, Oaken, Moonlit, Elderwood...
+  - rogue: Shadowed, Nightshade, Wraith...; blades use Iron, Serrated, Mithril...
+  The names are computed, so owned gear renames automatically.
+

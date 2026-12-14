@@ -12,6 +12,8 @@ import { Bar, Chips, Sheet } from '../components/ui';
 import { DeedListEditor } from '../components/DeedEditor';
 import { NudgeSettingsBox } from '../components/AppLinker';
 import { ClassSkillsCard } from '../components/Skills';
+import { AdventureCard, AscendCard, EquipmentCard, TalentsCard } from '../components/Progression';
+import { armorTotal, bonusesFor } from '../effects';
 import { classInfo } from '../classes';
 
 function AvatarGallery() {
@@ -42,7 +44,6 @@ export function HeroScreen() {
   const { allocate, buyPotion } = useStore.getState();
   const [shop, setShop] = useState(false);
   const [settings, setSettings] = useState(false);
-  const [slotPick, setSlotPick] = useState<Slot | null>(null);
   const st = totalStats(hero);
   const boss = bossAt(hero.bossIndex);
   const mhp = maxHp(hero);
@@ -56,6 +57,7 @@ export function HeroScreen() {
         <Avatar hero={hero} size={150} />
         <div className="hero-name">{hero.name}</div>
         <div className="hero-title">
+          {(hero.ascensions ?? 0) > 0 && <span className="asc-stars">{'★'.repeat(Math.min(hero.ascensions!, 5))} </span>}
           Level {hero.level} · {titleFor(hero.level)}
           {classInfo(hero.cls) && ` · ${classInfo(hero.cls)!.icon} ${classInfo(hero.cls)!.name}`}
         </div>
@@ -83,7 +85,10 @@ export function HeroScreen() {
         </div>
       </div>
 
+      <AscendCard />
       <ClassSkillsCard />
+      <TalentsCard />
+      <AdventureCard />
 
       <div className="card boss-card" style={{ ['--c' as string]: boss.color }}>
         <div className="small upper muted">
@@ -130,32 +135,11 @@ export function HeroScreen() {
           </div>
         ))}
         <div className="small muted">
-          Crit chance {(critChance(hero) * 100).toFixed(1)}% · Damage reduction {(damageReduction(hero) * 100).toFixed(0)}% · XP bonus +{st.INT}% · Gold bonus +{st.WIS}%
+          Crit chance {(critChance(hero) * 100).toFixed(1)}% · Damage reduction {(armorTotal(hero) * 100).toFixed(0)}% · XP bonus +{st.INT}% · Gold bonus +{st.WIS}%
         </div>
       </div>
 
-      <div className="card">
-        <div className="row between">
-          <h3>Equipment</h3>
-          <button className="btn primary" onClick={() => setShop(true)}>
-            🛒 Armory
-          </button>
-        </div>
-        <div className="equip-grid">
-          {slotsFor(hero.cls).map((s) => {
-            const it = itemById(hero.equipped[s.slot], hero.cls);
-            return (
-              <button key={s.slot} className={`equip-slot ${it?.legendary ? 'legendary-border' : ''}`} onClick={() => setSlotPick(s.slot)}>
-                <span className="equip-icon" style={{ color: it?.color }}>
-                  {s.icon}
-                </span>
-                <span className="small">{it ? it.name : `No ${s.name.toLowerCase()}`}</span>
-                {it && <span className="tiny-stats">{statStr(it)}</span>}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <EquipmentCard onArmory={() => setShop(true)} />
 
       <div className="card">
         <h3>
@@ -173,7 +157,6 @@ export function HeroScreen() {
       </div>
 
       {shop && <Shop onClose={() => setShop(false)} />}
-      {slotPick && <SlotPicker slot={slotPick} onClose={() => setSlotPick(null)} />}
       {settings && <Settings onClose={() => setSettings(false)} />}
     </div>
   );
@@ -209,7 +192,7 @@ function Shop({ onClose }: { onClose: () => void }) {
       <div className="shop-list">
         {TIERS.map((_, i) => {
           const it = gearItem(slot, i, hero.cls);
-          const owned = hero.owned.includes(it.id);
+          const owned = false;
           const locked = hero.level < it.level;
           const afford = hero.gold >= it.price;
           return (
@@ -241,34 +224,7 @@ function Shop({ onClose }: { onClose: () => void }) {
           );
         })}
       </div>
-      <p className="small muted">Legendary gear drops only from bosses.</p>
-    </Sheet>
-  );
-}
-
-function SlotPicker({ slot, onClose }: { slot: Slot; onClose: () => void }) {
-  const hero = useStore((s) => s.hero);
-  const equip = useStore((s) => s.equip);
-  const owned = hero.owned.map((id) => itemById(id, hero.cls)!).filter((it) => it && it.slot === slot);
-  const name = slotsFor(hero.cls).find((s) => s.slot === slot)!.name;
-  return (
-    <Sheet open onClose={onClose} title={`Choose ${name.toLowerCase()}`}>
-      {owned.length === 0 && <p className="muted">You don’t own any yet. Visit the Armory!</p>}
-      {owned.map((it) => (
-        <button key={it.id} className={`shop-item ${hero.equipped[slot] === it.id ? 'sel' : ''}`} onClick={() => (equip(slot, it.id), onClose())}>
-          <span className="swatch" style={{ background: it.color, borderColor: it.trim }} />
-          <div className="grow">
-            <b className={it.legendary ? 'legendary' : ''}>{it.name}</b>
-            <div className="small muted">{statStr(it)}</div>
-          </div>
-          {hero.equipped[slot] === it.id && <span className="pill">Equipped</span>}
-        </button>
-      ))}
-      {hero.equipped[slot] && (
-        <button className="btn ghost" onClick={() => (equip(slot, undefined), onClose())}>
-          Unequip
-        </button>
-      )}
+      <p className="small muted">Armory gear is always Common. Rarer gear with bonus effects drops from quests, habits, good things, adventures and bosses.</p>
     </Sheet>
   );
 }

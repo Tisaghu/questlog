@@ -1,4 +1,8 @@
 // Dev-only helpers: open http://localhost:5173/#tab=hero&seed to preview with sample data.
+import { rollDrop } from './loot';
+import { RARITY, rollAffixes, setFor } from './gear';
+import { specsFor } from './talents';
+import { makeBoard } from './adventures';
 import { useStore, type Tab } from './store';
 import { MIN, addDays, dayKey, startOfDay, uid } from './time';
 
@@ -66,6 +70,26 @@ export function devHash() {
   if (cls) {
     const h = useStore.getState().hero;
     useStore.setState({ hero: { ...h, cls: cls as never, cooldowns: { m4: Date.now() + 5 * 3600e3, w4: Date.now() + 5 * 3600e3 }, buffs: [{ skill: cls[0] + '2', stat: 'xp', src: 'all', pct: 60, until: Date.now() + 50 * 60e3 }] } });
+    // loot sample: rolled gear incl. set pieces, talents and an adventure
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const h2 = useStore.getState().hero;
+    const set = setFor(cls as never)!;
+    const inv = (['common', 'uncommon', 'rare', 'epic', 'legendary', 'rare', 'epic', 'uncommon', 'rare', 'common'] as const).map((floor, i) => {
+      const g = rollDrop(h2, { floor, rnd });
+      g.rarity = floor;
+      g.affixes = rollAffixes(RARITY[floor].affixes, g.tier, floor, rnd);
+      if (i % 3 === 1 && floor !== 'legendary') g.set = set.id;
+      if (i < 2) g.at = Date.now();
+      g.plus = i % 4;
+      return g;
+    });
+    const equipped: typeof h2.equipped = {};
+    for (const g of inv) if (!equipped[g.slot] && g.rarity !== 'common') equipped[g.slot] = g.uid;
+    const spec = specsFor(cls as never)[0];
+    const talents = Object.fromEntries(spec.talents.slice(0, 3).map((t, i) => [t.id, [5, 3, 1][i]]));
+    const def = makeBoard(h2, 'seed')[1];
+    useStore.setState({ hero: { ...h2, inventory: inv, equipped, shards: 64, talents, adventure: p.has('noadv') ? undefined : { def, kills: Math.round(def.count * 0.45), startedAt: Date.now() } } });
   }
   const tab = p.get('tab') as Tab | null;
   if (tab) s.setTab(tab);

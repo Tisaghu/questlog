@@ -65,7 +65,8 @@ export function fmtDeedTotal(t: { total: number; unit: string; counted: boolean 
 }
 
 /** "haven't done it in a while" XP bonus: +5%/day after 2 days, capped at +50%. Never done = +25%. */
-export const NEGLECT = { graceDays: 2, perDay: 5, cap: 50, never: 25 };
+// climbs slowly: nothing for 3 days, then +2% per day, topping out at +25% after ~2 weeks
+export const NEGLECT = { graceDays: 3, perDay: 2, cap: 25, never: 5 };
 export function neglectBonus(log: DeedLog[], text: string, now = Date.now()): { pct: number; days?: number } {
   const key = parseDeed(text).key;
   let last = 0;

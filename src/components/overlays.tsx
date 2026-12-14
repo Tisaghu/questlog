@@ -235,6 +235,74 @@ export function Celebration() {
       </div>
     );
 
+  if (ev.kind === 'loot')
+    return (
+      <div className="celebrate-backdrop" onClick={shift}>
+        {(ev.rarity === 'epic' || ev.rarity === 'legendary') && <Confetti count={60} />}
+        <div className={`celebrate pop loot-pop r-${ev.rarity}`} style={{ ['--rc' as string]: ev.color }} onClick={(e) => e.stopPropagation()}>
+          <div className="loot-chest">🎁</div>
+          <div className="loot-rarity">{ev.rarity} loot!</div>
+          <div className="celebrate-title" style={{ color: ev.color }}>
+            {ev.name}
+          </div>
+          {ev.lines.map((l, i) => (
+            <div key={i} className="small">
+              {l}
+            </div>
+          ))}
+          <div className="small muted">It’s in your bag (Hero → Equipment).</div>
+          <button className="btn big primary" onClick={shift}>
+            Sweet!
+          </button>
+        </div>
+      </div>
+    );
+
+  if (ev.kind === 'adventure')
+    return (
+      <div className="celebrate-backdrop" onClick={shift}>
+        <Confetti count={50} />
+        <div className="celebrate pop" onClick={(e) => e.stopPropagation()}>
+          <div className="ach-icon">{ev.emoji}</div>
+          <div className="small upper muted">Adventure complete</div>
+          <div className="celebrate-title">{ev.title}</div>
+          <div className="celebrate-gains">
+            <div className="gain xp">
+              <CountUp to={ev.xp} prefix="+" /> <small>XP</small>
+            </div>
+            <div className="gain gold">
+              <CountUp to={ev.gold} prefix="+" /> <small>🪙</small>
+            </div>
+          </div>
+          {ev.loot && (
+            <div className="celebrate-sub">
+              🎁 Loot: <b style={{ color: ev.lootColor }}>{ev.loot}</b>
+            </div>
+          )}
+          <button className="btn big primary" onClick={shift}>
+            Onward!
+          </button>
+        </div>
+      </div>
+    );
+
+  if (ev.kind === 'ascend')
+    return (
+      <div className="celebrate-backdrop" onClick={shift}>
+        <Confetti count={120} />
+        <div className="celebrate pop" onClick={(e) => e.stopPropagation()}>
+          <div className="ach-icon">🌟</div>
+          <div className="celebrate-title">Ascended{ev.n > 1 ? ` ×${ev.n}` : ''}!</div>
+          <div className="celebrate-sub">
+            You’re level 1 again, but forever stronger: +{10 * ev.n}% XP, +{5 * ev.n}% gold and +{3 * ev.n} talent points. Your gear, gold and skills’ history stay with you.
+          </div>
+          <button className="btn big primary" onClick={shift}>
+            Begin anew
+          </button>
+        </div>
+      </div>
+    );
+
   return (
     <div className="celebrate-backdrop bad" onClick={shift}>
       <div className="celebrate shake" onClick={(e) => e.stopPropagation()}>

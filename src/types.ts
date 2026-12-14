@@ -110,6 +110,9 @@ export interface DeedLog {
   /** rewards given, so an undo can take them back */
   xp?: number;
   gold?: number;
+  /** adventure kills / loot from this log, so undo can take them back too */
+  kills?: number;
+  loot?: string;
 }
 
 export interface Hero {
@@ -139,6 +142,21 @@ export interface Hero {
   cooldowns?: Record<string, number>;
   /** class changes so far (first pick is free) */
   classChanges?: number;
+  /** gear instances (equipped holds their uids) */
+  inventory?: import('./gear').GearInst[];
+  /** salvage shards for upgrading gear */
+  shards?: number;
+  /** talent id -> rank */
+  talents?: Record<string, number>;
+  /** times ascended at max level */
+  ascensions?: number;
+  /** current adventure (mob hunt) */
+  adventure?: import('./adventures').ActiveAdventure;
+  adventuresDone?: number;
+  /** actions since last loot drop (pity timer) */
+  lootPity?: number;
+  /** recent once-only reward keys (so un-check / re-check can't farm loot) */
+  extrasSeen?: string[];
 }
 
 export type CelebrationEvent =
@@ -157,6 +175,9 @@ export type CelebrationEvent =
   | { kind: 'achievement'; name: string; desc: string; icon: string }
   | { kind: 'boss'; name: string; icon: string; xp: number; gold: number; drop?: string }
   | { kind: 'knockout'; goldLost: number }
+  | { kind: 'loot'; name: string; rarity: import('./gear').Rarity; icon: string; color: string; lines: string[] }
+  | { kind: 'adventure'; title: string; emoji: string; xp: number; gold: number; loot?: string; lootColor?: string }
+  | { kind: 'ascend'; n: number }
   | {
       kind: 'report';
       title: string;
