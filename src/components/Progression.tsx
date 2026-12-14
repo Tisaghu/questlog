@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useStore } from '../store';
 import type { Slot } from '../types';
 import { MAX_LEVEL, instItem, slotsFor, type Item } from '../game';
-import { MAX_PLUS, RARITIES, RARITY, affixText, salvageValue, setFor, upgradeCost, type GearInst, type Rarity } from '../gear';
+import { MAX_PLUS, RARITIES, RARITY, affixText, implicitOf, salvageValue, setFor, upgradeCost, weaponKind, type GearInst, type Rarity } from '../gear';
 import { ADV_SIZE, REROLL_COST, makeBoard } from '../adventures';
 import { RESPEC_COST, fxText, specsFor, spentIn, spentTotal, talentPoints, TALENT_EVERY } from '../talents';
 import { stat, bonusesFor } from '../effects';
@@ -210,76 +210,9 @@ function AdventureBoard({ onClose }: { onClose: () => void }) {
   );
 }
 
-// =============== EQUIPMENT / BAG ===============
-export function EquipmentCard({ onArmory }: { onArmory: () => void }) {
-  const hero = useStore((s) => s.hero);
-  const [bag, setBag] = useState<Slot | 'all' | null>(() => (import.meta.env.DEV && location.hash.includes('bag') ? 'all' : null));
-  const [detail, setDetail] = useState<string | null>(null);
-  const set = setFor(hero.cls);
-  const setCount = set ? Object.values(hero.equipped).filter((u) => hero.inventory?.find((g) => g.uid === u)?.set === set.id).length : 0;
-  const inv = hero.inventory ?? [];
-  const newCount = inv.filter((g) => g.at && Date.now() - g.at < 86400_000 && !Object.values(hero.equipped).includes(g.uid)).length;
-  return (
-    <div className="card">
-      <div className="row between">
-        <h3>Equipment</h3>
-        <div className="row gap">
-          <button className="btn tiny" onClick={() => setBag('all')}>
-            🎒 Bag {inv.length}
-            {newCount > 0 && <span className="new-dot">{newCount}</span>}
-          </button>
-          <button className="btn tiny primary" onClick={onArmory}>
-            🛒 Armory
-          </button>
-        </div>
-      </div>
-      <div className="equip-grid">
-        {slotsFor(hero.cls).map((s) => {
-          const g = inv.find((x) => x.uid === hero.equipped[s.slot]);
-          const it = g && instItem(g, hero.cls);
-          return (
-            <button
-              key={s.slot}
-              className="equip-slot"
-              style={g ? { borderColor: RARITY[g.rarity].color, boxShadow: RARITIES.indexOf(g.rarity) >= 3 ? `0 0 12px ${RARITY[g.rarity].color}55` : undefined } : undefined}
-              onClick={() => (g ? setDetail(g.uid) : setBag(s.slot))}
-            >
-              <span className="equip-icon" style={{ color: it?.color }}>
-                {s.icon}
-              </span>
-              <span className="small" style={{ color: g ? RARITY[g.rarity].color : undefined }}>
-                {it ? it.name : `No ${s.name.toLowerCase()}`}
-              </span>
-              {it && <span className="tiny-stats">{statStr(it)}</span>}
-            </button>
-          );
-        })}
-      </div>
-      <div className="row between small">
-        <span>💎 {hero.shards ?? 0} shards</span>
-        {set && (
-          <span className={setCount ? '' : 'muted'}>
-            {set.name}: {setCount}/6
-          </span>
-        )}
-      </div>
-      {set && setCount > 0 && (
-        <div className="set-bonuses">
-          {set.bonuses.map((b) => (
-            <div key={b.pieces} className={`small ${setCount >= b.pieces ? 'on' : 'muted'}`}>
-              ({b.pieces}) {b.text}
-            </div>
-          ))}
-        </div>
-      )}
-      <BonusSummary />
-      {bag && <BagSheet initial={bag} onClose={() => setBag(null)} onPick={setDetail} />}
-      {detail && <ItemSheet uid={detail} onClose={() => setDetail(null)} />}
-    </div>
-  );
-}
+export { EquipmentCard } from './Gear';
 
-function BonusSummary() {
+export function BonusSummary() {
   const hero = useStore((s) => s.hero);
   const b = bonusesFor(hero);
   const parts = [
@@ -292,147 +225,15 @@ function BonusSummary() {
     stat(hero, 'mobs') && `+${stat(hero, 'mobs')}% adventure`,
     stat(hero, 'cdr') && `${stat(hero, 'cdr')}% faster cooldowns`,
     stat(hero, 'bank') && `+${stat(hero, 'bank')}% time banked`,
+    stat(hero, 'mats') && `+${stat(hero, 'mats')}% materials`,
+    stat(hero, 'petxp') && `+${stat(hero, 'petxp')}% pet XP`,
+    stat(hero, 'dungeon') && `+${stat(hero, 'dungeon')}% dungeon`,
+    stat(hero, 'light') && `+${stat(hero, 'light')}% light vs Shadow`,
   ].filter(Boolean);
   if (!parts.length) return null;
   return <div className="small muted bonus-summary">All bonuses (skills, talents, gear, sets): {parts.join(' · ')}</div>;
 }
 
-function BagSheet({ initial, onClose, onPick }: { initial: Slot | 'all'; onClose: () => void; onPick: (uid: string) => void }) {
-  const hero = useStore((s) => s.hero);
-  const locks = useStore((s) => s.gearLocks);
-  const { salvageGear } = useStore.getState();
-  const [slot, setSlot] = useState<Slot | 'all'>(initial);
-  const eq = new Set(Object.values(hero.equipped));
-  const items = (hero.inventory ?? [])
-    .filter((g) => slot === 'all' || g.slot === slot)
-    .sort((a, b) => Number(eq.has(b.uid)) - Number(eq.has(a.uid)) || RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity) || b.tier + b.plus - (a.tier + a.plus));
-  const junk = (r: Rarity) => (hero.inventory ?? []).filter((g) => !eq.has(g.uid) && !locks?.includes(g.uid) && RARITIES.indexOf(g.rarity) <= RARITIES.indexOf(r)).map((g) => g.uid);
-  const junkC = junk('common');
-  const junkU = junk('uncommon');
-  return (
-    <Sheet open onClose={onClose} title={`🎒 Bag (${hero.inventory?.length ?? 0}/60)`}>
-      <Chips options={[{ value: 'all' as Slot | 'all', label: 'All' }, ...slotsFor(hero.cls).map((s) => ({ value: s.slot as Slot | 'all', label: s.icon }))]} value={slot} onChange={setSlot} />
-      {items.length === 0 && <p className="muted">Nothing here yet. Loot drops from quests, habits, deeds, adventures and bosses.</p>}
-      <div className="shop-list">
-        {items.map((g) => {
-          const it = instItem(g, hero.cls);
-          const cur = hero.inventory?.find((x) => x.uid === hero.equipped[g.slot]);
-          const diff = statSum(it) - statSum(cur && instItem(cur, hero.cls));
-          const isNew = g.at && Date.now() - g.at < 86400_000 && !eq.has(g.uid);
-          return (
-            <button key={g.uid} className={`shop-item gear-row ${eq.has(g.uid) ? 'sel' : ''}`} style={{ ['--rc' as string]: RARITY[g.rarity].color }} onClick={() => onPick(g.uid)}>
-              <span className="swatch" style={{ background: it.color, borderColor: RARITY[g.rarity].color }} />
-              <div className="grow">
-                <b style={{ color: RARITY[g.rarity].color }}>
-                  {locks?.includes(g.uid) && '🔒 '}
-                  {it.name}
-                </b>
-                <div className="small muted">
-                  {statStr(it)}
-                  {g.affixes.length > 0 && ` · ${g.affixes.length} bonus${g.affixes.length > 1 ? 'es' : ''}`}
-                </div>
-              </div>
-              {eq.has(g.uid) ? (
-                <span className="pill">Worn</span>
-              ) : isNew ? (
-                <span className="pill gold">New</span>
-              ) : diff !== 0 ? (
-                <span className={`small ${diff > 0 ? 'good' : 'bad'}`}>
-                  {diff > 0 ? '▲' : '▼'}
-                  {Math.abs(diff)}
-                </span>
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
-      <div className="row gap wrap">
-        {junkC.length > 0 && (
-          <button className="btn tiny ghost" onClick={() => confirm(`Salvage ${junkC.length} unused common item(s)?`) && salvageGear(junkC)}>
-            ♻️ Salvage commons ({junkC.length})
-          </button>
-        )}
-        {junkU.length > junkC.length && (
-          <button className="btn tiny ghost" onClick={() => confirm(`Salvage ${junkU.length} unused common + uncommon item(s)?`) && salvageGear(junkU)}>
-            ♻️ Salvage commons + uncommons ({junkU.length})
-          </button>
-        )}
-      </div>
-      <p className="small muted">Worn and 🔒 locked items are never salvaged. Shards 💎 upgrade gear.</p>
-    </Sheet>
-  );
-}
-
-function ItemSheet({ uid, onClose }: { uid: string; onClose: () => void }) {
-  const hero = useStore((s) => s.hero);
-  const locks = useStore((s) => s.gearLocks);
-  const { equip, upgradeGear, salvageGear, toggleLock } = useStore.getState();
-  const g = hero.inventory?.find((x) => x.uid === uid);
-  if (!g) return null;
-  const it = instItem(g, hero.cls);
-  const worn = hero.equipped[g.slot] === g.uid;
-  const cur = hero.inventory?.find((x) => x.uid === hero.equipped[g.slot]);
-  const curIt = cur && !worn ? instItem(cur, hero.cls) : undefined;
-  const cost = upgradeCost(g);
-  const set = setFor(hero.cls);
-  const locked = locks?.includes(g.uid);
-  const canUp = g.plus < MAX_PLUS;
-  return (
-    <Sheet open onClose={onClose} title=" ">
-      <div className={`item-hero r-${g.rarity}`} style={{ ['--rc' as string]: RARITY[g.rarity].color }}>
-        <div className="small upper" style={{ color: RARITY[g.rarity].color }}>
-          {RARITY[g.rarity].name} · {slotsFor(hero.cls).find((s) => s.slot === g.slot)!.name}
-          {g.plus > 0 && ` · +${g.plus}`}
-        </div>
-        <div className="item-name" style={{ color: RARITY[g.rarity].color }}>
-          {it.name}
-        </div>
-        <div className="item-stats">{statStr(it)}</div>
-        {curIt && (
-          <div className="small muted">
-            vs worn {curIt.name}: {statStr(curIt)}
-          </div>
-        )}
-        {g.affixes.map((a, i) => (
-          <div key={i} className="affix">
-            ✦ {affixText(a, g.plus)}
-          </div>
-        ))}
-        {g.set && set && g.set === set.id && <div className="affix set">◆ Part of {set.name}</div>}
-        {canUp && <Bar value={g.plus} max={MAX_PLUS} color={RARITY[g.rarity].color} height={4} />}
-      </div>
-      <div className="item-actions">
-        {!worn ? (
-          <button className="btn primary" onClick={() => (equip(g.slot, g.uid), haptic.tap(), onClose())}>
-            Equip
-          </button>
-        ) : (
-          <button className="btn ghost" onClick={() => (equip(g.slot, undefined), onClose())}>
-            Unequip
-          </button>
-        )}
-        {canUp ? (
-          <button className="btn" onClick={() => (upgradeGear(g.uid), haptic.good())}>
-            ⚒️ Upgrade to +{g.plus + 1} · {cost.gold}🪙 {cost.shards}💎
-          </button>
-        ) : (
-          <span className="pill gold">Max +{MAX_PLUS}</span>
-        )}
-        <div className="row gap">
-          <button className="btn tiny ghost" onClick={() => toggleLock(g.uid)}>
-            {locked ? '🔓 Unlock' : '🔒 Lock'}
-          </button>
-          {!worn && !locked && (
-            <button className="btn tiny ghost danger-text" onClick={() => confirm(`Salvage ${it.name} for ${salvageValue(g)} shards?`) && (salvageGear([g.uid]), onClose())}>
-              ♻️ Salvage ({salvageValue(g)}💎)
-            </button>
-          )}
-        </div>
-        <p className="small muted">Upgrades add +10% stats and +8% to bonuses per level. You have {hero.shards ?? 0} 💎 and {hero.gold} 🪙.</p>
-      </div>
-    </Sheet>
-  );
-}
 
 // =============== ASCENSION ===============
 export function AscendCard() {

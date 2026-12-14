@@ -1,11 +1,12 @@
 // Talent trees: 3 specializations per class, 4 ranked talents + 1 capstone each.
 import type { ClassId, Src } from './classes';
-import type { AffixKind } from './gear';
+import type { AffixKind, When } from './gear';
 
 export interface Fx {
   k: AffixKind | 'healOn';
   v: number;
   src?: Src[] | 'all';
+  when?: When;
 }
 
 export interface Talent {
@@ -196,6 +197,14 @@ export function fxText(f: Fx, mult = 1): string {
       return `+${v}% adventure progress`;
     case 'cdr':
       return `${v}% faster skill cooldowns`;
+    case 'mats':
+      return `+${v}% materials gathered`;
+    case 'petxp':
+      return `+${v}% pet XP`;
+    case 'dungeon':
+      return `+${v}% dungeon progress`;
+    case 'light':
+      return `+${v}% light against your Shadow`;
     case 'healOn':
       return `Heal ${v} HP per ${f.src === 'all' ? 'good action' : src.replace(/s\b/g, '')}`;
   }

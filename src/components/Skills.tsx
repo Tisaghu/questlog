@@ -1,3 +1,4 @@
+import { recipeById } from '../crafting';
 import { useState } from 'react';
 import { useStore } from '../store';
 import {
@@ -54,11 +55,11 @@ export function ClassSkillsCard() {
       {buffs.length > 0 && (
         <div className="buff-row">
           {buffs.map((b) => {
-            const sk = skillById(b.skill)!;
-            const r = skillRank(sk, hero.level);
+            const sk = skillById(b.skill);
+            const icon = sk ? skillIcon(sk, skillRank(sk, hero.level)) : (recipeById(b.skill.replace('item:', ''))?.emoji ?? '🧪');
             return (
               <span key={b.skill} className="buff-pill">
-                {skillIcon(sk, r)} +{b.pct}% {b.stat === 'crit' ? 'crit' : b.stat.toUpperCase()} ·{' '}
+                {icon} +{b.pct}% {b.stat === 'crit' ? 'crit' : b.stat.toUpperCase()} ·{' '}
                 {b.until ? fmtLeft(b.until - Date.now()) + ' left' : `${b.charges} left`}
               </span>
             );

@@ -1,5 +1,7 @@
 export type StatKey = 'STR' | 'INT' | 'VIT' | 'WIS';
-export type Slot = 'weapon' | 'helmet' | 'armor' | 'shield' | 'boots' | 'cape';
+export type Slot = 'weapon' | 'helmet' | 'armor' | 'shield' | 'boots' | 'cape' | 'gloves' | 'belt' | 'amulet' | 'ring';
+/** where gear is worn: item slots, plus a second ring finger */
+export type EquipSlot = Slot | 'ring2';
 export type Difficulty = 'trivial' | 'easy' | 'medium' | 'hard';
 
 export interface Activity {
@@ -43,6 +45,8 @@ export interface Repeat {
   every: number;
   /** for weekly: specific weekdays 0=Sun..6=Sat */
   weekdays?: number[];
+  /** monthly/yearly: the day of the month it belongs on, so a 31st doesn't drift to the 28th after February */
+  dom?: number;
 }
 
 export interface Task {
@@ -60,6 +64,8 @@ export interface Task {
   createdAt: number;
   collapsed?: boolean;
   repeat?: Repeat;
+  /** repeating quests: days before the due date that it appears in the Active list (-1 = always). Default 3 */
+  showBefore?: number;
   /** id of the next occurrence spawned when this recurring task was completed */
   nextId?: string;
 }
@@ -113,6 +119,10 @@ export interface DeedLog {
   /** adventure kills / loot from this log, so undo can take them back too */
   kills?: number;
   loot?: string;
+  /** materials and dungeon progress from this log (undo takes them back) */
+  mats?: Record<string, number>;
+  dprog?: number;
+  swaps?: { slot: EquipSlot; prev?: string }[];
 }
 
 export interface Hero {
@@ -127,7 +137,7 @@ export interface Hero {
   training: Record<StatKey, number>; // progress toward trained points
   trained: Record<StatKey, number>; // points earned via training
   owned: string[];
-  equipped: Partial<Record<Slot, string>>;
+  equipped: Partial<Record<EquipSlot, string>>;
   bossIndex: number;
   bossDmg: number;
   bossesDefeated: number;
@@ -157,6 +167,37 @@ export interface Hero {
   lootPity?: number;
   /** recent once-only reward keys (so un-check / re-check can't farm loot) */
   extrasSeen?: string[];
+  // ---- world (v1.5) ----
+  /** zone you're adventuring in */
+  zone?: number;
+  /** crafting materials */
+  mats?: Record<string, number>;
+  /** unopened chests by tier [wood, silver, gold, epic] */
+  chests?: number[];
+  /** dungeon keys */
+  keys?: number;
+  /** crafted items kept for later (e.g. reforging scrolls) */
+  pouch?: Record<string, number>;
+  pets?: import('./pets').Pet[];
+  eggs?: import('./pets').Egg[];
+  /** active pet uid */
+  pet?: string;
+  dungeon?: import('./dungeons').ActiveDungeon;
+  /** zones whose dungeon you've cleared (repeats count) */
+  dungeonClears?: Record<number, number>;
+  shadow?: import('./shadow').ShadowState;
+  /** today's / this week's kills and boss damage (for bounties) */
+  counters?: import('./bounties').Counters;
+  /** chosen title shown under your name */
+  title?: string;
+  /** collection book: everything ever found ("set:<id>:<slot>", "uq:<id>", "leg:<i>") */
+  found?: string[];
+  /** collection rewards already claimed */
+  codexClaimed?: string[];
+  /** saved gear setups */
+  loadouts?: { name: string; eq: Partial<Record<EquipSlot, string>> }[];
+  /** transmog: the look shown per slot (a look key, see looks.ts) */
+  mog?: Partial<Record<Slot, string>>;
 }
 
 export type CelebrationEvent =

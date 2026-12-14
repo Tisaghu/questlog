@@ -3,9 +3,9 @@ import { addDays, startOfDay } from './time';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-function addMonths(t: number, n: number): number {
+function addMonths(t: number, n: number, dom?: number): number {
   const d = new Date(t);
-  const day = d.getDate();
+  const day = dom ?? d.getDate();
   d.setDate(1);
   d.setMonth(d.getMonth() + n);
   const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
@@ -23,8 +23,29 @@ export function step(r: Repeat, t: number): number {
   }
   if (r.unit === 'day') return addDays(t, every);
   if (r.unit === 'week') return addDays(t, 7 * every);
-  if (r.unit === 'month') return addMonths(t, every);
-  return addMonths(t, 12 * every);
+  if (r.unit === 'month') return addMonths(t, every, r.dom);
+  return addMonths(t, 12 * every, r.dom);
+}
+
+/** pins a monthly/yearly rule to its day of the month */
+export function anchored(r: Repeat, due?: number): Repeat {
+  if ((r.unit !== 'month' && r.unit !== 'year') || due === undefined) return r;
+  const d = new Date(due);
+  const day = d.getDate();
+  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  // keep the remembered day only when this date was squeezed to the end of a short month; otherwise follow the due date (so editing it moves the rule too)
+  return { ...r, dom: r.dom && r.dom > day && day === last ? r.dom : day };
+}
+
+export const SHOW_BEFORE_DEFAULT = 3;
+
+/** a repeating quest that isn't close yet stays out of the Active list */
+export function tuckedAway(t: Task, now = Date.now()): boolean {
+  if (!t.repeat || t.due === undefined || t.done || t.parentId) return false;
+  const days = t.showBefore ?? SHOW_BEFORE_DEFAULT;
+  if (days < 0) return false;
+  const showFrom = startOfDay(t.due) - days * 86_400_000;
+  return now < showFrom;
 }
 
 /** next due after completing an occurrence due at `due` (skips past occurrences if overdue) */

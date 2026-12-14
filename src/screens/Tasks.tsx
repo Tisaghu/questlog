@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../store';
 import type { Difficulty, Repeat, Task } from '../types';
-import { firstOccurrence, nextOccurrence, parseRepeat, repeatLabel } from '../recur';
+import { SHOW_BEFORE_DEFAULT, firstOccurrence, nextOccurrence, parseRepeat, repeatLabel, tuckedAway } from '../recur';
 import { Calendar } from './Calendar';
 import { DIFFICULTY_XP, guessStat } from '../game';
 import { haptic } from '../native';
@@ -63,13 +63,14 @@ export function Tasks() {
       if (t.done) return false;
       if (filter === 'today') return t.due !== undefined && t.due < eod;
       if (filter === 'upcoming') return t.due !== undefined && t.due >= eod;
-      return true;
+      return !tuckedAway(t);
     });
     return f.sort((a, b) =>
       filter === 'done' ? (b.doneAt ?? 0) - (a.doneAt ?? 0) : (a.due ?? Infinity) - (b.due ?? Infinity) || a.createdAt - b.createdAt,
     );
   }, [tasks, filter]);
 
+  const tucked = useMemo(() => tasks.filter((t) => tuckedAway(t)).length, [tasks]);
   const [qDiff, setQDiff] = useState<Difficulty>('easy');
   const submit = () => {
     if (!text.trim()) return;
@@ -140,6 +141,11 @@ export function Tasks() {
         {roots.map((t) => (
           <TaskNode key={t.id} task={t} depth={0} onEdit={setEditing} />
         ))}
+        {filter === 'active' && tucked > 0 && (
+          <button className="tucked-hint" onClick={() => setFilter('upcoming')}>
+            🔁 {tucked} repeating {tucked === 1 ? 'quest' : 'quests'} tucked away until {tucked === 1 ? "it's" : "they're"} close · see Upcoming
+          </button>
+        )}
       </div>
       {editing && <TaskEditor id={editing} onClose={() => setEditing(null)} onOpen={setEditing} />}
     </div>
@@ -299,6 +305,7 @@ function TaskEditor({ id, onClose, onOpen }: { id: string; onClose: () => void; 
           task={t}
           onChange={(repeat) => updateTask(t.id, repeat && !t.due ? { repeat, due: firstOccurrence(repeat, 23 * 60 + 59) } : { repeat })}
           onSkip={() => skipOccurrence(t.id)}
+          onShow={(showBefore) => updateTask(t.id, { showBefore })}
         />
       )}
       <h3>Notes</h3>
@@ -370,7 +377,15 @@ const PRESETS: { label: string; r: Repeat | undefined }[] = [
 ];
 const WD = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-function RepeatEditor({ task, onChange, onSkip }: { task: Task; onChange: (r: Repeat | undefined) => void; onSkip: () => void }) {
+const SHOW_OPTS = [
+  { label: 'On the day', v: 0 },
+  { label: '1 day before', v: 1 },
+  { label: '3 days before', v: 3 },
+  { label: '1 week before', v: 7 },
+  { label: 'Always', v: -1 },
+];
+
+function RepeatEditor({ task, onChange, onSkip, onShow }: { task: Task; onChange: (r: Repeat | undefined) => void; onSkip: () => void; onShow: (v: number) => void }) {
   const r = task.repeat;
   const same = (a?: Repeat, b?: Repeat) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
   const isPreset = PRESETS.some((p) => same(p.r, r));
@@ -433,6 +448,15 @@ function RepeatEditor({ task, onChange, onSkip }: { task: Task; onChange: (r: Re
             )}
           </div>
           <div className="small muted">Checking it off creates the next one automatically, including its subtasks.</div>
+          <h3>Show in Active list</h3>
+          <div className="chips">
+            {SHOW_OPTS.map((o) => (
+              <button key={o.v} className={`chip ${(task.showBefore ?? SHOW_BEFORE_DEFAULT) === o.v ? 'on' : ''}`} onClick={() => onShow(o.v)}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+          <div className="small muted">Until then it waits in Upcoming and on the calendar.</div>
         </>
       )}
     </>

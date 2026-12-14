@@ -2,6 +2,7 @@
 import type { Hero } from './types';
 import type { Rarity } from './gear';
 import { hashId } from './time';
+import { ZONES, currentZone } from './world';
 
 export type AdvSize = 'patrol' | 'hunt' | 'crusade';
 export interface AdventureDef {
@@ -22,16 +23,7 @@ export interface ActiveAdventure {
   startedAt: number;
 }
 
-export const ADV_ZONES: { name: string; mobs: [string, string][] }[] = [
-  { name: 'Mossy Hollow', mobs: [['Slimes', '🟢'], ['Goblins', '👺'], ['Giant Rats', '🐀']] },
-  { name: 'Sunken Ruins', mobs: [['Drowned Skeletons', '💀'], ['Snapjaw Crabs', '🦀'], ['Bog Eels', '🐍']] },
-  { name: 'Ashen Peaks', mobs: [['Fire Imps', '😈'], ['Lava Beetles', '🪲'], ['Ash Harpies', '🦅']] },
-  { name: 'Frostveil', mobs: [['Ice Wolves', '🐺'], ['Snow Sprites', '❄️'], ['Frost Trolls', '🧌']] },
-  { name: 'The Clockwork City', mobs: [['Rogue Automatons', '🤖'], ['Gear Spiders', '🕷️'], ['Steam Golems', '⚙️']] },
-  { name: 'Shadowmere', mobs: [['Wraiths', '👻'], ['Bog Witches', '🧙'], ['Shadow Cats', '🐈‍⬛']] },
-  { name: 'Skyreach', mobs: [['Storm Hawks', '🦅'], ['Cloud Serpents', '🐉'], ['Sky Pirates', '🏴‍☠️']] },
-  { name: 'The Void Gate', mobs: [['Void Spawn', '👾'], ['Star Eaters', '🌌'], ['Rift Horrors', '🦑']] },
-];
+export const ADV_ZONES = ZONES;
 
 export const ADV_SIZE: Record<AdvSize, { label: string; count: number; mult: number; floor: Rarity; blurb: string }> = {
   patrol: { label: 'Patrol', count: 15, mult: 1, floor: 'uncommon', blurb: 'About a day' },
@@ -50,26 +42,26 @@ function mulberry(seed: number) {
   };
 }
 
-/** today's 3 adventures (one of each size), from zones you've reached */
+/** today's 3 adventures (one of each size) in the zone you're in */
 export function makeBoard(h: Hero, seedKey: string): AdventureDef[] {
-  const rnd = mulberry(hashId(seedKey));
-  const cur = Math.min(ADV_ZONES.length - 1, Math.floor(h.bossIndex / 3));
+  const z = currentZone(h);
+  const rnd = mulberry(hashId(`${seedKey}-${z.id}`));
+  const zm = 1 + z.id * 0.15;
   return (['patrol', 'hunt', 'crusade'] as AdvSize[]).map((size, i) => {
-    const zone = Math.max(0, cur - Math.floor(rnd() * Math.min(3, cur + 1)));
-    const z = ADV_ZONES[zone];
     const [mob, emoji] = z.mobs[Math.floor(rnd() * z.mobs.length)];
     const sz = ADV_SIZE[size];
-    const count = Math.round(sz.count * (1 + zone * 0.1));
+    const count = Math.round(sz.count * (1 + z.id * 0.08));
+    const per = sz.mult / (sz.count / 15);
     return {
-      id: `${seedKey}-${i}`,
-      zone,
+      id: `${seedKey}-${z.id}-${i}`,
+      zone: z.id,
       zoneName: z.name,
       mob,
       emoji,
       count,
       size,
-      xp: Math.round(count * 4 * (1 + h.level / 25) * (sz.mult / (sz.count / 15))),
-      gold: Math.round(count * 2.5 * (1 + h.level / 40) * (sz.mult / (sz.count / 15))),
+      xp: Math.round(count * 4 * (1 + h.level / 25) * per * zm),
+      gold: Math.round(count * 2.5 * (1 + h.level / 40) * per * zm),
       floor: sz.floor,
     };
   });

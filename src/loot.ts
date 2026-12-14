@@ -1,10 +1,12 @@
 // Random gear drops.
 import type { Hero, Slot } from './types';
 import { TIERS, itemById, legendaryItem } from './game';
-import { RARITIES, RARITY, rollAffixes, rollRarity, setFor, type GearInst, type Rarity } from './gear';
+import { RARITIES, RARITY, rollAffixes, rollRarity, setFor, zoneSet, type GearInst, type Rarity } from './gear';
+import { uniquesIn } from './uniques';
+import { currentZone } from './world';
 import { uid } from './time';
 
-const SLOT_LIST: Slot[] = ['weapon', 'helmet', 'armor', 'shield', 'boots', 'cape'];
+const SLOT_LIST: Slot[] = ['weapon', 'helmet', 'armor', 'shield', 'boots', 'cape', 'gloves', 'belt', 'amulet', 'ring'];
 export const INVENTORY_CAP = 60;
 export const PITY = 25;
 
@@ -15,25 +17,47 @@ export function tierForLevel(level: number) {
   return t;
 }
 
-export function rollDrop(h: Hero, opts: { floor?: Rarity; luck?: number; leg?: number; rnd?: () => number } = {}): GearInst {
+/** a unique from the hero's current zone, favouring ones not found yet */
+function pickUnique(h: Hero, rnd: () => number) {
+  const pool = uniquesIn(currentZone(h).id);
+  const found = new Set(h.found ?? []);
+  const w = pool.map((u) => (found.has(`uq:${u.id}`) ? 1 : 3));
+  let x = rnd() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < pool.length; i++) if ((x -= w[i]) <= 0) return pool[i];
+  return pool[pool.length - 1];
+}
+
+export function rollDrop(h: Hero, opts: { floor?: Rarity; luck?: number; leg?: number; uq?: boolean; rnd?: () => number } = {}): GearInst {
   const rnd = opts.rnd ?? Math.random;
   const top = tierForLevel(h.level);
   let tier = top - (rnd() < 0.4 ? 1 : 0) - (rnd() < 0.15 ? 1 : 0) + (rnd() < 0.08 ? 1 : 0);
   tier = Math.max(0, Math.min(TIERS.length - 1, tier));
-  const rarity: Rarity = opts.leg !== undefined ? 'legendary' : rollRarity(rnd, opts.floor ?? 'common', opts.luck ?? 0);
+  let rarity: Rarity = opts.leg !== undefined ? 'legendary' : rollRarity(rnd, opts.floor ?? 'common', opts.luck ?? 0);
+  // uniques: a slice of epic+ drops (or forced), from your current zone
+  if (opts.leg === undefined && (opts.uq || (RARITIES.indexOf(rarity) >= 3 && rnd() < 0.2))) {
+    const u = pickUnique(h, rnd);
+    return { uid: uid(), slot: u.slot, tier: top, rarity: 'legendary', plus: 0, affixes: [], uq: u.id, at: Date.now() };
+  }
   const slot = SLOT_LIST[Math.floor(rnd() * SLOT_LIST.length)];
-  const set = setFor(h.cls);
-  const isSet = !!set && opts.leg === undefined && RARITIES.indexOf(rarity) >= 2 && rnd() < 0.3;
+  // sets: rare+ drops can belong to your class set or your current zone's set
+  let set: string | undefined;
+  if (opts.leg === undefined && RARITIES.indexOf(rarity) >= 2) {
+    const r = rnd();
+    if (r < 0.18 && setFor(h.cls)) set = setFor(h.cls)!.id;
+    else if (r < 0.45) set = zoneSet(currentZone(h).id)?.id;
+  }
+  const jewel = slot === 'amulet' || slot === 'ring';
   return {
     uid: uid(),
     slot,
     tier,
     rarity,
     plus: 0,
-    affixes: rollAffixes(RARITY[rarity].affixes, tier, rarity, rnd),
-    set: isSet ? set!.id : undefined,
+    affixes: rollAffixes(RARITY[rarity].affixes + (jewel ? 1 : 0), tier, rarity, rnd),
+    set,
     leg: opts.leg,
     at: Date.now(),
+    wk: slot === 'weapon' && opts.leg === undefined ? Math.floor(rnd() * 4) : undefined,
   };
 }
 

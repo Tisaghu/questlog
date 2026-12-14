@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { exportData, useStore, type Data } from '../store';
 import type { Slot, StatKey } from '../types';
 import {
-  ACHIEVEMENTS, BODY_MAX, BODY_STEPS, bodyStage, POTION, STAT_INFO, slotsFor, TIERS, TRAIN_PER_POINT, bossAt, critChance, damageReduction, gearItem, itemById, maxHp,
+  ACHIEVEMENTS, BODY_MAX, BODY_STEPS, bodyStage, POTION, STAT_INFO, slotsFor, TIERS, TRAIN_PER_POINT, bossAt, critChance, damageReduction, gearItem, instItem, itemById, itemPower, JEWELRY, maxHp,
   titleFor, totalStats, xpToNext, type Item,
 } from '../game';
 import { alarmSoundName, exactAlarmHint, haptic, liveUpdateStatus, openExactAlarmSettings, openLiveUpdateSettings, pickAlarmSound } from '../native';
@@ -15,11 +15,33 @@ import { ClassSkillsCard } from '../components/Skills';
 import { AdventureCard, AscendCard, EquipmentCard, TalentsCard } from '../components/Progression';
 import { armorTotal, bonusesFor } from '../effects';
 import { classInfo } from '../classes';
+import { RARITY } from '../gear';
+import { useCodexAlerts } from '../components/Gear';
+import { BossCard, BountiesCard, ChestsCard, CraftingCard, DungeonCard, MasteryCard, PetBuddy, PetsCard, ShadowCard, TitlePicker, ZoneCard, useWorldAlerts } from '../components/World';
 
 function AvatarGallery() {
   const hero = useStore((s) => s.hero);
   const classes = [undefined, 'warrior', 'mage', 'druid', 'rogue'] as const;
   const tiers = [-1, 4, 8, 13];
+  if (location.hash.includes('weapons')) {
+    return (
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4 }}>
+        {classes.flatMap((c) =>
+          [0, 1, 2, 3].map((wk) => {
+            const g = { uid: `w${wk}`, slot: 'weapon' as const, tier: 9, rarity: 'epic' as const, plus: 0, affixes: [], wk };
+            return (
+              <div key={`${c}${wk}`} style={{ textAlign: 'center', fontSize: 10 }}>
+                <Avatar hero={{ ...hero, cls: c, inventory: [g], equipped: { weapon: g.uid } }} size={110} />
+                <div>
+                  {c ?? 'none'} {wk}
+                </div>
+              </div>
+            );
+          }),
+        )}
+      </div>
+    );
+  }
   if (location.hash.includes('bodies')) {
     const steps = [0, 7, 21, 32];
     const zero = { STR: 0, INT: 0, VIT: 0, WIS: 0 };
@@ -60,24 +82,71 @@ export function HeroScreen() {
   const hero = useStore((s) => s.hero);
   const achievements = useStore((s) => s.achievements);
   const { allocate, buyPotion } = useStore.getState();
-  const [shop, setShop] = useState(false);
+  const [shop, setShop] = useState(() => import.meta.env.DEV && location.hash.includes('armory'));
   const [settings, setSettings] = useState(false);
   const [spending, setSpending] = useState(() => import.meta.env.DEV && location.hash.includes('spend'));
+  const [sub, setSub] = useState<'hero' | 'world' | 'items'>(() => (import.meta.env.DEV && location.hash.match(/sub=(\w+)/)?.[1]) as 'world' | 'items' || 'hero');
+  const [titles, setTitles] = useState(false);
+  const alerts = useWorldAlerts();
+  const codexN = useCodexAlerts();
   const st = totalStats(hero);
   const boss = bossAt(hero.bossIndex);
   const mhp = maxHp(hero);
 
+  const tabs = (
+    <div className="hero-tabs">
+      {(
+        [
+          ['hero', '🛡️ Hero', hero.statPoints + codexN],
+          ['world', '🗺️ World', alerts],
+          ['items', '🎒 Items', 0],
+        ] as const
+      ).map(([id, label, n]) => (
+        <button key={id} className={sub === id ? 'on' : ''} onClick={() => (haptic.tap(), setSub(id), window.scrollTo(0, 0))}>
+          {label}
+          {n > 0 && <i className="badge">{n}</i>}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (sub === 'world')
+    return (
+      <div className="screen">
+        {tabs}
+        <BountiesCard />
+        <ChestsCard />
+        <ZoneCard />
+        <BossCard />
+        <AdventureCard />
+        <DungeonCard />
+        <ShadowCard />
+      </div>
+    );
+  if (sub === 'items')
+    return (
+      <div className="screen">
+        {tabs}
+        <PetsCard />
+        <CraftingCard />
+      </div>
+    );
+
   return (
     <div className="screen">
+      {tabs}
       <div className="hero-card">
         <button className="btn tiny ghost settings-btn" onClick={() => setSettings(true)}>
           ⚙️
         </button>
-        <Avatar hero={hero} size={150} />
+        <div className="avatar-wrap">
+          <Avatar hero={hero} size={150} />
+          <PetBuddy />
+        </div>
         <div className="hero-name">{hero.name}</div>
-        <div className="hero-title">
+        <div className="hero-title" onClick={() => setTitles(true)}>
           {(hero.ascensions ?? 0) > 0 && <span className="asc-stars">{'★'.repeat(Math.min(hero.ascensions!, 5))} </span>}
-          Level {hero.level} · {titleFor(hero.level)}
+          Level {hero.level} · <u>{hero.title ?? titleFor(hero.level)}</u> 🏷️
           {classInfo(hero.cls) && ` · ${classInfo(hero.cls)!.icon} ${classInfo(hero.cls)!.name}`}
         </div>
         <div className="hero-bars wide">
@@ -107,25 +176,6 @@ export function HeroScreen() {
       <AscendCard />
       <ClassSkillsCard />
       <TalentsCard />
-      <AdventureCard />
-
-      <div className="card boss-card" style={{ ['--c' as string]: boss.color }}>
-        <div className="small upper muted">
-          Boss quest #{hero.bossIndex + 1} · {boss.zone}
-        </div>
-        <div className="boss-row">
-          <span className="boss-icon">{boss.icon}</span>
-          <div className="grow">
-            <div className="boss-name">{boss.name}</div>
-            <Bar value={boss.hp - hero.bossDmg} max={boss.hp} color={boss.color} height={12} />
-            <div className="small muted">
-              {boss.hp - hero.bossDmg} / {boss.hp} HP · drops <b className="legendary">{boss.drop.name}</b>
-            </div>
-          </div>
-        </div>
-        <div className="small muted">Every good action deals damage. Time sinks and missed habits let it hit back (x{boss.attack.toFixed(2)}).</div>
-      </div>
-
       <div className="card">
         <div className="row between">
           <h3>Stats</h3>
@@ -166,6 +216,7 @@ export function HeroScreen() {
       </div>
 
       <EquipmentCard onArmory={() => setShop(true)} />
+      <MasteryCard />
 
       <div className="card">
         <h3>
@@ -185,6 +236,7 @@ export function HeroScreen() {
       {shop && <Shop onClose={() => setShop(false)} />}
       {settings && <Settings onClose={() => setSettings(false)} />}
       {spending && <SpendPoints onClose={() => setSpending(false)} />}
+      {titles && <TitlePicker onClose={() => setTitles(false)} />}
     </div>
   );
 }
@@ -197,6 +249,7 @@ const statStr = (it: Item) =>
 function Shop({ onClose }: { onClose: () => void }) {
   const hero = useStore((s) => s.hero);
   const buy = useStore((s) => s.buyItem);
+  const equip = useStore((s) => s.equip);
   const [slot, setSlot] = useState<Slot>('weapon');
   const [preview, setPreview] = useState<string | null>(null);
   const prevItem = itemById(preview ?? undefined, hero.cls);
@@ -215,11 +268,25 @@ function Shop({ onClose }: { onClose: () => void }) {
           )}
         </div>
       </div>
-      <Chips options={slotsFor(hero.cls).map((s) => ({ value: s.slot, label: s.icon }))} value={slot} onChange={(s) => (setSlot(s), setPreview(null))} />
+      <Chips options={slotsFor(hero.cls).filter((s) => !JEWELRY.includes(s.slot)).map((s) => ({ value: s.slot, label: s.icon }))} value={slot} onChange={(s) => (setSlot(s), setPreview(null))} />
+      {(() => {
+        const wornG = (hero.inventory ?? []).find((g) => g.uid === hero.equipped[slot]);
+        const w = wornG && instItem(wornG, hero.cls);
+        return (
+          <div className="small muted">
+            Wearing: {w ? <b style={{ color: RARITY[wornG!.rarity].color }}>{w.name}</b> : 'nothing'}
+            {w && ` (${statStr(w)})`}
+          </div>
+        );
+      })()}
       <div className="shop-list">
         {TIERS.map((_, i) => {
           const it = gearItem(slot, i, hero.cls);
-          const owned = false;
+          const mine = (hero.inventory ?? []).filter((g) => g.slot === slot && g.tier === i && g.rarity === 'common' && g.leg === undefined && !g.affixes.length && !g.plus && (slot !== 'weapon' || !g.wk));
+          const wornG = (hero.inventory ?? []).find((g) => g.uid === hero.equipped[slot]);
+          const wearing = mine.find((g) => g.uid === hero.equipped[slot]);
+          const owned = mine.length > 0;
+          const diff = itemPower(it) - itemPower(wornG && instItem(wornG, hero.cls));
           const locked = hero.level < it.level;
           const afford = hero.gold >= it.price;
           return (
@@ -230,10 +297,22 @@ function Shop({ onClose }: { onClose: () => void }) {
                 <div className="small muted">
                   {statStr(it)}
                   {locked && ` · 🔒 Lv ${it.level}`}
+                  {!wearing && diff !== 0 && <span className={diff > 0 ? 'good' : 'bad'}> · {diff > 0 ? '▲' : '▼'}{Math.abs(diff)} vs worn</span>}
                 </div>
               </div>
-              {owned ? (
-                <span className="pill">Owned</span>
+              {wearing ? (
+                <span className="pill green">✓ Equipped</span>
+              ) : owned ? (
+                <button
+                  className="btn tiny"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    equip(slot, mine[0].uid);
+                    haptic.tap();
+                  }}
+                >
+                  Owned · Equip
+                </button>
               ) : (
                 <button
                   className={`btn tiny ${afford && !locked ? 'primary' : ''}`}
@@ -251,7 +330,7 @@ function Shop({ onClose }: { onClose: () => void }) {
           );
         })}
       </div>
-      <p className="small muted">Armory gear is always Common. Rarer gear with bonus effects drops from quests, habits, deeds, adventures and bosses.</p>
+      <p className="small muted">Amulets and rings are never sold: find them as loot. Armory gear is always Common. Rarer gear with bonus effects drops from quests, habits, deeds, adventures and bosses.</p>
     </Sheet>
   );
 }

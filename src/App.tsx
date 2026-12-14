@@ -11,6 +11,8 @@ import { HeroScreen } from './screens/Hero';
 import { Stats } from './screens/Stats';
 import { haptic } from './native';
 import { SleepReview, useSleepCheck } from './components/Sleep';
+import { useWorldAlerts } from './components/World';
+import { useCodexAlerts } from './components/Gear';
 
 const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: 'track', icon: '⏱️', label: 'Track' },
@@ -25,13 +27,14 @@ const TABS: { id: Tab; icon: string; label: string }[] = [
 export function App() {
   const tab = useStore((s) => s.tab);
   const setTab = useStore((s) => s.setTab);
-  const statPoints = useStore((s) => s.hero.statPoints);
+  const statPoints = useStore((s) => s.hero.statPoints) + useWorldAlerts() + useCodexAlerts();
   const openTasks = useStore((s) => s.tasks.filter((t) => !t.done && !t.parentId && t.due !== undefined && t.due < Date.now()).length);
 
   useEffect(() => {
     const s = useStore.getState();
     s.processDays();
     s.processReports();
+    s.processWorld();
     s.fireDueBreaks();
     const t = setInterval(() => useStore.getState().fireDueBreaks(), 1000);
     return () => clearInterval(t);

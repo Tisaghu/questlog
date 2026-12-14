@@ -1,9 +1,11 @@
 // One place that totals every bonus: class skill passives, buffs, talents, gear affixes, set bonuses and ascension.
 import type { Hero } from './types';
 import { classSkills, liveBuffs, skillRank, type Src } from './classes';
-import { affixValue, setFor, type AffixKind } from './gear';
+import { affixValue, implicitOf, setById, whenActive, type AffixKind } from './gear';
+import { uniqueById } from './uniques';
 import { damageReduction, equippedGear } from './game';
 import { specsFor, type Fx } from './talents';
+import { petBonus } from './pets';
 
 const matches = (src: Src[] | 'all' | undefined, x?: Src) => !src || src === 'all' || (!!x && src.includes(x));
 
@@ -29,17 +31,30 @@ export function allFx(h: Hero): Fx[] {
     }
   // gear affixes
   const gear = equippedGear(h);
-  for (const g of gear) for (const a of g.affixes) out.push({ k: a.k, v: affixValue(a, g.plus), src: a.src ? [a.src] : 'all' });
-  // class set
-  const set = setFor(h.cls);
-  if (set) {
-    const n = gear.filter((g) => g.set === set.id).length;
-    for (const b of set.bonuses) if (n >= b.pieces) out.push(...b.fx.map((f) => ({ ...f, src: f.src ?? 'all' }) as Fx));
+  for (const g of gear) {
+    const imp = implicitOf(g, h.cls);
+    const u = uniqueById(g.uq);
+    const list = [...(imp ? [imp] : []), ...g.affixes, ...(u?.fx ?? [])];
+    for (const a of list) out.push({ k: a.k, v: affixValue(a, g.plus), src: a.src ? [a.src] : 'all', when: a.when });
+  }
+  // sets (class set + zone sets)
+  const counts = new Map<string, number>();
+  for (const g of gear) if (g.set) counts.set(g.set, (counts.get(g.set) ?? 0) + 1);
+  for (const [id, n] of counts) {
+    const set = setById(id);
+    if (set) for (const b of set.bonuses) if (n >= b.pieces) out.push(...b.fx.map((f) => ({ ...f, src: f.src ?? 'all' }) as Fx));
+  }
+  // active pet
+  const pet = h.pets?.find((p) => p.uid === h.pet);
+  if (pet) {
+    const b = petBonus(pet);
+    out.push({ k: b.k, v: b.v, src: b.src ?? 'all' } as Fx);
   }
   // ascension
   const asc = h.ascensions ?? 0;
   if (asc) out.push({ k: 'xp', v: 10 * asc, src: 'all' }, { k: 'gold', v: 5 * asc, src: 'all' });
-  return out;
+  const now = new Date();
+  return out.filter((f) => whenActive(f.when, now));
 }
 
 /** xp/gold/crit/heal bonuses for a reward from `src` (includes active skill buffs) */
@@ -56,7 +71,7 @@ export function bonusesFor(h: Hero, src?: Src) {
   return out;
 }
 
-const CAPS: Partial<Record<AffixKind, number>> = { cdr: 60, loot: 300, bank: 200 };
+const CAPS: Partial<Record<AffixKind, number>> = { cdr: 60, loot: 300, bank: 200, mats: 300, petxp: 300, dungeon: 200, light: 200 };
 /** total of a source-independent bonus, in % */
 export function stat(h: Hero, k: Exclude<AffixKind, 'xp' | 'gold' | 'crit'>): number {
   let v = 0;

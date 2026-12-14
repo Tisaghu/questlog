@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import type { Hero, Slot } from '../types';
-import { BODY_MAX, bodyStage, resolveItem, type Item } from '../game';
+import { BODY_MAX, bodyStage, lookItem, resolveItem, type Item } from '../game';
 import { classInfo, type ClassId } from '../classes';
+import { weaponKind } from '../gear';
 
 interface Props {
   hero: Hero;
@@ -44,7 +45,12 @@ export function Avatar({ hero, size = 160, preview }: Props) {
   const base = BASE[k];
   const eq = { ...hero.equipped, ...preview };
   const items: Partial<Record<Slot, Item>> = {};
-  for (const s of ['weapon', 'helmet', 'armor', 'shield', 'boots', 'cape'] as Slot[]) items[s] = resolveItem(hero, eq[s], cls);
+  for (const s of ['weapon', 'helmet', 'armor', 'shield', 'boots', 'cape', 'gloves', 'belt', 'amulet'] as Slot[]) {
+    const real = resolveItem(hero, eq[s], cls);
+    // transmog: show a found look instead (only where something is worn, and not while previewing that slot)
+    const mog = real && !preview?.[s] ? lookItem(hero.mog?.[s], cls) : undefined;
+    items[s] = mog && real ? { ...real, color: mog.color, trim: mog.trim, glow: mog.glow, tier: mog.tier, legendary: mog.legendary, wk: mog.wk } : real;
+  }
   const mat = (s: Slot, c: string, t: string): Mat => {
     const it = items[s];
     return it ? { c: it.color, t: it.trim, g: it.glow, tier: it.tier + (it.legendary ? 2 : 0), on: true } : { c, t, tier: -1, on: false };
@@ -58,6 +64,8 @@ export function Avatar({ hero, size = 160, preview }: Props) {
   const armor = mat('armor', base.body, base.trim);
   const helmet = mat('helmet', base.body, base.trim);
   const weapon = mat('weapon', '#8a8f98', '#5b3a22');
+  const art = weaponKind(cls, items.weapon?.wk).art;
+  const BEHIND = ['staff', 'livingstaff', 'crystalstaff', 'totem'];
   const shield = mat('shield', '#6b4a2e', '#8a8f98');
   const boots = mat('boots', base.boots, shade(base.boots, 0.15));
   const cape = mat('cape', base.cape, shade(base.cape, 0.2));
@@ -70,7 +78,7 @@ export function Avatar({ hero, size = 160, preview }: Props) {
   const lx = 0.9 + 0.2 * str; // legs
   const hand = 31 * (sx - 1); // how far the hands move out
   const up = `translate(60 0) scale(${sx} 1) translate(-60 0)`;
-  const ctx: Ctx = { id, k, skin: hero.skin, hair: hero.hair, base, str };
+  const ctx: Ctx = { id, k, skin: hero.skin, hair: hero.hair, base, str, glove: items.gloves?.color };
 
   return (
     <svg viewBox={`0 ${VB_Y} 120 ${VB_H}`} width={size} height={size * (VB_H / 120)} className="avatar">
@@ -92,8 +100,10 @@ export function Avatar({ hero, size = 160, preview }: Props) {
       </g>
       {k === 'druid' && <DruidHairBack c={ctx} />}
       <g transform={`translate(${hand} 0)`}>
-        {k === 'mage' && <Staff m={weapon} gid={id} />}
-        {k === 'druid' && <GnarledStaff m={weapon} gid={id} />}
+        {art === 'staff' && <Staff m={weapon} gid={id} />}
+        {art === 'livingstaff' && <GnarledStaff m={weapon} gid={id} />}
+        {art === 'crystalstaff' && <CrystalStaff m={weapon} gid={id} />}
+        {art === 'totem' && <Totem m={weapon} gid={id} />}
       </g>
 
       {/* body */}
@@ -102,15 +112,16 @@ export function Avatar({ hero, size = 160, preview }: Props) {
       </g>
       <g transform={up}>
         <Torso c={ctx} m={armor} />
+        {items.belt && <Belt it={items.belt} k={k} gid={id} />}
         <Arms c={ctx} m={armor} />
       </g>
+      {items.amulet && <Amulet it={items.amulet} gid={id} />}
       <Head c={ctx} m={helmet} neck={sx} />
       {int > 0 && <Runes stage={int} id={id} />}
 
       {/* in front */}
       <g transform={`translate(${hand} 0)`}>
-        {(k === 'warrior' || k === 'none') && <Greatsword m={weapon} gid={id} />}
-        {k === 'rogue' && <Dagger m={weapon} gid={id} x={91} y={92} side={1} />}
+        {!BEHIND.includes(art) && <FrontWeapon art={art} m={weapon} gid={id} />}
       </g>
       <g transform={`translate(${-hand} 0)`}>
         <OffHand c={ctx} m={shield} />
@@ -124,6 +135,8 @@ interface Ctx {
   k: K;
   skin: string;
   hair: string;
+  /** glove color when gloves are worn */
+  glove?: string;
   base: (typeof BASE)[K];
   /** 0..1 muscle */
   str: number;
@@ -443,8 +456,8 @@ function Arms({ c, m }: { c: Ctx; m: Mat }) {
         <P d="M92.5 69 L82.5 71 L82 92 L98 90 Z" fill={m.c} gid={id}>
           <path d="M97.5 88.5 L82.2 90.5" stroke={m.t} strokeWidth="1.6" />
         </P>
-        <Hand x={30} y={94} skin={skin} gid={id} />
-        <Hand x={91} y={94} skin={skin} gid={id} />
+        <Hand x={30} y={94} skin={c.glove ?? skin} gid={id} glove={!!c.glove} />
+        <Hand x={91} y={94} skin={c.glove ?? skin} gid={id} glove={!!c.glove} />
       </g>
     );
   }
@@ -462,8 +475,8 @@ function Arms({ c, m }: { c: Ctx; m: Mat }) {
         <P d="M27 76 L36.5 77.5 L34.5 89 L25.5 87.5Z" fill={m.c} gid={id} sw={0.9} />
         <P d="M93 76 L83.5 77.5 L85.5 89 L94.5 87.5Z" fill={m.c} gid={id} sw={0.9} />
         <path d="M26.5 80 L36 81.5 M26 84 L35.5 85.5 M93.5 80 L84 81.5 M94 84 L84.5 85.5" stroke={shade(m.c, 0.25)} strokeWidth="0.8" />
-        <Hand x={29.5} y={93} skin={skin} gid={id} />
-        <Hand x={90.5} y={93} skin={skin} gid={id} />
+        <Hand x={29.5} y={93} skin={c.glove ?? skin} gid={id} glove={!!c.glove} />
+        <Hand x={90.5} y={93} skin={c.glove ?? skin} gid={id} glove={!!c.glove} />
       </g>
     );
   }
@@ -476,8 +489,8 @@ function Arms({ c, m }: { c: Ctx; m: Mat }) {
         <P d={UPPER_R} fill={s} gid={id} />
         <P d={FORE_R} fill={s} gid={id} />
         <path d="M28 74 L36.5 76 M27 79 L36 81 M26.5 84 L35 86 M92 74 L83.5 76 M93 79 L84 81 M93.5 84 L85 86" stroke={shade(m.c, 0.18)} strokeWidth="1" />
-        <Hand x={29.5} y={93} skin={'#1f1f27'} gid={id} />
-        <Hand x={90.5} y={93} skin={'#1f1f27'} gid={id} />
+        <Hand x={29.5} y={93} skin={c.glove ?? '#1f1f27'} gid={id} glove={!!c.glove} />
+        <Hand x={90.5} y={93} skin={c.glove ?? '#1f1f27'} gid={id} glove={!!c.glove} />
       </g>
     );
   }
@@ -495,8 +508,8 @@ function Arms({ c, m }: { c: Ctx; m: Mat }) {
       <P d={FORE_L} fill={plated ? m.c : skin} gid={id} />
       <P d={FORE_R} fill={plated ? m.c : skin} gid={id} />
       {plated && <path d="M27 72 L37 74 M93 72 L83 74" stroke={m.t} strokeWidth="1.4" />}
-      <Hand x={29.5} y={93} skin={plated ? shade(m.c, -0.1) : skin} gid={id} />
-      <Hand x={90.5} y={93} skin={plated ? shade(m.c, -0.1) : skin} gid={id} />
+      <Hand x={29.5} y={93} skin={c.glove ?? plated ? shade(m.c, -0.1) : skin} gid={id} glove={!!c.glove} />
+      <Hand x={90.5} y={93} skin={c.glove ?? plated ? shade(m.c, -0.1) : skin} gid={id} glove={!!c.glove} />
       {/* layered pauldrons */}
       {plated && (
         <>
@@ -517,8 +530,38 @@ function Arms({ c, m }: { c: Ctx; m: Mat }) {
   );
 }
 
-function Hand({ x, y, skin, gid }: { x: number; y: number; skin: string; gid: string }) {
-  return <P d={`M${x - 4.5} ${y - 4} Q${x} ${y - 6.5} ${x + 4.5} ${y - 4} L${x + 4} ${y + 3} Q${x} ${y + 5.5} ${x - 4} ${y + 3}Z`} fill={skin} gid={gid} sw={1} />;
+function Hand({ x, y, skin, gid, glove }: { x: number; y: number; skin: string; gid: string; glove?: boolean }) {
+  return (
+    <g>
+      <P d={`M${x - 4.5} ${y - 4} Q${x} ${y - 6.5} ${x + 4.5} ${y - 4} L${x + 4} ${y + 3} Q${x} ${y + 5.5} ${x - 4} ${y + 3}Z`} fill={skin} gid={gid} sw={1} />
+      {glove && <path d={`M${x - 5} ${y - 4.5} Q${x} ${y - 7} ${x + 5} ${y - 4.5}`} stroke={shade(skin, 0.3)} strokeWidth="1.4" fill="none" />}
+    </g>
+  );
+}
+
+/** belt across the waist, with a buckle in the item's trim color */
+function Belt({ it, k, gid }: { it: Item; k: K; gid: string }) {
+  const y = k === 'mage' ? 80 : 80.5;
+  return (
+    <g>
+      <P d={`M42 ${y} Q60 ${y + 3} 78 ${y} L78 ${y + 5} Q60 ${y + 8} 42 ${y + 5}Z`} fill={shade(it.color, -0.15)} gid={gid} sw={0.9} />
+      <rect x="56.5" y={y + 0.8} width="7" height="5.6" rx="1.2" fill={it.trim} stroke={INK} strokeWidth="0.8" />
+      <rect x="58.5" y={y + 2.4} width="3" height="2.4" rx="0.5" fill={shade(it.color, -0.3)} />
+      {it.glow && <circle cx="60" cy={y + 3.6} r="1" fill={it.glow} filter={`url(#${gid}-glow)`} />}
+    </g>
+  );
+}
+
+/** pendant on a thin chain */
+function Amulet({ it, gid }: { it: Item; gid: string }) {
+  return (
+    <g>
+      <path d="M53 41 Q55 50 60 53 Q65 50 67 41" stroke={it.trim} strokeWidth="0.8" fill="none" opacity="0.9" />
+      <path d="M60 52 l3.2 3.6 l-3.2 4.4 l-3.2 -4.4z" fill={it.color} stroke={INK} strokeWidth="0.8" />
+      <path d="M60 53.5 l1.4 2 l-1.4 2" stroke="#fff" strokeWidth="0.6" fill="none" opacity="0.7" />
+      {it.glow && <circle cx="60" cy="56" r="3" fill={it.glow} opacity="0.5" filter={`url(#${gid}-glow)`} />}
+    </g>
+  );
 }
 
 // ---------- head ----------
@@ -772,6 +815,247 @@ function Dagger({ m, gid, x, y, side }: { m: Mat; gid: string; x: number; y: num
       <rect x={x - 6} y={y - 6.5} width="12" height="3" rx="1" fill={m.t} stroke={INK} strokeWidth="0.7" />
       <rect x={x - 1.6} y={y - 3.5} width="3.2" height="8" fill="#1a1410" stroke={INK} strokeWidth="0.6" />
       {t >= 8 && <path d={`M${x} ${y - 8} L${x} ${y - 3 - len}`} stroke={m.g ?? '#22d3ee'} strokeWidth="0.9" />}
+    </g>
+  );
+}
+
+function FrontWeapon({ art, m, gid }: { art: string; m: Mat; gid: string }) {
+  switch (art) {
+    case 'greatsword':
+      return <Greatsword m={m} gid={gid} />;
+    case 'dagger':
+      return <Dagger m={m} gid={gid} x={91} y={92} side={1} />;
+    case 'axe':
+      return <Axe m={m} gid={gid} />;
+    case 'hammer':
+      return <Hammer m={m} gid={gid} />;
+    case 'spear':
+      return <Halberd m={m} gid={gid} />;
+    case 'wand':
+      return <Wand m={m} gid={gid} />;
+    case 'scepter':
+      return <Scepter m={m} gid={gid} />;
+    case 'sickle':
+      return <Sickle m={m} gid={gid} />;
+    case 'bow':
+      return <Bow m={m} gid={gid} />;
+    case 'shortsword':
+      return <Shortsword m={m} gid={gid} />;
+    case 'claws':
+      return <Claws m={m} gid={gid} />;
+    case 'crossbow':
+      return <Crossbow m={m} gid={gid} />;
+  }
+  return <Greatsword m={m} gid={gid} />;
+}
+
+const WOOD = '#4a2f1c';
+const metal = (m: Mat) => (m.on ? m.c : '#9ca3af');
+const glowOf = (m: Mat, gid: string, min = 6) => (m.g && m.tier >= min ? `url(#${gid}-glow)` : undefined);
+
+/** a straight haft held in the right hand, tilted like the greatsword */
+function Haft({ top, bottom = 108, w = 3.2 }: { top: number; bottom?: number; w?: number }) {
+  return (
+    <>
+      <rect x={91 - w / 2} y={top} width={w} height={bottom - top} rx={w / 2} fill={WOOD} stroke={INK} strokeWidth="0.9" />
+      <path d={`M${91 - w / 4} ${top + 2} V${bottom - 2}`} stroke="#fff" strokeWidth="0.5" opacity="0.2" />
+    </>
+  );
+}
+
+function Axe({ m, gid }: { m: Mat; gid: string }) {
+  const t = Math.max(0, m.tier);
+  const big = t >= 6;
+  return (
+    <g transform="rotate(14 91 93)">
+      <Haft top={42} />
+      <g filter={glowOf(m, gid)}>
+        <P d={`M92 46 Q${big ? 114 : 108} 38 ${big ? 113 : 107} 60 Q102 55 92 62 Z`} fill={metal(m)} gid={gid} />
+        <path d={`M92 46 Q${big ? 114 : 108} 38 ${big ? 113 : 107} 60 Q102 55 92 62 Z`} fill={`url(#${gid}-blade)`} />
+        {big ? (
+          <P d="M90 46 Q68 38 69 60 Q78 55 90 62 Z" fill={metal(m)} gid={gid} />
+        ) : (
+          <P d="M90 48 L80 52 L90 57 Z" fill={m.t} gid={gid} sw={0.8} />
+        )}
+      </g>
+      <rect x="88.6" y="44" width="4.8" height="20" rx="1.5" fill={m.t} stroke={INK} strokeWidth="0.8" />
+      {t >= 9 && <path d="M100 48 l3 4 l-3 4" stroke={m.g ?? '#fde68a'} strokeWidth="1" fill="none" />}
+    </g>
+  );
+}
+
+function Hammer({ m, gid }: { m: Mat; gid: string }) {
+  const t = Math.max(0, m.tier);
+  const w = t >= 6 ? 26 : 20;
+  return (
+    <g transform="rotate(14 91 93)">
+      <Haft top={44} w={3.6} />
+      <g filter={glowOf(m, gid)}>
+        <P d={`M${91 - w / 2} 36 h${w} v17 h-${w} Z`} fill={metal(m)} gid={gid} sw={1.2} />
+        <path d={`M${91 - w / 2} 36 h${w} v17 h-${w} Z`} fill={`url(#${gid}-blade)`} />
+        <rect x={91 - w / 2 - 1} y="34.5" width="3.5" height="20" fill={m.t} stroke={INK} strokeWidth="0.7" />
+        <rect x={91 + w / 2 - 2.5} y="34.5" width="3.5" height="20" fill={m.t} stroke={INK} strokeWidth="0.7" />
+        {t >= 8 && <circle cx="91" cy="44.5" r="3" fill={m.g ?? '#fde68a'} stroke={INK} strokeWidth="0.6" />}
+      </g>
+      {t >= 4 && <path d="M91 36 L91 28" stroke={metal(m)} strokeWidth="3" strokeLinecap="round" />}
+    </g>
+  );
+}
+
+function Halberd({ m, gid }: { m: Mat; gid: string }) {
+  const t = Math.max(0, m.tier);
+  return (
+    <g transform="rotate(6 91 93)">
+      <rect x="89.3" y="4" width="3.4" height="146" rx="1.7" fill={WOOD} stroke={INK} strokeWidth="0.9" />
+      <g filter={glowOf(m, gid)}>
+        <P d="M91 -12 L95.5 6 L86.5 6 Z" fill={metal(m)} gid={gid} />
+        <P d="M93 8 Q110 4 109 22 Q101 19 93 22 Z" fill={metal(m)} gid={gid} />
+        <path d="M93 8 Q110 4 109 22 Q101 19 93 22 Z" fill={`url(#${gid}-blade)`} />
+        <P d="M89 10 L81 14 L89 18 Z" fill={m.t} gid={gid} sw={0.8} />
+      </g>
+      <rect x="88" y="5" width="6" height="3" fill={m.t} stroke={INK} strokeWidth="0.6" />
+      {t >= 6 && <path d="M88 30 q3 4 6 0 q-3 6 -6 0z" fill={m.g ?? '#b91c1c'} stroke={INK} strokeWidth="0.4" />}
+    </g>
+  );
+}
+
+function Wand({ m, gid }: { m: Mat; gid: string }) {
+  const t = Math.max(0, m.tier);
+  const tip = m.g ?? (m.on ? m.t : '#c4b5fd');
+  return (
+    <g>
+      <path d="M90 100 L101 66" stroke={INK} strokeWidth="4" strokeLinecap="round" />
+      <path d="M90 100 L101 66" stroke={m.on ? m.c : '#3b2a1a'} strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M91.5 92 L93.5 86" stroke={m.t} strokeWidth="3.2" strokeLinecap="round" />
+      <circle cx="101.5" cy="64.5" r={2.4 + Math.min(2, t / 5)} fill={tip} filter={`url(#${gid}-glow)`} className={t >= 6 ? 'orb-pulse' : ''} />
+      {t >= 8 && <path d="M101.5 58 v-4 M96 62 l-3 -2 M107 62 l3 -2" stroke={tip} strokeWidth="1" strokeLinecap="round" />}
+    </g>
+  );
+}
+
+function Scepter({ m, gid }: { m: Mat; gid: string }) {
+  const t = Math.max(0, m.tier);
+  const gem = m.g ?? '#a78bfa';
+  return (
+    <g transform="rotate(8 91 93)">
+      <rect x="89.6" y="62" width="2.8" height="46" rx="1.4" fill={m.on ? m.t : '#a8a29e'} stroke={INK} strokeWidth="0.8" />
+      <g filter={glowOf(m, gid)}>
+        <P d="M84 62 Q84 50 91 47 Q98 50 98 62 Q91 58 84 62 Z" fill={metal(m)} gid={gid} />
+        <circle cx="91" cy="54" r={3 + Math.min(1.5, t / 6)} fill={gem} stroke={INK} strokeWidth="0.7" />
+        <path d="M86 49 l-1 -5 l3 3 l3 -5 l3 5 l3 -3 l-1 5" fill={m.t} stroke={INK} strokeWidth="0.6" />
+      </g>
+      <circle cx="91" cy="109" r="2.2" fill={m.t} stroke={INK} strokeWidth="0.6" />
+    </g>
+  );
+}
+
+function CrystalStaff({ m, gid }: { m: Mat; gid: string }) {
+  const t = Math.max(0, m.tier);
+  const glow = m.g ?? '#67e8f9';
+  return (
+    <g>
+      <path d="M90 150 L93 10" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+      <path d="M90 150 L93 10" stroke="#e2e8f0" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M86 12 Q93 2 100 12" stroke={m.on ? m.t : '#94a3b8'} strokeWidth="2.4" fill="none" />
+      <g className={t >= 6 ? 'orb-pulse' : ''}>
+        <path d="M93 -18 L101 -3 L93 10 L85 -3 Z" fill={m.on ? m.c : '#7dd3fc'} stroke={INK} strokeWidth="1" opacity="0.92" filter={`url(#${gid}-glow)`} />
+        <path d="M93 -18 L96 -3 L93 10 Z" fill="#fff" opacity="0.35" />
+      </g>
+      {t >= 8 && [0, 120, 240].map((a) => <circle key={a} cx={93 + 12 * Math.cos((a * Math.PI) / 180)} cy={-4 + 12 * Math.sin((a * Math.PI) / 180)} r="1.6" fill={glow} className="orb-pulse" />)}
+    </g>
+  );
+}
+
+function Totem({ m, gid }: { m: Mat; gid: string }) {
+  const t = Math.max(0, m.tier);
+  const eye = m.g ?? '#bef264';
+  return (
+    <g>
+      <path d="M90 150 L92 30" stroke={INK} strokeWidth="6.5" strokeLinecap="round" />
+      <path d="M90 150 L92 30" stroke="#5b3a22" strokeWidth="5" strokeLinecap="round" />
+      <P d="M83 6 h18 v14 h-18 Z" fill={m.on ? m.c : '#6b4423'} gid={gid} />
+      <P d="M84.5 20 h15 v12 h-15 Z" fill={m.on ? m.t : '#7c5a3c'} gid={gid} />
+      <path d="M80 8 l3 4 M104 8 l-3 4" stroke={INK} strokeWidth="1.4" />
+      <circle cx="88" cy="12" r="1.8" fill={eye} filter={t >= 5 ? `url(#${gid}-glow)` : undefined} />
+      <circle cx="96" cy="12" r="1.8" fill={eye} filter={t >= 5 ? `url(#${gid}-glow)` : undefined} />
+      <path d="M88 17 h8 M88 26 q4 3 8 0" stroke={INK} strokeWidth="1" fill="none" />
+      <path d="M83 4 q9 -10 18 0" stroke="#84cc16" strokeWidth="2" fill="none" />
+      {t >= 8 && <path d="M80 2 q-4 -6 0 -10 M104 2 q4 -6 0 -10" stroke={eye} strokeWidth="1.2" fill="none" filter={`url(#${gid}-glow)`} />}
+    </g>
+  );
+}
+
+function Sickle({ m, gid }: { m: Mat; gid: string }) {
+  const t = Math.max(0, m.tier);
+  return (
+    <g filter={glowOf(m, gid)}>
+      <rect x="89.4" y="80" width="3.2" height="24" rx="1.6" fill={WOOD} stroke={INK} strokeWidth="0.8" />
+      <P d="M90 81 Q88 58 110 56 Q97 63 94 81 Z" fill={metal(m)} gid={gid} />
+      <path d="M90 81 Q88 58 110 56 Q97 63 94 81 Z" fill={`url(#${gid}-blade)`} />
+      <rect x="88" y="78" width="6" height="3.4" rx="1" fill={m.t} stroke={INK} strokeWidth="0.6" />
+      {t >= 7 && <path d="M96 64 q4 -3 8 -4" stroke={m.g ?? '#bef264'} strokeWidth="0.9" fill="none" />}
+    </g>
+  );
+}
+
+function Bow({ m, gid }: { m: Mat; gid: string }) {
+  const t = Math.max(0, m.tier);
+  const limb = m.on ? m.c : '#7c4a24';
+  return (
+    <g filter={glowOf(m, gid, 7)}>
+      <path d="M92 38 L92 146" stroke="#e5e7eb" strokeWidth="0.7" />
+      <path d="M92 38 Q114 70 96 92 Q114 116 92 146" stroke={INK} strokeWidth="4.6" fill="none" strokeLinecap="round" />
+      <path d="M92 38 Q114 70 96 92 Q114 116 92 146" stroke={limb} strokeWidth="3" fill="none" strokeLinecap="round" />
+      <rect x="93.5" y="86" width="5" height="12" rx="2" fill={m.t} stroke={INK} strokeWidth="0.7" />
+      {t >= 6 && <circle cx="92" cy="38" r="1.8" fill={m.g ?? '#bef264'} />}
+      {t >= 6 && <circle cx="92" cy="146" r="1.8" fill={m.g ?? '#bef264'} />}
+    </g>
+  );
+}
+
+function Shortsword({ m, gid }: { m: Mat; gid: string }) {
+  const t = Math.max(0, m.tier);
+  const x = 91;
+  const y = 88;
+  const len = t < 6 ? 28 : 34;
+  return (
+    <g transform={`rotate(24 ${x} ${y + 6})`} filter={glowOf(m, gid)}>
+      <path d={`M${x - 2.5} ${y} L${x - 2.5} ${y - len} L${x} ${y - len - 5} L${x + 2.5} ${y - len} L${x + 2.5} ${y} Z`} fill={metal(m)} stroke={INK} strokeWidth="1" />
+      <path d={`M${x - 2.5} ${y} L${x - 2.5} ${y - len} L${x} ${y - len - 5} L${x + 2.5} ${y - len} L${x + 2.5} ${y} Z`} fill={`url(#${gid}-blade)`} />
+      <rect x={x - 6} y={y} width="12" height="2.6" rx="1" fill={m.t} stroke={INK} strokeWidth="0.7" />
+      <rect x={x - 1.5} y={y + 2.6} width="3" height="9" fill="#1a1410" stroke={INK} strokeWidth="0.6" />
+      {t >= 8 && <path d={`M${x} ${y - 3} L${x} ${y - len}`} stroke={m.g ?? '#22d3ee'} strokeWidth="0.8" />}
+    </g>
+  );
+}
+
+function Claws({ m, gid }: { m: Mat; gid: string }) {
+  const t = Math.max(0, m.tier);
+  const len = t >= 6 ? 20 : 15;
+  return (
+    <g filter={glowOf(m, gid)}>
+      <rect x="86" y="90" width="10" height="6" rx="2" fill={m.t} stroke={INK} strokeWidth="0.8" />
+      {[-3, 0, 3].map((o) => (
+        <path key={o} d={`M${91 + o} 96 Q${93 + o * 1.4} ${96 + len * 0.6} ${98 + o * 1.6} ${96 + len}`} stroke={INK} strokeWidth="2.6" fill="none" strokeLinecap="round" />
+      ))}
+      {[-3, 0, 3].map((o) => (
+        <path key={`c${o}`} d={`M${91 + o} 96 Q${93 + o * 1.4} ${96 + len * 0.6} ${98 + o * 1.6} ${96 + len}`} stroke={metal(m)} strokeWidth="1.4" fill="none" strokeLinecap="round" />
+      ))}
+    </g>
+  );
+}
+
+function Crossbow({ m, gid }: { m: Mat; gid: string }) {
+  const t = Math.max(0, m.tier);
+  return (
+    <g transform="rotate(-18 92 92)" filter={glowOf(m, gid, 7)}>
+      <rect x="84" y="89" width="26" height="5" rx="1.5" fill={WOOD} stroke={INK} strokeWidth="0.8" />
+      <path d="M106 78 Q112 91.5 106 105" stroke={INK} strokeWidth="3.6" fill="none" />
+      <path d="M106 78 Q112 91.5 106 105" stroke={metal(m)} strokeWidth="2.2" fill="none" />
+      <path d="M106 78 L98 91.5 L106 105" stroke="#e5e7eb" strokeWidth="0.6" fill="none" />
+      <path d="M98 91.5 L116 91.5" stroke={m.t} strokeWidth="1.2" />
+      <path d="M116 89.5 L119 91.5 L116 93.5 Z" fill={metal(m)} stroke={INK} strokeWidth="0.5" />
+      {t >= 6 && <circle cx="90" cy="91.5" r="1.4" fill={m.g ?? '#22d3ee'} />}
     </g>
   );
 }

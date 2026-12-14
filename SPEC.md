@@ -330,3 +330,42 @@ Typing a quest shows a 4-chip difficulty row (Trivial / Easy / Medium / Hard, wi
 - Completed habits leave today's list (short fade) and return the next day; "✓ Done today (N)" expands them.
 - All habits due that day done (2+ habits): bonus 15 + 10×count XP, once per day.
 - The floating 💡 quick-note button was removed; notes are added from the Notes tab.
+
+## The World update (v1.5)
+Hero tab has 3 sub-tabs: 🛡️ Hero · 🗺️ World · 🎒 Items. The nav badge counts stat points + claimable bounties + unopened chests.
+- **Zones (world.ts):** 12 zones unlocked by level (1, 6, 12, 20, 28, 37, 47, 58, 70, 84, 100, 120). Each has 3 monsters, a material and a dungeon; there are 3 story bosses per zone (36 total, then endless). You travel freely between unlocked zones. Power = 3×level + total stats; recommended = 6×zone level. Adventure kill speed = power/recommended, clamped 0.5–1.25 (the first zone never goes below 1). Adventures happen in your current zone, and rewards scale +15% per zone.
+- **Weapon types (gear.ts WEAPON_KINDS):** 4 per class, each with its own avatar art and a built-in bonus (scales with tier/rarity/upgrades). Drops roll a random type; Forge lets you pick.
+- **Materials & crafting (crafting.ts):**
+  - Actions gather their trained stat's material (⛏️🖋️🌿🔮, ~1 per 14 base XP, +5% per mastery level).
+  - Monsters drop their zone's material (~30% per kill, plus a bonus when an adventure completes).
+  - Recipes: healing, XP/gold/crit brews, Dungeon Key, Pet Treat, Scroll of Reforging (re-rolls an item's affixes), Mystery Egg, Forge (choose slot and weapon type, Uncommon+, at your best tier).
+- **Bounties & chests (bounties.ts):**
+  - 3 daily bounties fitted to what you use, plus 1 weekly. Progress is read live from data; kills and boss damage come from hero.counters.
+  - Claiming gives a chest (wood/silver/gold/epic). Finishing all 3 dailies gives a bonus gold chest. Re-rolling a bounty costs 30🪙 × n.
+  - Chests contain gold, shards, materials, gear (better floors on better chests), and a chance of an egg or a key.
+- **Pets (pets.ts):**
+  - Eggs come from 7/30/100-day habit streaks, chests, dungeons and crafting. Every hero starts with an egg, a silver chest and a key.
+  - The first egg incubates from all XP earned (300/800/1600). 10 species across common, rare and mythic.
+  - The active pet earns 30% of XP (double for its favourite stat), levels up to 30, evolves at 10 and 20 (bonus ×1.25 / ×1.5), and shows next to the avatar.
+- **Dungeons (dungeons.ts):**
+  - A key opens your current zone's dungeon for 7 days: 4 challenge floors (deeds/habits/quests/timer XP/any XP), then a boss with a mechanic: enrage (+30% HP if over a time-sink limit), weak to a stat (2× damage), shield (quests and habits do 1.5×, other actions 0.5×), or regen (+15% HP per idle day).
+  - Rewards: Epic+ gear (20% chance of a named legendary), lots of zone material, a gold chest, a 30% chance of an egg.
+  - Bonus grants (habit sweep, sleep) don't count toward floors. Undoing a deed reverses its materials and floor progress.
+- **The Shadow (shadow.ts):**
+  - Light (XP this week) vs darkness (base + time-sink minutes × (2 + 0.4×level)). It settles each Monday.
+  - A win gives a gold chest (epic every 3rd win or from Shadow Lv 5) + 40🪙 × level. A loss makes the Shadow level up; there's no gold penalty.
+- **Mastery (mastery.ts):** every good activity, custom ones included. Level from lifetime minutes (30·L^1.6, max 50). Each level gives +1% XP and +5% materials from that activity. Rank titles: Novice / Apprentice / Adept / Expert / Master / Grandmaster / Legend.
+- **Titles:** tap the title under your name to pick one. Sources: level titles, class, mastery ranks, Shadowbane, Conqueror of {zone}, Dungeon Delver/Master, Beastmaster, Tamer of Legends, Ascended.
+- **Repeating quests stay out of the way (v1.5):** each repeating quest has a "Show in Active list" setting: on the day / 1 day / 3 days (default) / 1 week before / always. Until then it shows only in Upcoming and on the calendar, and Active shows a "N tucked away" hint. Monthly and yearly rules remember their day of the month (a 31st goes Feb 28 → Mar 31, with no drift).
+
+## Gear depth (v1.5)
+- **11 worn slots:** weapon, helmet, armor, off-hand, boots, cape, plus **gloves, belt, amulet and 2 rings** (one item type; either finger). Jewelry is never sold, has light stats and one extra bonus. The avatar draws gloves (hand color), the belt and the amulet.
+- **Auto-equip:** a drop is equipped automatically when it is a clear upgrade over what's in its slot: more total stats, no lower rarity, no fewer bonuses, and it doesn't replace a set piece or legendary with a non-set/non-legendary item. 🔒 locked worn gear is never swapped. For rings it compares against the weaker ring, or fills an empty finger. Undoing a deed reverses an auto-equip. ▲ on a slot means something stronger (by stats) is in the bag.
+- **Full bag (60):** the weakest unworn, unlocked item (scored by stats + rarity + bonuses + set/legendary/unique) is salvaged to make room, unless the new drop is weaker than everything, in which case the drop is salvaged.
+- **Armory:** shows what you're wearing, ▲/▼ vs worn, "✓ Equipped", and "Owned · Equip" for armory pieces already in the bag.
+- **Zone sets (gear.ts ZONE_SETS):** one per zone, 2/4/6-piece bonuses using new bonus kinds: materials, pet XP, dungeon progress (non-count floors), light vs Shadow, and time-conditioned XP (before 10am, after 9pm, weekends, weekdays). Rare+ drops: 18% class set, 27% current zone's set. Multiple sets stack.
+- **Uniques (uniques.ts):** 40 named items, 3–4 per zone, with fixed powers. 20% of epic+ drops become a unique from your current zone (unfound ones weighted 3×). Dungeon bosses give one 30% of the time; epic chests 15%. Shown in orange with ★ powers and a flavor line.
+- **Collection book (codex.ts):** hero.found records set pieces (set:id:slot), uniques, boss legendaries and looks. Rewards to claim: each set with 6 different pieces, each zone's uniques, every 6 legendaries, and 10/25/50/100/150 entries (gold/epic chests + gold). Claimable count shows on the Hero badges.
+- **Loadouts:** up to 6 saved setups. Wearing one restores the pieces still in the bag and keeps current gear where pieces are missing.
+- **Looks (transmog):** per slot, show any found look (armory tier + weapon type, legendaries, uniques). It applies only where something is worn. Stats are unaffected.
+- **Deeds → STR:** push ups / pull ups / sit-ups / crunches / lunges / burpees / jumping jacks / dips / curls etc. train STR (spaces allowed, e.g. "push ups").

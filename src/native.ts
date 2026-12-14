@@ -323,6 +323,7 @@ export async function initNative() {
     if (isActive) {
       useStore.getState().processDays();
       useStore.getState().processReports();
+      useStore.getState().processWorld();
       import('./usage').then((u) => (u.syncAppUsage(), u.configureWatcher()));
       useStore.getState().fireDueBreaks();
       lastTimerSig = '';

@@ -4,5 +4,6 @@ import './styles.css';
 import { initNative } from './native';
 
 if (import.meta.env.DEV) import('./devSeed').then((m) => m.devHash());
+if (import.meta.env.DEV && location.hash.includes('still')) document.documentElement.classList.add('still');
 createRoot(document.getElementById('root')!).render(<App />);
 initNative();

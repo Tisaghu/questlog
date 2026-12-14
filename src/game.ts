@@ -1,8 +1,10 @@
-import type { Difficulty, Hero, Slot, StatKey } from './types';
+import type { Difficulty, EquipSlot, Hero, Slot, StatKey } from './types';
 
 import type { Activity } from './types';
 import { classStatBonus, type ClassId } from './classes';
-import { RARITY, setById, type GearInst, type Rarity, type Affix } from './gear';
+import { RARITIES, RARITY, setById, weaponKind, type GearInst, type Rarity, type Affix } from './gear';
+import { EXTRA_BOSSES, ZONE_NAMES } from './world';
+import { UNIQUE_COLOR, uniqueById } from './uniques';
 
 export const MAX_LEVEL = 150;
 
@@ -92,7 +94,17 @@ export const SLOTS: SlotInfo[] = [
   { slot: 'shield', name: 'Shield', icon: '🔰', mult: 1.0, stats: { VIT: 1, STR: 1 } },
   { slot: 'boots', name: 'Boots', icon: '🥾', mult: 0.7, stats: { WIS: 1, INT: 0.5 } },
   { slot: 'cape', name: 'Cape', icon: '🧣', mult: 0.8, stats: { WIS: 1.5 } },
+  { slot: 'gloves', name: 'Gloves', icon: '🧤', mult: 0.6, stats: { STR: 1 } },
+  { slot: 'belt', name: 'Belt', icon: '🎗️', mult: 0.6, stats: { VIT: 1 } },
+  { slot: 'amulet', name: 'Amulet', icon: '📿', mult: 0.5, stats: { WIS: 1 } },
+  { slot: 'ring', name: 'Ring', icon: '💍', mult: 0.4, stats: { INT: 0.5 } },
 ];
+/** jewelry is never sold, only found; it's light on stats and heavy on bonuses */
+export const JEWELRY: Slot[] = ['amulet', 'ring'];
+/** worn slots (a ring can go on either hand) */
+export const EQUIP_SLOTS: EquipSlot[] = ['weapon', 'helmet', 'armor', 'shield', 'boots', 'cape', 'gloves', 'belt', 'amulet', 'ring', 'ring2'];
+export const itemSlotOf = (s: EquipSlot): Slot => (s === 'ring2' ? 'ring' : s);
+export const equipSlotsOf = (s: Slot): EquipSlot[] => (s === 'ring' ? ['ring', 'ring2'] : [s]);
 
 type ClassSlot = [name: string, icon: string, stats: Partial<Record<StatKey, number>>];
 /** each class's take on the 6 slots: names, icons and which stats the gear gives */
@@ -104,6 +116,10 @@ const CLASS_GEAR: Record<ClassId, Record<Slot, ClassSlot>> = {
     shield: ['Shield', '🔰', { VIT: 1, STR: 1 }],
     boots: ['Greaves', '🥾', { STR: 1, WIS: 0.5 }],
     cape: ['Warcloak', '🧣', { STR: 1, WIS: 0.5 }],
+    gloves: ['Gauntlets', '🧤', { STR: 1 }],
+    belt: ['Warbelt', '🎗️', { VIT: 1 }],
+    amulet: ['Amulet', '📿', { STR: 0.5, WIS: 0.5 }],
+    ring: ['Ring', '💍', { STR: 0.5 }],
   },
   mage: {
     weapon: ['Staff', '🪄', { INT: 2 }],
@@ -112,6 +128,10 @@ const CLASS_GEAR: Record<ClassId, Record<Slot, ClassSlot>> = {
     shield: ['Spellbook', '📖', { INT: 1, WIS: 1 }],
     boots: ['Slippers', '🥿', { INT: 0.5, WIS: 0.5 }],
     cape: ['Mantle', '🧣', { WIS: 1, INT: 0.5 }],
+    gloves: ['Gloves', '🧤', { INT: 1 }],
+    belt: ['Sash', '🎗️', { INT: 0.5, VIT: 0.5 }],
+    amulet: ['Amulet', '📿', { INT: 0.5, WIS: 0.5 }],
+    ring: ['Ring', '💍', { INT: 0.5 }],
   },
   druid: {
     weapon: ['Living Staff', '🌿', { VIT: 1, WIS: 1 }],
@@ -120,6 +140,10 @@ const CLASS_GEAR: Record<ClassId, Record<Slot, ClassSlot>> = {
     shield: ['Nature Orb', '🔮', { VIT: 1, WIS: 1 }],
     boots: ['Rootwalkers', '🥾', { VIT: 1 }],
     cape: ['Leaf Cloak', '🍃', { WIS: 1.5 }],
+    gloves: ['Wraps', '🧤', { VIT: 0.5, WIS: 0.5 }],
+    belt: ['Vine Belt', '🎗️', { VIT: 1 }],
+    amulet: ['Talisman', '📿', { WIS: 1 }],
+    ring: ['Ring', '💍', { WIS: 0.5 }],
   },
   rogue: {
     weapon: ['Dagger', '🔪', { STR: 1, WIS: 1 }],
@@ -128,6 +152,10 @@ const CLASS_GEAR: Record<ClassId, Record<Slot, ClassSlot>> = {
     shield: ['Off-hand Dagger', '🗡️', { STR: 1, WIS: 0.5 }],
     boots: ['Soft Boots', '👢', { WIS: 1, INT: 0.5 }],
     cape: ['Shadow Cloak', '🌑', { WIS: 1.5 }],
+    gloves: ['Gloves', '🧤', { STR: 0.5, WIS: 0.5 }],
+    belt: ['Belt', '🎗️', { STR: 0.5, VIT: 0.5 }],
+    amulet: ['Pendant', '📿', { WIS: 0.5, STR: 0.5 }],
+    ring: ['Ring', '💍', { STR: 0.5 }],
   },
 };
 
@@ -159,12 +187,20 @@ export interface Item {
   plus?: number;
   affixes?: Affix[];
   set?: string;
+  /** weapon type index */
+  wk?: number;
+  /** unique item id */
+  uq?: string;
 }
 
 /** per-class tier names + colors, so a druid gets an "Oaken Leaf Cloak", not a "Copper" one */
 type Look = { names: string[]; colors?: string[] };
 const METAL: Look = { names: TIERS.map((t) => t.name) };
 const LOOKS: Record<string, Look> = {
+  jewel: {
+    names: ['Copper', 'Bronze', 'Silver', 'Jade', 'Amber', 'Golden', 'Sapphire', 'Ruby', 'Emerald', 'Moonstone', 'Runic', 'Starmetal', 'Celestial', 'Voidglass', 'Eternal'],
+    colors: ['#c27a48', '#cd8f3a', '#e6edf4', '#34d399', '#f59e0b', '#f5c542', '#3b82f6', '#e11d48', '#10b981', '#c7d2fe', '#4f7cff', '#a78bfa', '#fff3b0', '#1e1040', '#ffffff'],
+  },
   warriorCloth: {
     names: ['Ragged', 'Woolen', "Soldier's", "Sergeant's", "Knight's", 'Crimson', 'Royal', "Champion's", 'Bloodsworn', 'Dragonhide', 'Runic', 'Starwoven', 'Celestial', 'Void', 'Eternal'],
     colors: ['#5b4636', '#6b5a48', '#7f1d1d', '#8b1d1d', '#1e3a8a', '#991b1b', '#581c87', '#7c2d12', '#4c0519', '#b45309', '#1e40af', '#4c1d95', '#f5f0d0', '#1e1040', '#ffffff'],
@@ -186,6 +222,8 @@ const LOOKS: Record<string, Look> = {
   },
 };
 function lookFor(cls: ClassId | undefined, slot: Slot): Look {
+  if (slot === 'amulet' || slot === 'ring') return LOOKS.jewel;
+  if (slot === 'gloves' || slot === 'belt') return lookFor(cls, 'armor');
   if (cls === 'warrior') return slot === 'cape' ? LOOKS.warriorCloth : METAL;
   if (cls === 'mage') return LOOKS.mage;
   if (cls === 'druid') return LOOKS.druid;
@@ -193,8 +231,9 @@ function lookFor(cls: ClassId | undefined, slot: Slot): Look {
   return METAL;
 }
 
-export function gearItem(slot: Slot, tier: number, cls?: ClassId): Item {
-  const s = slotInfo(slot, cls);
+export function gearItem(slot: Slot, tier: number, cls?: ClassId, wk?: number): Item {
+  const s0 = slotInfo(slot, cls);
+  const s = slot === 'weapon' && wk ? { ...s0, name: weaponKind(cls, wk).name } : s0;
   const look = lookFor(cls, slot);
   const t = { ...TIERS[tier], name: look.names[tier], color: look.colors?.[tier] ?? TIERS[tier].color };
   const stats: Partial<Record<StatKey, number>> = {};
@@ -210,6 +249,7 @@ export function gearItem(slot: Slot, tier: number, cls?: ClassId): Item {
     color: t.color,
     trim: t.trim,
     glow: t.glow,
+    wk: slot === 'weapon' ? (wk ?? 0) : undefined,
   };
 }
 
@@ -224,7 +264,6 @@ export interface Boss {
   drop: { slot: Slot; name: string };
 }
 
-const ZONES = ['Mossy Hollow', 'Sunken Ruins', 'Ashen Peaks', 'Frostveil', 'The Clockwork City', 'Shadowmere', 'Skyreach', 'The Void Gate'];
 const BOSS_DEFS: [string, string, string, Slot, string][] = [
   ['Slime of Sloth', '🟢', '#4ade80', 'boots', 'Slimewalkers'],
   ['Goblin Procrastinator', '👺', '#84cc16', 'weapon', 'Deadline Dagger'],
@@ -250,13 +289,14 @@ const BOSS_DEFS: [string, string, string, Slot, string][] = [
   ['Void Watcher', '👁️', '#ec4899', 'cape', 'Starless Shroud'],
   ['Entropy Serpent', '🐍', '#d946ef', 'boots', 'Riftwalkers'],
   ['The Unmade King', '👑', '#fde047', 'armor', 'Regalia of Discipline'],
+  ...EXTRA_BOSSES,
 ];
 
 export const BOSSES: Boss[] = BOSS_DEFS.map(([name, icon, color, slot, dropName], i) => ({
   name,
   icon,
   color,
-  zone: ZONES[Math.floor(i / 3)],
+  zone: ZONE_NAMES[Math.floor(i / 3)],
   hp: Math.round(250 * Math.pow(i + 1, 1.45)),
   attack: 1 + i * 0.05,
   drop: { slot, name: dropName },
@@ -299,14 +339,16 @@ export function legendaryItem(bossIdx: number, cls?: ClassId): Item {
 
 /** a gear instance as a displayable item: rarity scales stats, +N upgrades add 10% each */
 export function instItem(g: GearInst, cls?: ClassId): Item {
-  const base = g.leg !== undefined ? legendaryItem(g.leg, cls) : gearItem(g.slot, g.tier, cls);
+  const base = g.leg !== undefined ? legendaryItem(g.leg, cls) : gearItem(g.slot, g.tier, cls, g.wk);
   const mult = RARITY[g.rarity].statMult * (1 + g.plus * 0.1);
   const stats: Partial<Record<StatKey, number>> = {};
   for (const [k, v] of Object.entries(base.stats)) stats[k as StatKey] = Math.max(1, Math.round(v! * mult));
   const set = setById(g.set);
-  const name = g.leg !== undefined ? base.name : set ? `${set.prefix} ${base.name}` : base.name;
+  const u = uniqueById(g.uq);
+  const name = u ? u.name : g.leg !== undefined ? base.name : set ? `${set.prefix} ${base.name}` : base.name;
   return {
     ...base,
+    ...(u ? { color: u.color, trim: '#fde68a', glow: u.color, uq: u.id } : {}),
     id: g.uid,
     uid: g.uid,
     name: g.plus ? `${name} +${g.plus}` : name,
@@ -316,7 +358,7 @@ export function instItem(g: GearInst, cls?: ClassId): Item {
     affixes: g.affixes,
     set: g.set,
     legendary: g.rarity === 'legendary' || base.legendary,
-    glow: base.glow ?? (g.rarity === 'epic' || g.rarity === 'legendary' ? RARITY[g.rarity].color : undefined),
+    glow: u ? u.color : (base.glow ?? (g.rarity === 'epic' || g.rarity === 'legendary' ? RARITY[g.rarity].color : undefined)),
   };
 }
 
@@ -367,6 +409,12 @@ export const BODY_MSG: Record<StatKey, string> = {
   VIT: '❤️ Your hero’s life aura grows stronger!',
   WIS: '🦉 Your owl companion grows wiser!',
 };
+
+/** overall power rating: compared against each zone's recommended power */
+export function heroPower(h: Hero) {
+  const st = totalStats(h);
+  return Math.round(h.level * 3 + st.STR + st.INT + st.VIT + st.WIS);
+}
 
 export const maxHp = (h: Hero) => 50 + h.level * 2 + totalStats(h).VIT * 5;
 export const critChance = (h: Hero) => Math.min(0.3, 0.03 + totalStats(h).WIS * 0.004);
@@ -420,6 +468,7 @@ export const ACHIEVEMENTS: { id: string; name: string; desc: string; icon: strin
   { id: 'boss-1', name: 'Boss Slayer', desc: 'Defeat your first boss', icon: '⚔️', test: (c) => c.bosses >= 1 },
   { id: 'boss-6', name: 'Zone Clearer', desc: 'Defeat 6 bosses', icon: '🗺️', test: (c) => c.bosses >= 6 },
   { id: 'boss-24', name: 'Saga Complete', desc: 'Defeat The Unmade King', icon: '🐲', test: (c) => c.bosses >= 24 },
+  { id: 'boss-36', name: 'End of the World', desc: 'Defeat The Excuse King in the Last Citadel', icon: '🏰', test: (c) => c.bosses >= 36 },
   { id: 'gold-1000', name: 'Treasure Hoard', desc: 'Hold 1000 gold', icon: '💰', test: (c) => c.gold >= 1000 },
   { id: 'gear-6', name: 'Fully Kitted', desc: 'Own 6 pieces of gear', icon: '🎽', test: (c) => c.ownedCount >= 6 },
   { id: 'gear-30', name: 'Collector', desc: 'Own 30 pieces of gear', icon: '🧳', test: (c) => c.ownedCount >= 30 },
@@ -452,7 +501,7 @@ export const TRAIN = {
 };
 
 const STAT_WORDS: [StatKey, RegExp][] = [
-  ['STR', /\b(gym|work ?out|exercise|run|running|jog|lift|weights?|push-?ups?|squats?|plank|pull-?ups?|walk|hike|bike|cycl|swim|sport|yard|mow|move|lift|carry|chores?|clean|tidy|vacuum|laundry|dishes|stairs|steps)/i],
+  ['STR', /\b(gym|work ?out|exercise|run|running|jog|lift|weights?|push[- ]?ups?|squats?|plank|pull[- ]?ups?|sit[- ]?ups?|crunch|lunges?|burpees?|jumping jacks?|dips?|curls?|deadlift|bench|kettlebell|walk|hike|bike|cycl|swim|sport|yard|mow|move|lift|carry|chores?|clean|tidy|vacuum|laundry|dishes|stairs|steps)/i],
   ['INT', /\b(study|homework|learn|read|book|code|coding|program|write|essay|research|course|class|lecture|practice|duolingo|language|exam|test|project|report)/i],
   ['VIT', /\b(sleep|bed|water|drink|eat|meal|cook|veg|fruit|vitamin|meds?|medicine|doctor|dentist|health|shower|teeth|floss|skin|stretch|nap|rest)/i],
   ['WIS', /\b(meditat|journal|reflect|pray|gratitude|budget|bills?|pay|bank|plan|schedule|call|email|text|mom|dad|family|friend|breathe|breath|look away|screen|declutter|organi[sz]e)/i],
@@ -461,4 +510,73 @@ const STAT_WORDS: [StatKey, RegExp][] = [
 export function guessStat(text: string, fallback: StatKey): StatKey {
   for (const [k, re] of STAT_WORDS) if (re.test(text)) return k;
   return fallback;
+}
+
+/** total stat points an item gives */
+export const itemPower = (it?: Item) => (it ? Object.values(it.stats).reduce((a, b) => a + (b ?? 0), 0) : 0);
+
+/** how much a piece of gear is worth keeping: stats, plus a nudge for rarity, bonuses and set membership */
+export function gearScore(g: GearInst, cls?: ClassId) {
+  return itemPower(instItem(g, cls)) + RARITIES.indexOf(g.rarity) * 4 + g.affixes.length * 3 + (g.set ? 6 : 0) + (g.leg !== undefined ? 10 : 0);
+}
+
+/** a no-brainer swap: more stats, no rarer, keeps set/legendary status (so bonuses aren't thrown away) */
+export function isClearUpgrade(g: GearInst, cur: GearInst | undefined, cls?: ClassId) {
+  if (!cur) return true;
+  if (RARITIES.indexOf(g.rarity) < RARITIES.indexOf(cur.rarity)) return false;
+  if (cur.set && g.set !== cur.set) return false;
+  if (cur.leg !== undefined && g.leg === undefined) return false;
+  if (g.affixes.length < cur.affixes.length) return false;
+  return itemPower(instItem(g, cls)) > itemPower(instItem(cur, cls));
+}
+
+/** display color for an item's name: uniques are orange, everything else by rarity */
+export const gearColor = (g: GearInst) => (g.uq ? UNIQUE_COLOR : RARITY[g.rarity].color);
+
+/** what's worn in a gear piece's slot, for comparisons (for rings: the weaker ring, or nothing if a finger is free) */
+export function wornFor(h: Hero, slot: Slot, cls = h.cls): GearInst | undefined {
+  const inv = h.inventory ?? [];
+  const worn = equipSlotsOf(slot).map((s) => inv.find((x) => x.uid === h.equipped[s]));
+  if (worn.some((w) => !w)) return undefined;
+  return worn.sort((a, b) => itemPower(instItem(a!, cls)) - itemPower(instItem(b!, cls)))[0];
+}
+/** where a piece would go when equipped: its slot, or for rings the free/weaker finger */
+export function placeFor(h: Hero, g: GearInst): EquipSlot {
+  if (g.slot !== 'ring') return g.slot;
+  if (!h.equipped.ring) return 'ring';
+  if (!h.equipped.ring2) return 'ring2';
+  const w = wornFor(h, 'ring');
+  return w && h.equipped.ring2 === w.uid ? 'ring2' : 'ring';
+}
+
+/** collection keys a piece unlocks: its set piece / unique / boss legendary, and its look (for transmog) */
+export function foundKeys(g: GearInst): string[] {
+  const out: string[] = [];
+  if (g.set) out.push(`set:${g.set}:${g.slot}`);
+  if (g.uq) out.push(`uq:${g.uq}`);
+  else if (g.leg !== undefined) out.push(`leg:${g.leg}`);
+  else out.push(`look:${g.slot}:${g.tier}:${g.slot === 'weapon' ? (g.wk ?? 0) : 0}`);
+  return out;
+}
+/** looks you can transmog a slot to */
+export function looksFor(h: Hero, slot: Slot): string[] {
+  return (h.found ?? []).filter((k) => {
+    if (k.startsWith('look:')) return k.split(':')[1] === slot;
+    if (k.startsWith('uq:')) return uniqueById(k.slice(3))?.slot === slot;
+    if (k.startsWith('leg:')) return bossAt(Number(k.slice(4))).drop.slot === slot;
+    return false;
+  });
+}
+/** a look key as a displayable item (colors/weapon type only matter) */
+export function lookItem(key: string | undefined, cls?: ClassId): Item | undefined {
+  if (!key) return undefined;
+  const [kind, a, b, c] = key.split(':');
+  if (kind === 'look') return gearItem(a as Slot, Number(b), cls, Number(c) || undefined);
+  if (kind === 'leg') return legendaryItem(Number(a), cls);
+  if (kind === 'uq') {
+    const u = uniqueById(a);
+    if (!u) return undefined;
+    return { ...gearItem(u.slot, 8, cls), name: u.name, color: u.color, trim: '#fde68a', glow: u.color, uq: u.id };
+  }
+  return undefined;
 }

@@ -12,21 +12,32 @@ import { compare, dataStart, diffText, toneIcon, withRunning } from '../insights
 function useLongPress(onLong: () => void, onTap: () => void) {
   const t = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const fired = useRef(false);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const cancel = () => {
+    clearTimeout(t.current);
+    start.current = null;
+  };
   return {
-    onPointerDown: () => {
+    onPointerDown: (e: React.PointerEvent) => {
       fired.current = false;
+      start.current = { x: e.clientX, y: e.clientY };
+      clearTimeout(t.current);
       t.current = setTimeout(() => {
         fired.current = true;
         haptic.heavy();
         onLong();
-      }, 480);
+      }, 450);
+    },
+    // a little finger wobble is fine; only a real drag/scroll cancels
+    onPointerMove: (e: React.PointerEvent) => {
+      if (start.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 14) cancel();
     },
     onPointerUp: () => {
-      clearTimeout(t.current);
-      if (!fired.current) onTap();
+      const wasDown = !!start.current;
+      cancel();
+      if (wasDown && !fired.current) onTap();
     },
-    onPointerLeave: () => clearTimeout(t.current),
-    onPointerCancel: () => clearTimeout(t.current),
+    onPointerCancel: cancel,
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
   };
 }
@@ -65,13 +76,16 @@ function ActivityTile({ a, onOpen }: { a: Activity; onOpen: () => void }) {
       <div className="tile-state">{running ? '■ tap to stop' : '▶ tap to start'}</div>
       <span
         className="tile-more"
+        aria-label="More"
         onPointerDown={(e) => e.stopPropagation()}
+        onPointerMove={(e) => e.stopPropagation()}
         onPointerUp={(e) => {
           e.stopPropagation();
+          haptic.tap();
           onOpen();
         }}
       >
-        ⋯
+        <span>⋯</span>
       </span>
     </button>
   );
