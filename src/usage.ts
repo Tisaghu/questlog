@@ -1,5 +1,5 @@
 import { registerPlugin } from '@capacitor/core';
-import { DEFAULT_NUDGES, useStore } from './store';
+import { DEFAULT_NUDGES, todayLimit, useStore } from './store';
 import { DAY, minutesIn, startOfDay } from './time';
 import { isNative } from './native';
 
@@ -137,7 +137,7 @@ export function configureWatcher() {
           activityId: a.id,
           activityName: a.name,
           emoji: a.emoji,
-          limitMin: a.dailyTarget ?? 0,
+          limitMin: todayLimit(s, a),
           extraTodayMin: Math.round(manual),
         }));
       });

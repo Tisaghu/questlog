@@ -3,10 +3,10 @@ import { useStore } from '../store';
 import type { Difficulty, Repeat, Task } from '../types';
 import { firstOccurrence, nextOccurrence, parseRepeat, repeatLabel } from '../recur';
 import { Calendar } from './Calendar';
-import { DIFFICULTY_XP } from '../game';
+import { DIFFICULTY_XP, guessStat } from '../game';
 import { haptic } from '../native';
 import { DAY, HOUR, MIN, addDays, fmtDate, fmtDateTime, fmtTime, fromLocalInput, startOfDay, toLocalInput } from '../time';
-import { Chips, Empty, Sheet } from '../components/ui';
+import { Chips, Empty, Sheet, StatPick } from '../components/ui';
 
 type Filter = 'active' | 'today' | 'upcoming' | 'done';
 
@@ -70,10 +70,11 @@ export function Tasks() {
     );
   }, [tasks, filter]);
 
+  const [qDiff, setQDiff] = useState<Difficulty>('easy');
   const submit = () => {
     if (!text.trim()) return;
     const p = parseQuick(' ' + text);
-    addTask(p.title || text.trim(), null, { due: p.due, difficulty: p.difficulty ?? 'easy', repeat: p.repeat });
+    addTask(p.title || text.trim(), null, { due: p.due, difficulty: p.difficulty ?? qDiff, repeat: p.repeat });
     haptic.tap();
     setText('');
   };
@@ -108,6 +109,21 @@ export function Tasks() {
           +
         </button>
       </div>
+      {text.trim() && (
+        <div className="quick-diff">
+          {(Object.keys(DIFF_LABEL) as Difficulty[]).map((d) => (
+            <button
+              key={d}
+              className={`chip ${qDiff === d ? 'on' : ''} ${d}`}
+              // keep the keyboard open while picking
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setQDiff(d)}
+            >
+              {DIFF_LABEL[d]} <small>{DIFFICULTY_XP[d]}xp</small>
+            </button>
+          ))}
+        </div>
+      )}
       <Chips
         options={[
           { value: 'active', label: 'Active' },
@@ -253,6 +269,7 @@ function TaskEditor({ id, onClose, onOpen }: { id: string; onClose: () => void; 
           onChange={(difficulty) => updateTask(t.id, { difficulty })}
         />
       )}
+      {!t.parentId && <StatPick value={t.stat} auto={guessStat(t.title, 'INT')} onChange={(stat) => updateTask(t.id, { stat })} />}
       <h3>Deadline</h3>
       <div className="chips">
         {quickDue.map((q) => (

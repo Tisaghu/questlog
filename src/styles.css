@@ -467,3 +467,22 @@ main { padding: 0 12px; }
 .deed-timer-hint { color: var(--muted); max-width: 300px; }
 .deed-timer .row { width: 100%; max-width: 360px; }
 .gt-timed { position: absolute; top: 5px; left: 7px; font-size: 12px; opacity: 0.8; }
+
+/* ---------- avatar effects ---------- */
+.avatar .sparkles path { animation: twinkle 2.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes twinkle { 0%, 100% { opacity: 0.15; transform: scale(0.6); } 50% { opacity: 1; transform: scale(1.15); } }
+.avatar .orb-pulse { animation: orbpulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes orbpulse { 50% { transform: scale(1.18); opacity: 0.85; } }
+.avatar .float { animation: floaty 3s ease-in-out infinite; }
+@keyframes floaty { 50% { transform: translateY(-3px); } }
+.gt-bonus { margin-top: 2px; padding: 1px 7px; border-radius: 99px; font-size: 10.5px; font-weight: 800; color: #fde68a; background: #f59e0b26; border: 1px solid #f59e0b66; }
+.quick-diff { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: -4px; }
+.quick-diff .chip { padding: 7px 4px; font-size: 12px; text-align: center; }
+.quick-diff .chip small { opacity: 0.7; }
+
+/* ---------- time bank ---------- */
+.bank-card { display: flex; align-items: center; gap: 12px; cursor: pointer; border: 1.5px solid #f59e0b55; background: linear-gradient(135deg, #3a2a0d, var(--bg2) 70%); }
+.bank-icon { font-size: 28px; }
+.bank-balance { font-size: 38px; font-weight: 800; text-align: center; color: #fde68a; margin: 4px 0 10px; }
+.bank-row { padding: 10px 0; border-top: 1px solid var(--line); }
+.bank-row .chips { margin-top: 6px; }

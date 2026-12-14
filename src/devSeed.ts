@@ -46,6 +46,7 @@ export function devHash() {
         { id: uid(), text: 'App idea: habit tracker that yells at you', createdAt: Date.now() - 3600e3 },
         { id: uid(), text: 'Book rec: Deep Work', createdAt: Date.now() - 7200e3, pinned: true },
       ],
+      timeBank: 95,
       hero: {
         ...s.hero,
         level: 34, xp: 420, gold: 1240, hp: 160, statPoints: 2, totalXp: 30000, bossIndex: 4, bossDmg: 600,

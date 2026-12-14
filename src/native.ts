@@ -2,7 +2,7 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
 import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/local-notifications';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { App } from '@capacitor/app';
-import { useStore, isScheduled } from './store';
+import { useStore, isScheduled, todayLimit } from './store';
 import { backStack } from './components/ui';
 import { MIN, addDays, dayKey, fmtDur, fmtTime, hashId, minutesIn, startOfDay } from './time';
 
@@ -16,6 +16,7 @@ interface TimerNotificationPlugin {
   setBreakAlarms(o: { alerts: { nid: number; at: number; title: string; body: string; ongoing: boolean; insistent: boolean; breakId: string }[] }): Promise<void>;
   cancelBreakAlarms(o: { nids: number[] }): Promise<void>;
   silenceBreak(o: { breakId: string }): Promise<void>;
+  updateBreakCountdowns(o: { breaks: { id: string; endsAt: number; title: string; text: string }[] }): Promise<void>;
   addListener(event: 'launchAction', cb: (d: { action?: string; activityId?: string }) => void): Promise<PluginListenerHandle>;
 }
 const TimerNotification = registerPlugin<TimerNotificationPlugin>('TimerNotification');
@@ -78,17 +79,19 @@ function desiredNotifications(): LocalNotificationSchema[] {
     const a = s.activities.find((x) => x.id === r.activityId);
     if (!a) continue;
     // time-sink limit warnings while the timer runs: approaching, reached, then every 15m over
-    const limit = a.kind === 'bad' ? (a.dailyTarget ?? 0) : 0;
+    const limit = todayLimit(s, a);
     if (limit && (s.settings.nudges?.dailyAlerts ?? true)) {
       const t0 = Math.max(startOfDay(), r.start);
       const used = minutesIn(s.sessions.filter((x) => x.activityId === a.id), startOfDay(), startOfDay() + DAY_MS);
       const at = (mins: number) => t0 + (mins - used) * MIN; // when today's total reaches `mins`
       const key = `limit-${a.id}-${dayKey()}`;
       const r1 = { route: 'track' };
+      const bank = Math.floor(s.timeBank ?? 0);
+      const bankTip = bank >= 15 ? ` You have ${fmtDur(bank)} banked if you need it.` : '';
       if (limit >= 30) add(`${key}-50`, at(limit / 2), `${a.emoji} ${a.name}: halfway`, `${fmtDur(limit / 2)} of your ${fmtDur(limit)} daily allowance used.`, CH_TIMER, r1);
       if (limit * 0.25 > 7) add(`${key}-75`, at(limit * 0.75), `${a.emoji} ${a.name}: ${fmtDur(limit * 0.25)} left`, `You're at 75% of your ${fmtDur(limit)} daily allowance.`, CH_TIMER, r1);
-      if (limit >= 20) add(`${key}-5`, at(limit - 5), `⚠️ 5 minutes of ${a.name} left`, `Start wrapping up. After ${fmtDur(limit)} your hero starts taking damage.`, CH_TIMER, r1);
-      add(`${key}-100`, at(limit), `🚨 ${a.name} limit reached`, `That's your ${fmtDur(limit)} for today. Every minute from now costs HP. Tap to stop.`, CH_TIMER, r1);
+      if (limit >= 20) add(`${key}-5`, at(limit - 5), `⚠️ 5 minutes of ${a.name} left`, `Start wrapping up. After ${fmtDur(limit)} your hero starts taking damage.${bankTip}`, CH_TIMER, r1);
+      add(`${key}-100`, at(limit), `🚨 ${a.name} limit reached`, `That's your ${fmtDur(limit)} for today. Every minute from now costs HP.${bankTip || ' Tap to stop.'}`, CH_TIMER, r1);
       for (let o = 15; o <= 240; o += 15)
         add(`${key}-o${o}`, at(limit + o), `🚨 ${fmtDur(o)} over your ${a.name} limit`, `${fmtDur(limit + o)} today. Your hero is taking damage. Time to stop?`, CH_TIMER, r1);
     }
@@ -134,6 +137,18 @@ function syncBreakAlarms() {
     arm.push(...breakAlerts(b.id, b.endsAt).filter((a) => a.at > now + 500));
     armed.set(b.id, b.endsAt);
   }
+  const counting = s.breaks
+    .filter((b) => !b.fired && b.endsAt > now)
+    .map((b) => {
+      const a = s.activities.find((x) => x.id === b.linkedActivityId);
+      return {
+        id: b.id,
+        endsAt: b.endsAt,
+        title: `⏰ Good-thing timer · ${b.durationMin}m`,
+        text: `Then do one good thing${a ? ` · tracking ${a.emoji} ${a.name}` : ''}${b.repeat ? ' · 🔁 repeats' : ''}`,
+      };
+    });
+  TimerNotification.updateBreakCountdowns({ breaks: counting }).catch(() => {});
   const go = async () => {
     if (cancel.length) await TimerNotification.cancelBreakAlarms({ nids: cancel });
     if (arm.length) await TimerNotification.setBreakAlarms({ alerts: arm.map(({ key: _k, ...a }) => a) });
@@ -240,6 +255,20 @@ function handleAction(d: { action?: string; activityId?: string; route?: string;
     case 'track':
       s.setTab('track');
       break;
+    case 'cancelbreak': {
+      const id = d.id ?? d.activityId;
+      if (id) s.cancelBreak(id);
+      s.setTab('track');
+      s.toast('⏰ Break timer cancelled', 'info');
+      break;
+    }
+    case 'extendbreak': {
+      const id = d.id ?? d.activityId;
+      if (id) s.extendBreak(id, 5);
+      s.setTab('track');
+      s.toast('⏰ +5 minutes', 'info');
+      break;
+    }
     case 'good':
       if (s.deedTimer && s.deedTimer.endsAt <= Date.now()) s.finishDeedTimer();
       else if (!s.deedTimer) s.setTab('good');
@@ -296,7 +325,7 @@ export async function initNative() {
       dismissNotifications(done.flatMap((t) => [hashId(`task-r-${t.id}`), hashId(`task-d-${t.id}`)]));
     }
     if (s.running !== prev.running || s.activities !== prev.activities) syncTimerNotification();
-    if (s.tasks !== prev.tasks || s.habits !== prev.habits || s.breaks !== prev.breaks || s.running !== prev.running || s.deedTimer !== prev.deedTimer) scheduleSync();
+    if (s.tasks !== prev.tasks || s.habits !== prev.habits || s.breaks !== prev.breaks || s.running !== prev.running || s.deedTimer !== prev.deedTimer || s.limitBoosts !== prev.limitBoosts) scheduleSync();
   });
   syncTimerNotification();
   scheduleSync();
@@ -305,7 +334,7 @@ export async function initNative() {
     u.syncAppUsage();
     u.configureWatcher();
     useStore.subscribe((s, prev) => {
-      if (s.activities !== prev.activities || s.settings !== prev.settings || s.deeds !== prev.deeds || s.sessions !== prev.sessions) u.configureWatcher();
+      if (s.activities !== prev.activities || s.settings !== prev.settings || s.deeds !== prev.deeds || s.sessions !== prev.sessions || s.limitBoosts !== prev.limitBoosts) u.configureWatcher();
       if (s.activities !== prev.activities) u.syncAppUsage();
     });
   });

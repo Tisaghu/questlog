@@ -217,3 +217,58 @@ Handling or snoozing a break cancels its alarms and notifications.
   - a "Time!" notification at the end, in case you leave the app
 - Break alarm: the notification has a 🔕 Silence action. It re-posts the alert silently and cancels the
   pending nags. Opening the Time's up prompt in the app silences it too.
+
+
+## Break countdown notification
+While a break timer counts down, a silent ongoing notification shows it, using the running-timers channel:
+- a countdown chronometer that auto-dismisses at zero
+- "✕ Cancel" and "+5 min" actions, which open the app and run cancelBreak / extendBreak
+The break card's ✕ Cancel button is always visible, even after the timer has gone off.
+
+## Stat training (rebalanced)
+TRAIN_PER_POINT is 300.
+| Source | Training |
+|---|---|
+| Tracked good time | 1 per minute |
+| Quests | trivial 3 / easy 5 / medium 8 / hard 12 |
+| Subtasks | 2 |
+| Habits | 8 |
+| Good things | 5 |
+| Notes | 1 (INT) |
+Quests, habits and good things each train their own stat:
+- Quests and habits have a "Trains stat" picker. Auto is the default.
+- Auto guesses the stat from keywords in the text (guessStat in game.ts):
+  - STR: exercise, chores
+  - INT: study, read, work
+  - VIT: sleep, food, water, health
+  - WIS: mindfulness, planning, money, people
+- Fallbacks when nothing matches: quests INT, habits and good things VIT.
+
+
+## Class gear & avatar
+- Item ids (`slot:tier`, `leg:N`) are class-agnostic. slotsFor(cls), gearItem(slot, tier, cls) and itemById(id, cls) give each
+  class its own name, icon and stat profile per slot:
+  - Warrior: Greatsword / Warhelm / Plate / Shield / Greaves / Warcloak
+  - Mage: Staff / Wizard Hat / Robes / Spellbook / Slippers / Mantle
+  - Druid: Living Staff / Antler Crown / Hide Armor / Nature Orb / Rootwalkers / Leaf Cloak
+  - Rogue: Dagger / Hood / Leathers / Off-hand Dagger / Soft Boots / Shadow Cloak
+  Gear carries over when you change class.
+- The avatar (Avatar.tsx) is redrawn per class:
+  - chibi head with shiny eyes and blush, plus a class-colored backdrop
+  - a class silhouette (plate + sword + shield / wizard hat + robe + staff + floating tome / antlers + leaf tunic + living staff + nature orb / hood + mask + twin daggers)
+  - tier materials; glow at tier 7+, sparkles at 7+ (more at 11+), pulsing orbs and auras
+  - a rogue's eyes glow at tier 9+
+
+## Neglect bonus (good things)
+neglectBonus in deeds.ts:
+- +5% XP for each day past 2 since a good thing was last done, capped at +50%. Never done = +25%.
+- Shown as a "+X% XP" badge on the Good grid (hidden once done today), and in the reward line or toast.
+
+## Time bank
+- Good tracked time banks 1 minute for every 2 (BANK_RATE), capped at 10 h (BANK_CAP). This covers timers, manual logs and auto-tracked good apps.
+- Spend it on the Track tab (🏦 card → +15m / +30m / +1h per time sink). That raises today's allowance (limitBoosts[today][id]).
+- todayLimit() is used for damage, limit notifications, the app watcher config and tile displays.
+- When at least 15 minutes are banked, limit notifications mention the balance.
+
+## Quick-add difficulty
+Typing a quest shows a 4-chip difficulty row (Trivial / Easy / Medium / Hard, with XP). The last pick sticks, and "!hard" in the text still overrides it.

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../store';
 import { haptic } from '../native';
 import { addDays, dayKey, fmtTime, startOfDay } from '../time';
-import { parseDeed, parseDuration, tallyDeeds } from '../deeds';
+import { neglectBonus, parseDeed, parseDuration, tallyDeeds } from '../deeds';
 import { DeedEditorSheet } from '../components/DeedEditor';
 
 export function Good() {
@@ -90,7 +90,7 @@ function GoodGrid() {
       <div className="row between">
         <div>
           <h3 className="gt-title">Tap each time you do one</h3>
-          <div className="small muted">{todayCount} good things today</div>
+          <div className="small muted">{todayCount} good things today · ones you haven’t done lately give bonus XP</div>
         </div>
         <button className="btn tiny ghost" onClick={() => setEditing(true)}>
           ✏️ Edit
@@ -116,6 +116,10 @@ function GoodGrid() {
               <span className="gt-name">{d.text}</span>
               {t && <span className="gt-count">{p.counted ? t.total : `×${t.times}`}</span>}
               {parseDuration(d.text) && <span className="gt-timed">⏱</span>}
+              {(() => {
+                const nb = neglectBonus(deedLog, d.text);
+                return nb.pct > 0 && !t ? <span className="gt-bonus">+{nb.pct}% XP</span> : null;
+              })()}
             </button>
           );
         })}

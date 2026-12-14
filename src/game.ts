@@ -1,7 +1,7 @@
 import type { Difficulty, Hero, Slot, StatKey } from './types';
 
 import type { Activity } from './types';
-import { classStatBonus, passive } from './classes';
+import { classStatBonus, passive, type ClassId } from './classes';
 
 export const MAX_LEVEL = 150;
 
@@ -26,10 +26,10 @@ export function weeklyGoal(a: Activity): number | undefined {
 export const xpToNext = (level: number) => 100 + 20 * level;
 
 export const STAT_INFO: Record<StatKey, { name: string; color: string; icon: string; desc: string }> = {
-  STR: { name: 'Strength', color: '#f87171', icon: '💪', desc: 'More damage to bosses. Trained by physical activities.' },
-  INT: { name: 'Intellect', color: '#60a5fa', icon: '🧠', desc: '+1% XP per point. Trained by completing tasks.' },
-  VIT: { name: 'Vitality', color: '#4ade80', icon: '❤️', desc: '+5 max HP and less damage taken. Trained by habits.' },
-  WIS: { name: 'Wisdom', color: '#c084fc', icon: '🔮', desc: 'Crit chance and +1% gold per point. Trained by mindful activities.' },
+  STR: { name: 'Strength', color: '#f87171', icon: '💪', desc: 'More damage to bosses. Trained by exercise, chores and physical things.' },
+  INT: { name: 'Intellect', color: '#60a5fa', icon: '🧠', desc: '+1% XP per point. Trained by studying, reading, work and projects.' },
+  VIT: { name: 'Vitality', color: '#4ade80', icon: '❤️', desc: '+5 max HP and less damage taken. Trained by sleep, food, water and health.' },
+  WIS: { name: 'Wisdom', color: '#c084fc', icon: '🔮', desc: 'Crit chance and +1% gold per point. Trained by mindfulness, planning, money and people.' },
 };
 
 export const TITLES = [
@@ -76,7 +76,15 @@ export const TIERS: Tier[] = [
   { name: 'Eternal', color: '#ffffff', trim: '#f472b6', level: 100, price: 2200, glow: '#ffffff' },
 ];
 
-export const SLOTS: { slot: Slot; name: string; icon: string; mult: number; stats: Partial<Record<StatKey, number>> }[] = [
+export interface SlotInfo {
+  slot: Slot;
+  name: string;
+  icon: string;
+  mult: number;
+  stats: Partial<Record<StatKey, number>>;
+}
+
+export const SLOTS: SlotInfo[] = [
   { slot: 'weapon', name: 'Sword', icon: '🗡️', mult: 1.2, stats: { STR: 2 } },
   { slot: 'helmet', name: 'Helm', icon: '⛑️', mult: 0.9, stats: { INT: 1.5 } },
   { slot: 'armor', name: 'Armor', icon: '🛡️', mult: 1.3, stats: { VIT: 2 } },
@@ -84,6 +92,53 @@ export const SLOTS: { slot: Slot; name: string; icon: string; mult: number; stat
   { slot: 'boots', name: 'Boots', icon: '🥾', mult: 0.7, stats: { WIS: 1, INT: 0.5 } },
   { slot: 'cape', name: 'Cape', icon: '🧣', mult: 0.8, stats: { WIS: 1.5 } },
 ];
+
+type ClassSlot = [name: string, icon: string, stats: Partial<Record<StatKey, number>>];
+/** each class's take on the 6 slots: names, icons and which stats the gear gives */
+const CLASS_GEAR: Record<ClassId, Record<Slot, ClassSlot>> = {
+  warrior: {
+    weapon: ['Greatsword', '🗡️', { STR: 2 }],
+    helmet: ['Warhelm', '⛑️', { STR: 0.5, VIT: 1 }],
+    armor: ['Plate', '🛡️', { VIT: 2 }],
+    shield: ['Shield', '🔰', { VIT: 1, STR: 1 }],
+    boots: ['Greaves', '🥾', { STR: 1, WIS: 0.5 }],
+    cape: ['Warcloak', '🧣', { STR: 1, WIS: 0.5 }],
+  },
+  mage: {
+    weapon: ['Staff', '🪄', { INT: 2 }],
+    helmet: ['Wizard Hat', '🎩', { INT: 1.5 }],
+    armor: ['Robes', '👘', { INT: 1, VIT: 1 }],
+    shield: ['Spellbook', '📖', { INT: 1, WIS: 1 }],
+    boots: ['Slippers', '🥿', { INT: 0.5, WIS: 0.5 }],
+    cape: ['Mantle', '🧣', { WIS: 1, INT: 0.5 }],
+  },
+  druid: {
+    weapon: ['Living Staff', '🌿', { VIT: 1, WIS: 1 }],
+    helmet: ['Antler Crown', '🦌', { VIT: 1, WIS: 0.5 }],
+    armor: ['Hide Armor', '🦺', { VIT: 2 }],
+    shield: ['Nature Orb', '🔮', { VIT: 1, WIS: 1 }],
+    boots: ['Rootwalkers', '🥾', { VIT: 1 }],
+    cape: ['Leaf Cloak', '🍃', { WIS: 1.5 }],
+  },
+  rogue: {
+    weapon: ['Dagger', '🔪', { STR: 1, WIS: 1 }],
+    helmet: ['Hood', '🥷', { WIS: 1.5 }],
+    armor: ['Leathers', '🦺', { VIT: 1, WIS: 1 }],
+    shield: ['Off-hand Dagger', '🗡️', { STR: 1, WIS: 0.5 }],
+    boots: ['Soft Boots', '👢', { WIS: 1, INT: 0.5 }],
+    cape: ['Shadow Cloak', '🌑', { WIS: 1.5 }],
+  },
+};
+
+/** slot names/icons/stats for a class (generic adventurer gear when no class) */
+export function slotsFor(cls?: ClassId): SlotInfo[] {
+  if (!cls) return SLOTS;
+  return SLOTS.map((s) => {
+    const [name, icon, stats] = CLASS_GEAR[cls][s.slot];
+    return { ...s, name, icon, stats };
+  });
+}
+export const slotInfo = (slot: Slot, cls?: ClassId) => slotsFor(cls).find((s) => s.slot === slot)!;
 
 export interface Item {
   id: string;
@@ -99,8 +154,8 @@ export interface Item {
   glow?: string;
 }
 
-export function gearItem(slot: Slot, tier: number): Item {
-  const s = SLOTS.find((x) => x.slot === slot)!;
+export function gearItem(slot: Slot, tier: number, cls?: ClassId): Item {
+  const s = slotInfo(slot, cls);
   const t = TIERS[tier];
   const stats: Partial<Record<StatKey, number>> = {};
   for (const [k, v] of Object.entries(s.stats)) stats[k as StatKey] = Math.round(v! * (tier + 1));
@@ -181,10 +236,10 @@ export function bossAt(i: number): Boss {
   };
 }
 
-export function legendaryItem(bossIdx: number): Item {
+export function legendaryItem(bossIdx: number, cls?: ClassId): Item {
   const b = bossAt(bossIdx);
   const tier = Math.min(14, Math.floor(bossIdx * 0.6) + 1);
-  const s = SLOTS.find((x) => x.slot === b.drop.slot)!;
+  const s = slotInfo(b.drop.slot, cls);
   const stats: Partial<Record<StatKey, number>> = {};
   for (const [k, v] of Object.entries(s.stats)) stats[k as StatKey] = Math.round(v! * (tier + 1) + 3 + bossIdx * 0.3);
   return {
@@ -202,11 +257,12 @@ export function legendaryItem(bossIdx: number): Item {
   };
 }
 
-export function itemById(id: string | undefined): Item | undefined {
+/** an owned item, shaped by the hero's class (same ids, so gear carries over when changing class) */
+export function itemById(id: string | undefined, cls?: ClassId): Item | undefined {
   if (!id) return undefined;
-  if (id.startsWith('leg:')) return legendaryItem(Number(id.slice(4)));
+  if (id.startsWith('leg:')) return legendaryItem(Number(id.slice(4)), cls);
   const [slot, tier] = id.split(':');
-  return gearItem(slot as Slot, Number(tier));
+  return gearItem(slot as Slot, Number(tier), cls);
 }
 
 export function totalStats(h: Hero): Record<StatKey, number> {
@@ -214,7 +270,7 @@ export function totalStats(h: Hero): Record<StatKey, number> {
   for (const k of Object.keys(out) as StatKey[]) out[k] = h.stats[k] + h.trained[k];
   for (const [k, v] of Object.entries(classStatBonus(h))) out[k as StatKey] += v!;
   for (const id of Object.values(h.equipped)) {
-    const it = itemById(id);
+    const it = itemById(id, h.cls);
     if (!it) continue;
     for (const [k, v] of Object.entries(it.stats)) out[k as StatKey] += v!;
   }
@@ -293,3 +349,24 @@ export const DEFAULT_DEEDS = [
 ];
 
 export const ACTIVITY_COLORS = ['#22c55e', '#06b6d4', '#8b5cf6', '#f59e0b', '#ec4899', '#3b82f6', '#14b8a6', '#ef4444', '#f97316', '#a3a3a3'];
+
+/** stat-training points per action (TRAIN_PER_POINT per stat point). Tracked time trains 1 per minute. */
+export const TRAIN = {
+  task: { trivial: 3, easy: 5, medium: 8, hard: 12 } as Record<Difficulty, number>,
+  subtask: 2,
+  habit: 8,
+  deed: 5,
+  note: 1,
+};
+
+const STAT_WORDS: [StatKey, RegExp][] = [
+  ['STR', /\b(gym|work ?out|exercise|run|running|jog|lift|weights?|push-?ups?|squats?|plank|pull-?ups?|walk|hike|bike|cycl|swim|sport|yard|mow|move|lift|carry|chores?|clean|tidy|vacuum|laundry|dishes|stairs|steps)/i],
+  ['INT', /\b(study|homework|learn|read|book|code|coding|program|write|essay|research|course|class|lecture|practice|duolingo|language|exam|test|project|report)/i],
+  ['VIT', /\b(sleep|bed|water|drink|eat|meal|cook|veg|fruit|vitamin|meds?|medicine|doctor|dentist|health|shower|teeth|floss|skin|stretch|nap|rest)/i],
+  ['WIS', /\b(meditat|journal|reflect|pray|gratitude|budget|bills?|pay|bank|plan|schedule|call|email|text|mom|dad|family|friend|breathe|breath|look away|screen|declutter|organi[sz]e)/i],
+];
+/** best-guess stat for a task/habit/good thing from its text */
+export function guessStat(text: string, fallback: StatKey): StatKey {
+  for (const [k, re] of STAT_WORDS) if (re.test(text)) return k;
+  return fallback;
+}

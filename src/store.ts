@@ -7,14 +7,14 @@ import type {
 } from './types';
 import {
   ACHIEVEMENTS, AchCtx, DEED_XP, DEFAULT_DEEDS, DIFFICULTY_XP, HABIT_XP, MAX_LEVEL, MILESTONES_H, NOTE_XP,
-  POTION, SUBTASK_XP, TRAIN_PER_POINT, bossAt, critChance, damageReduction, itemById, legendaryItem, maxHp,
+  POTION, SUBTASK_XP, TRAIN, TRAIN_PER_POINT, bossAt, guessStat, critChance, damageReduction, itemById, legendaryItem, maxHp,
   monthlyGoal, titleFor, totalStats, weeklyGoal, xpToNext,
 } from './game';
 import { DAY, MIN, addDays, dayKey, keyToDate, fmtDate, fmtDur, minutesByDay, minutesIn, startOfDay, startOfMonth, startOfWeek, uid } from './time';
 
 import { nextOccurrence } from './recur';
 import { activityNowLine, activityWeekLine, compare, dataStart, diffText, toneIcon } from './insights';
-import { REP_MILESTONES, TIMES_MILESTONES, fmtDeedTotal, parseDeed, tallyDeeds } from './deeds';
+import { REP_MILESTONES, TIMES_MILESTONES, fmtDeedTotal, neglectBonus, parseDeed, tallyDeeds } from './deeds';
 
 // ---------------- helpers ----------------
 export function subtreeIds(tasks: Task[], rootId: string): Set<string> {
@@ -163,6 +163,16 @@ export interface DeedTimer {
   brk?: { id: string; again: boolean; stopLinked: boolean };
 }
 
+/** good minutes per banked minute, and the bank's cap */
+export const BANK_RATE = 2;
+export const BANK_CAP = 600;
+
+/** a time sink's allowance today, including any banked time spent on it */
+export function todayLimit(s: { limitBoosts?: Record<string, Record<string, number>> }, a: Activity): number {
+  if (a.kind !== 'bad' || !a.dailyTarget) return 0;
+  return a.dailyTarget + (s.limitBoosts?.[dayKey()]?.[a.id] ?? 0);
+}
+
 export type Tab = 'track' | 'good' | 'tasks' | 'habits' | 'notes' | 'hero' | 'stats';
 
 export interface Data {
@@ -188,6 +198,10 @@ export interface Data {
   lastDailyReport?: string;
   /** app-usage auto-tracking has been read up to this time */
   usageCursor?: number;
+  /** banked minutes earned from good time, spendable on time-sink allowances */
+  timeBank?: number;
+  /** extra allowance bought with banked time: dayKey -> activityId -> minutes */
+  limitBoosts?: Record<string, Record<string, number>>;
   lastWeeklyReport?: string;
   settings: { haptics: boolean; sounds: boolean; nudges?: NudgeSettings };
 }
@@ -210,6 +224,7 @@ interface Actions {
   useSkill: (id: string) => void;
   /** remove auto-tracked sessions from before their app was linked; heals the hero. Returns minutes removed. */
   cleanBogusAuto: () => number;
+  spendBank: (activityId: string, minutes: number) => void;
   updateSession: (id: string, patch: Partial<Session>) => void;
   saveActivity: (a: Activity) => void;
   deleteActivity: (id: string) => void;
@@ -230,6 +245,7 @@ interface Actions {
   // breaks
   startBreak: (minutes: number, linkedActivityId?: string, repeat?: boolean) => void;
   cancelBreak: (id: string) => void;
+  extendBreak: (id: string, minutes: number) => void;
   snoozeBreak: (id: string, minutes?: number) => void;
   startDeedTimer: (deed: { text: string; emoji: string }, secs: number, brk?: DeedTimer['brk']) => void;
   cancelDeedTimer: () => void;
@@ -333,7 +349,7 @@ function hitBoss(d: Draft, dmg: number) {
   if (h.bossDmg >= boss.hp) {
     const bxp = Math.round(boss.hp * 0.3);
     const bgold = Math.round(boss.hp * 0.2);
-    const drop = legendaryItem(h.bossIndex);
+    const drop = legendaryItem(h.bossIndex, h.cls);
     h.xp += bxp;
     h.totalXp += bxp;
     h.gold += bgold;
@@ -520,9 +536,12 @@ export const useStore = create<State>()(
             if (weekLine) lines.push(weekLine);
           }
           if (r.dmg) lines.push(`⚔️ Hit ${bossAt(s.hero.bossIndex).name} for ${r.dmg}`);
+          const bank0 = s.timeBank ?? 0;
+          const timeBank = Math.min(BANK_CAP, bank0 + minutes / BANK_RATE);
+          if (timeBank - bank0 >= 1) lines.push(`🏦 +${fmtDur(timeBank - bank0)} banked (${fmtDur(timeBank)} total)`);
           commit(
             d,
-            { sessions },
+            { sessions, timeBank },
             {
               kind: 'reward',
               tone: 'good',
@@ -537,7 +556,7 @@ export const useStore = create<State>()(
             },
           );
         } else {
-          const limit = a.dailyTarget ?? 0;
+          const limit = todayLimit(s, a);
           const raw = sinkDamage(minutes, before, after, limit);
           const dmg = raw > 0 ? hurt(d, raw) : 0;
           const w0 = startOfWeek();
@@ -690,6 +709,18 @@ export const useStore = create<State>()(
           h.cooldowns = { ...(h.cooldowns ?? {}), [id]: now + (sk.cooldownH ?? 24) * 3600_000 };
           commit(d, {}, { kind: 'reward', tone: 'good', title: `${skillIcon(sk, rank)} ${skillName(sk, rank)}!`, subtitle: `Rank ${rank}`, gold, hp, lines });
         },
+        spendBank: (activityId, minutes) => {
+          const s = get();
+          const a = s.activities.find((x) => x.id === activityId);
+          const bank = s.timeBank ?? 0;
+          const m = Math.min(Math.floor(bank), Math.round(minutes));
+          if (!a || m <= 0) return;
+          const k = dayKey();
+          const today = { ...(s.limitBoosts?.[k] ?? {}) };
+          today[activityId] = (today[activityId] ?? 0) + m;
+          set({ timeBank: bank - m, limitBoosts: { [k]: today } }); // only today's boosts matter
+          get().toast(`🏦 +${fmtDur(m)} ${a.emoji} ${a.name} allowance today`, 'good');
+        },
         cleanBogusAuto: () => {
           const s = get();
           const bad = new Set(bogusAutoSessions(s).map((x) => x.id));
@@ -752,7 +783,8 @@ export const useStore = create<State>()(
             xp = Math.round(xp * 1.5);
             lines.push('⏰ On time! x1.5');
           }
-          const r = grant(d, xp, Math.round(xp * 0.6), { train: ['INT', isSub ? 8 : 25], src: 'task' });
+          const tStat = t.stat ?? guessStat(t.title, 'INT');
+          const r = grant(d, xp, Math.round(xp * 0.6), { train: [tStat, isSub ? TRAIN.subtask : TRAIN.task[t.difficulty]], src: 'task' });
           if (r.crit) lines.unshift('💥 CRITICAL!');
           if (r.dmg) lines.push(`⚔️ ${r.dmg} damage to ${bossAt(s.hero.bossIndex).name}`);
           // completing a parent completes children
@@ -827,7 +859,7 @@ export const useStore = create<State>()(
           const streak = habitStreak(nh);
           nh.bestStreak = Math.max(h.bestStreak, streak);
           const mult = streakMult(streak);
-          const r = grant(d, Math.round(HABIT_XP * mult), Math.round(HABIT_XP * 0.5 * mult), { train: ['VIT', 20], src: 'habit' });
+          const r = grant(d, Math.round(HABIT_XP * mult), Math.round(HABIT_XP * 0.5 * mult), { train: [nh.stat ?? guessStat(nh.name, 'VIT'), TRAIN.habit], src: 'habit' });
           const lines = [`🔥 ${streak}-day streak${mult > 1 ? ` · x${mult.toFixed(2)} XP` : ''}`];
           if (streak > h.bestStreak && h.bestStreak > 0) lines.push('🏆 New best streak!');
           if (r.crit) lines.unshift('💥 CRITICAL!');
@@ -849,7 +881,7 @@ export const useStore = create<State>()(
           const today0 = startOfDay();
           const todayCount = s.notes.filter((n) => n.createdAt >= today0).length;
           const d = draftOf(s);
-          if (todayCount < 10) grant(d, NOTE_XP, 0, { boss: false, train: ['INT', 3], src: 'note' });
+          if (todayCount < 10) grant(d, NOTE_XP, 0, { boss: false, train: ['INT', TRAIN.note], src: 'note' });
           commit(d, { notes: [{ id: uid(), text: text.trim(), createdAt: Date.now() }, ...s.notes], notesCreated: s.notesCreated + 1 });
           get().toast('💡 Saved', 'good');
         },
@@ -863,6 +895,8 @@ export const useStore = create<State>()(
           set((s) => ({ breaks: [...s.breaks, b], lastBreakMin: minutes }));
           if (linkedActivityId) get().startTimer(linkedActivityId);
         },
+        extendBreak: (id, minutes) =>
+          set((s) => ({ breaks: s.breaks.map((b) => (b.id === id ? { ...b, endsAt: Math.max(b.endsAt, Date.now()) + minutes * MIN, fired: false } : b)) })),
         cancelBreak: (id) => set((s) => ({ breaks: s.breaks.filter((b) => b.id !== id), breakPromptId: s.breakPromptId === id ? null : s.breakPromptId })),
         snoozeBreak: (id, minutes = 5) =>
           set((s) => ({
@@ -887,7 +921,9 @@ export const useStore = create<State>()(
               lines.push(`🏆 ${fmtDeedTotal({ total: m, unit: p.unit, counted: p.counted })} lifetime!`);
             }
           }
-          const r = grant(d, DEED_XP + bonus, 5 + Math.round(bonus / 2), { train: ['VIT', 15], src: 'deed' });
+          const nb = neglectBonus(s.deedLog, deed.text);
+          if (nb.pct) lines.push(nb.days ? `🕰️ First time in ${nb.days} days: +${nb.pct}% XP` : `🆕 First time ever: +${nb.pct}% XP`);
+          const r = grant(d, Math.round(DEED_XP * (1 + nb.pct / 100)) + bonus, 5 + Math.round(bonus / 2), { train: [guessStat(deed.text, 'VIT'), TRAIN.deed], src: 'deed' });
           if (r.crit) lines.unshift('💥 CRITICAL!');
           lines.push(
             `${deed.emoji} ${fmtDeedTotal({ total: todayTotal, unit: p.unit, counted: p.counted })} today · ${fmtDeedTotal({ total: after, unit: p.unit, counted: p.counted })} all time`,
@@ -931,7 +967,9 @@ export const useStore = create<State>()(
               lines.push(`🏆 ${fmtDeedTotal({ total: m, unit: p.unit, counted: p.counted })} lifetime!`);
             }
           }
-          const r = grant(d, DEED_XP + bonus, 5 + Math.round(bonus / 2), { train: ['VIT', 15], src: 'deed' });
+          const nb = neglectBonus(s.deedLog, deed.text);
+          if (nb.pct) lines.push(nb.days ? `🕰️ First time in ${nb.days} days: +${nb.pct}% XP` : `🆕 First time ever: +${nb.pct}% XP`);
+          const r = grant(d, Math.round(DEED_XP * (1 + nb.pct / 100)) + bonus, 5 + Math.round(bonus / 2), { train: [guessStat(deed.text, 'VIT'), TRAIN.deed], src: 'deed' });
           const log: DeedLog = { id: uid(), text: deed.text, emoji: deed.emoji, at: Date.now(), xp: r.xp, gold: r.gold };
           const todayStr = fmtDeedTotal({ total: todayTotal, unit: p.unit, counted: p.counted });
           if (bonus) {
@@ -944,7 +982,7 @@ export const useStore = create<State>()(
             // one undo toast at a time, so rapid taps don't pile up
             toasts: [
               ...st.toasts.filter((t) => !t.undoDeedId),
-              { id: toastSeq++, text: `${deed.emoji} +${r.xp} XP${r.crit ? ' 💥' : ''} · ${todayStr} today`, tone: 'good', undoDeedId: log.id },
+              { id: toastSeq++, text: `${deed.emoji} +${r.xp} XP${nb.pct ? ` (🕰️ +${nb.pct}%)` : ''}${r.crit ? ' 💥' : ''} · ${todayStr} today`, tone: 'good', undoDeedId: log.id },
             ],
           }));
         },
@@ -980,7 +1018,7 @@ export const useStore = create<State>()(
           }),
         buyItem: (id) => {
           const s = get();
-          const it = itemById(id);
+          const it = itemById(id, s.hero.cls);
           if (!it || s.hero.owned.includes(id)) return;
           if (s.hero.gold < it.price) return get().toast('Not enough gold', 'bad');
           if (s.hero.level < it.level) return get().toast(`Requires level ${it.level}`, 'bad');
@@ -1089,7 +1127,7 @@ export const useStore = create<State>()(
               const prev = s.sessions.filter((x) => x.activityId === id);
               const before = minutesIn(prev, t0, t0 + DAY);
               const after = before + minutesIn(added.filter((x) => x.activityId === id), t0, t0 + DAY);
-              const limit = a.dailyTarget ?? 0;
+              const limit = todayLimit(s, a);
               const raw = sinkDamage(g.m, before, after, limit);
               if (raw > 0) hp += hurt(d, raw);
               lines.push(`${a.emoji} ${a.name}: ${fmtDur(g.m)} (${breakdown})`);
@@ -1103,7 +1141,7 @@ export const useStore = create<State>()(
               lines.push(`${a.emoji} ${a.name}: +${fmtDur(g.m)} (${breakdown})`);
             }
           }
-          const patch = { sessions: [...s.sessions, ...added], usageCursor: cursor };
+          const patch = { sessions: [...s.sessions, ...added], usageCursor: cursor, timeBank: Math.min(BANK_CAP, (s.timeBank ?? 0) + good / BANK_RATE) };
           if (bad >= 5) {
             if (hp) lines.push(`${bossAt(s.hero.bossIndex).icon} ${bossAt(s.hero.bossIndex).name} hits you for ${hp}`);
             commit(d, patch, { kind: 'reward', tone: hp ? 'bad' : 'good', title: `📱 ${fmtDur(bad)} in time-sink apps`, subtitle: 'Auto-tracked since you last checked in', hp: hp ? -hp : undefined, xp: xp || undefined, gold: gold || undefined, lines });

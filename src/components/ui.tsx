@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { STAT_INFO } from '../game';
+import type { StatKey } from '../types';
 
 export function useNow(ms = 1000) {
   const [now, setNow] = useState(Date.now());
@@ -94,5 +96,25 @@ export function Empty({ icon, text, children }: { icon: string; text: string; ch
       <p>{text}</p>
       {children}
     </div>
+  );
+}
+
+/** "Trains" stat picker with an Auto option (guessed from the text) */
+export function StatPick({ value, auto, onChange }: { value?: StatKey; auto: StatKey; onChange: (v?: StatKey) => void }) {
+  const keys = Object.keys(STAT_INFO) as StatKey[];
+  return (
+    <label className="field">
+      <span>Trains stat {value ? '' : `(auto: ${STAT_INFO[auto].icon} ${auto})`}</span>
+      <div className="chips">
+        <button className={`chip ${!value ? 'on' : ''}`} onClick={() => onChange(undefined)}>
+          Auto
+        </button>
+        {keys.map((k) => (
+          <button key={k} className={`chip ${value === k ? 'on' : ''}`} onClick={() => onChange(k)}>
+            {STAT_INFO[k].icon} {k}
+          </button>
+        ))}
+      </div>
+    </label>
   );
 }

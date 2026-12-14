@@ -297,4 +297,56 @@ public class TimerNotificationPlugin extends Plugin {
         }
         call.resolve();
     }
+
+    private static final int BREAK_BASE = 900000;
+    private static final int BREAK_RANGE = 40000;
+
+    /** {breaks: [{id, endsAt, title, text}]}: silent countdown notification per running break timer, with Cancel / +5 min */
+    @PluginMethod
+    public void updateBreakCountdowns(PluginCall call) {
+        JSArray list = call.getArray("breaks", new JSArray());
+        NotificationManagerCompat nmc = NotificationManagerCompat.from(getContext());
+        Set<Integer> keep = new HashSet<>();
+        try {
+            for (JSONObject b : list.<JSONObject>toList()) {
+                String id = b.getString("id");
+                int nid = BREAK_BASE + Math.abs(id.hashCode() % BREAK_RANGE);
+                keep.add(nid);
+                Notification n = new NotificationCompat.Builder(getContext(), CHANNEL)
+                        .setSmallIcon(R.drawable.ic_stat_quest)
+                        .setContentTitle(b.optString("title", "⏰ Good-thing timer"))
+                        .setContentText(b.optString("text", "Counting down"))
+                        .setWhen(b.getLong("endsAt"))
+                        .setShowWhen(true)
+                        .setUsesChronometer(true)
+                        .setChronometerCountDown(true)
+                        .setTimeoutAfter(Math.max(1000, b.getLong("endsAt") - System.currentTimeMillis()))
+                        .setOngoing(true)
+                        .setOnlyAlertOnce(true)
+                        .setSilent(true)
+                        .setColor(0xFFF59E0B)
+                        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                        .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+                        .setContentIntent(activityIntent(nid, "track", null))
+                        .addAction(0, "✕ Cancel", activityIntent(nid + BREAK_RANGE, "cancelbreak", id))
+                        .addAction(0, "+5 min", activityIntent(nid + 2 * BREAK_RANGE, "extendbreak", id))
+                        .build();
+                try {
+                    nmc.notify(nid, n);
+                } catch (SecurityException ignored) {
+                }
+            }
+        } catch (Exception e) {
+            call.reject("bad breaks: " + e.getMessage());
+            return;
+        }
+        NotificationManager nm = getContext().getSystemService(NotificationManager.class);
+        if (nm != null) {
+            for (StatusBarNotification sbn : nm.getActiveNotifications()) {
+                int nid = sbn.getId();
+                if (nid >= BREAK_BASE && nid < BREAK_BASE + BREAK_RANGE && !keep.contains(nid)) nm.cancel(nid);
+            }
+        }
+        call.resolve();
+    }
 }

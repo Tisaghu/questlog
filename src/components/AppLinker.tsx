@@ -61,6 +61,31 @@ export function AccessBox() {
   );
 }
 
+/** Track-tab warning: apps are linked but usage access is off (checked on open and when returning to the app) */
+export function UsageAccessWarning() {
+  const linked = useStore((s) => s.activities.some((a) => !a.archived && a.autoApps?.length));
+  const [ok, setOk] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!isNative || !linked) return;
+    const check = () => document.visibilityState === 'visible' && usageAccess().then(setOk);
+    check();
+    document.addEventListener('visibilitychange', check);
+    return () => document.removeEventListener('visibilitychange', check);
+  }, [linked]);
+  if (!linked || ok !== false) return null;
+  return (
+    <div className="warn-box">
+      <b>📱 App tracking is paused</b>
+      <div className="small">
+        Questlog lost <b>usage access</b>, so time in your linked apps isn’t being tracked and you won’t get scrolling nudges. Switch Questlog back on in the list.
+      </div>
+      <button className="btn tiny primary" style={{ marginTop: 8 }} onClick={openUsageSettings}>
+        Turn usage access back on
+      </button>
+    </div>
+  );
+}
+
 function AppIcon({ app }: { app: { label: string; icon?: string } }) {
   return app.icon ? <img className="app-icon" src={app.icon} alt="" /> : <span className="app-icon fallback">{app.label.charAt(0)}</span>;
 }

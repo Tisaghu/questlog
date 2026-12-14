@@ -1,11 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
-import { useStore } from '../store';
+import { BANK_RATE, todayLimit, useStore } from '../store';
 import type { Activity, StatKey } from '../types';
 import { ACTIVITY_COLORS, STAT_INFO, daysInMonth, monthlyGoal, weeklyGoal } from '../game';
 import { haptic } from '../native';
 import { DAY, MIN, addDays, dayKey, fmtClock, fmtDateTime, fmtDur, minutesByDay, minutesIn, startOfDay, startOfMonth, startOfWeek, uid } from '../time';
 import { Bar, Chips, Ring, Sheet, useNow } from '../components/ui';
-import { AppLinkField } from '../components/AppLinker';
+import { AppLinkField, UsageAccessWarning } from '../components/AppLinker';
 import { compare, dataStart, diffText, toneIcon, withRunning } from '../insights';
 
 function useLongPress(onLong: () => void, onTap: () => void) {
@@ -39,7 +39,8 @@ function ActivityTile({ a, onOpen }: { a: Activity; onOpen: () => void }) {
   const logged = useMemo(() => minutesIn(sessions, t0, t0 + DAY, a.id), [sessions, a.id, t0]);
   const live = running ? Math.max(0, (now - Math.max(running.start, t0)) / MIN) : 0;
   const today = logged + live;
-  const target = a.dailyTarget ?? 0;
+  const boosts = useStore((s) => s.limitBoosts);
+  const target = a.kind === 'bad' ? todayLimit({ limitBoosts: boosts }, a) : (a.dailyTarget ?? 0);
   const press = useLongPress(onOpen, () => {
     if (running) haptic.tap();
     else a.kind === 'good' ? haptic.good() : haptic.tap();
@@ -95,7 +96,9 @@ export function Track() {
 
   return (
     <div className="screen">
+      <UsageAccessWarning />
       <TodaySummary />
+      <TimeBank />
       <VsUsual />
       <div className="section-head">
         <h2>⚔️ Good quests</h2>
@@ -219,15 +222,16 @@ function BreakCard() {
                 {b.durationMin}m{a ? ` · ${a.emoji} ${a.name}` : ''}
                 {b.repeat ? ' · 🔁' : ''}
               </span>
-              {b.fired ? (
-                <button className="btn tiny primary" onClick={() => setBreakPrompt(b.id)}>
-                  Log deed
+              <span className="row gap">
+                {b.fired && (
+                  <button className="btn tiny primary" onClick={() => setBreakPrompt(b.id)}>
+                    Log deed
+                  </button>
+                )}
+                <button className="btn tiny ghost danger-text" onClick={() => cancelBreak(b.id)}>
+                  ✕ Cancel
                 </button>
-              ) : (
-                <button className="btn tiny ghost" onClick={() => cancelBreak(b.id)}>
-                  Cancel
-                </button>
-              )}
+              </span>
             </div>
           </div>
         );
@@ -577,3 +581,70 @@ function VsUsual() {
   );
 }
 
+
+function TimeBank() {
+  const bank = useStore((s) => s.timeBank ?? 0);
+  const boosts = useStore((s) => s.limitBoosts);
+  const activities = useStore((s) => s.activities);
+  const sessions = useStore((s) => s.sessions);
+  const [open, setOpen] = useState(() => import.meta.env.DEV && location.hash.includes('bank'));
+  const sinks = activities.filter((a) => !a.archived && a.kind === 'bad' && a.dailyTarget);
+  const t0 = startOfDay();
+  const usedToday = Object.values(boosts?.[dayKey()] ?? {}).reduce((x, y) => x + y, 0);
+  if (bank < 1 && !usedToday) return null;
+  return (
+    <>
+      <div className="card bank-card" onClick={() => setOpen(true)}>
+        <span className="bank-icon">🏦</span>
+        <div className="grow">
+          <b>{fmtDur(Math.floor(bank))} banked</b>
+          <div className="small muted">
+            {usedToday ? `${fmtDur(usedToday)} spent today · ` : ''}Earned from good time. Spend it to extend a time sink’s allowance.
+          </div>
+        </div>
+        <button className="btn tiny primary">Use</button>
+      </div>
+      <Sheet open={open} onClose={() => setOpen(false)} title="🏦 Time bank">
+        <p className="muted small">
+          Every {BANK_RATE} minutes of good activity banks 1 minute. Spend it to raise a time sink’s allowance for today, so going a bit longer doesn’t cost HP.
+        </p>
+        <div className="bank-balance">{fmtDur(Math.floor(bank))}</div>
+        {sinks.length === 0 && <div className="muted">Set a daily limit on a time sink first.</div>}
+        {sinks.map((a) => {
+          const lim = todayLimit({ limitBoosts: boosts }, a);
+          const used = minutesIn(sessions, t0, t0 + DAY, a.id);
+          const boost = boosts?.[dayKey()]?.[a.id] ?? 0;
+          return (
+            <div key={a.id} className="bank-row">
+              <div className="row between">
+                <span>
+                  {a.emoji} <b>{a.name}</b>
+                </span>
+                <span className={`small ${used > lim ? 'danger-text' : 'muted'}`}>
+                  {fmtDur(used)} / {fmtDur(lim)}
+                  {boost ? ` (+${fmtDur(boost)} 🏦)` : ''}
+                </span>
+              </div>
+              <div className="chips">
+                {[15, 30, 60].map((m) => (
+                  <button
+                    key={m}
+                    className="chip"
+                    disabled={bank < m}
+                    onClick={() => {
+                      haptic.good();
+                      useStore.getState().spendBank(a.id, m);
+                    }}
+                  >
+                    +{fmtDur(m)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+        <small className="muted">Spent time only counts today. Time you’ve already gone over before spending still did its damage.</small>
+      </Sheet>
+    </>
+  );
+}

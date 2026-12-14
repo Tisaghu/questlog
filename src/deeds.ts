@@ -63,3 +63,15 @@ export const TIMES_MILESTONES = [10, 25, 50, 100, 250, 500, 1000, 2500];
 export function fmtDeedTotal(t: { total: number; unit: string; counted: boolean }): string {
   return t.counted ? `${t.total.toLocaleString()} ${t.unit}` : `${t.total}× ${t.unit}`;
 }
+
+/** "haven't done it in a while" XP bonus: +5%/day after 2 days, capped at +50%. Never done = +25%. */
+export const NEGLECT = { graceDays: 2, perDay: 5, cap: 50, never: 25 };
+export function neglectBonus(log: DeedLog[], text: string, now = Date.now()): { pct: number; days?: number } {
+  const key = parseDeed(text).key;
+  let last = 0;
+  for (const l of log) if (l.at > last && parseDeed(l.text).key === key) last = l.at;
+  if (!last) return { pct: NEGLECT.never };
+  const days = Math.floor((now - last) / 86_400_000);
+  const pct = Math.min(NEGLECT.cap, Math.max(0, days - NEGLECT.graceDays) * NEGLECT.perDay);
+  return { pct, days };
+}

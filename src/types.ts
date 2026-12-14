@@ -53,6 +53,8 @@ export interface Task {
   due?: number;
   remindAt?: number;
   difficulty: Difficulty;
+  /** stat this quest trains (auto-guessed from the title when unset) */
+  stat?: StatKey;
   done: boolean;
   doneAt?: number;
   createdAt: number;
@@ -73,6 +75,8 @@ export interface Habit {
   createdAt: number;
   bestStreak: number;
   archived?: boolean;
+  /** stat this habit trains (auto-guessed from the name when unset) */
+  stat?: StatKey;
 }
 
 export interface Note {

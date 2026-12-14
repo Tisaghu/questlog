@@ -3,7 +3,8 @@ import { habitStreak, isScheduled, streakMult, useStore } from '../store';
 import type { Habit } from '../types';
 import { haptic } from '../native';
 import { addDays, dayKey, startOfDay, startOfWeek, uid } from '../time';
-import { Empty, Ring, Sheet } from '../components/ui';
+import { Empty, Ring, Sheet, StatPick } from '../components/ui';
+import { guessStat } from '../game';
 
 const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const HABIT_EMOJI = ['💧', '🧘', '🏃', '📖', '🛏️', '🦷', '💊', '🥗', '✍️', '🙏', '🚿', '🌞', '🧹', '📵', '🎹', '🗣️'];
@@ -200,6 +201,7 @@ function HabitEditor({ initial, onClose }: { initial: Habit; onClose: () => void
           </button>
         ))}
       </div>
+      <StatPick value={h.stat} auto={guessStat(h.name, 'VIT')} onChange={(stat) => up({ stat })} />
       <label className="field">
         <span>Reminder time (optional)</span>
         <input type="time" value={h.remindTime ?? ''} onChange={(e) => up({ remindTime: e.target.value || undefined })} />

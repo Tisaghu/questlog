@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { exportData, useStore, type Data } from '../store';
 import type { Slot, StatKey } from '../types';
 import {
-  ACHIEVEMENTS, POTION, SLOTS, STAT_INFO, TIERS, TRAIN_PER_POINT, bossAt, critChance, damageReduction, gearItem, itemById, maxHp,
+  ACHIEVEMENTS, POTION, STAT_INFO, slotsFor, TIERS, TRAIN_PER_POINT, bossAt, critChance, damageReduction, gearItem, itemById, maxHp,
   titleFor, totalStats, xpToNext, type Item,
 } from '../game';
 import { exactAlarmHint, haptic, liveUpdateStatus, openExactAlarmSettings, openLiveUpdateSettings } from '../native';
@@ -14,7 +14,29 @@ import { NudgeSettingsBox } from '../components/AppLinker';
 import { ClassSkillsCard } from '../components/Skills';
 import { classInfo } from '../classes';
 
+function AvatarGallery() {
+  const hero = useStore((s) => s.hero);
+  const classes = [undefined, 'warrior', 'mage', 'druid', 'rogue'] as const;
+  const tiers = [-1, 4, 8, 13];
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4 }}>
+      {classes.flatMap((c) =>
+        tiers.map((t) => {
+          const eq = t < 0 ? {} : Object.fromEntries((['weapon', 'helmet', 'armor', 'shield', 'boots', 'cape'] as const).map((sl) => [sl, `${sl}:${t}`]));
+          return (
+            <div key={`${c}${t}`} style={{ textAlign: 'center', fontSize: 10 }}>
+              <Avatar hero={{ ...hero, cls: c, equipped: eq }} size={110} />
+              <div>{c ?? 'none'} {t < 0 ? 'bare' : TIERS[t].name}</div>
+            </div>
+          );
+        }),
+      )}
+    </div>
+  );
+}
+
 export function HeroScreen() {
+  if (import.meta.env.DEV && location.hash.includes('avatars')) return <AvatarGallery />;
   const hero = useStore((s) => s.hero);
   const achievements = useStore((s) => s.achievements);
   const { allocate, buyPotion } = useStore.getState();
@@ -120,8 +142,8 @@ export function HeroScreen() {
           </button>
         </div>
         <div className="equip-grid">
-          {SLOTS.map((s) => {
-            const it = itemById(hero.equipped[s.slot]);
+          {slotsFor(hero.cls).map((s) => {
+            const it = itemById(hero.equipped[s.slot], hero.cls);
             return (
               <button key={s.slot} className={`equip-slot ${it?.legendary ? 'legendary-border' : ''}`} onClick={() => setSlotPick(s.slot)}>
                 <span className="equip-icon" style={{ color: it?.color }}>
@@ -167,7 +189,7 @@ function Shop({ onClose }: { onClose: () => void }) {
   const buy = useStore((s) => s.buyItem);
   const [slot, setSlot] = useState<Slot>('weapon');
   const [preview, setPreview] = useState<string | null>(null);
-  const prevItem = itemById(preview ?? undefined);
+  const prevItem = itemById(preview ?? undefined, hero.cls);
   return (
     <Sheet open onClose={onClose} title="🛒 Armory">
       <div className="shop-preview">
@@ -183,10 +205,10 @@ function Shop({ onClose }: { onClose: () => void }) {
           )}
         </div>
       </div>
-      <Chips options={SLOTS.map((s) => ({ value: s.slot, label: s.icon }))} value={slot} onChange={(s) => (setSlot(s), setPreview(null))} />
+      <Chips options={slotsFor(hero.cls).map((s) => ({ value: s.slot, label: s.icon }))} value={slot} onChange={(s) => (setSlot(s), setPreview(null))} />
       <div className="shop-list">
         {TIERS.map((_, i) => {
-          const it = gearItem(slot, i);
+          const it = gearItem(slot, i, hero.cls);
           const owned = hero.owned.includes(it.id);
           const locked = hero.level < it.level;
           const afford = hero.gold >= it.price;
@@ -227,8 +249,8 @@ function Shop({ onClose }: { onClose: () => void }) {
 function SlotPicker({ slot, onClose }: { slot: Slot; onClose: () => void }) {
   const hero = useStore((s) => s.hero);
   const equip = useStore((s) => s.equip);
-  const owned = hero.owned.map((id) => itemById(id)!).filter((it) => it && it.slot === slot);
-  const name = SLOTS.find((s) => s.slot === slot)!.name;
+  const owned = hero.owned.map((id) => itemById(id, hero.cls)!).filter((it) => it && it.slot === slot);
+  const name = slotsFor(hero.cls).find((s) => s.slot === slot)!.name;
   return (
     <Sheet open onClose={onClose} title={`Choose ${name.toLowerCase()}`}>
       {owned.length === 0 && <p className="muted">You don’t own any yet. Visit the Armory!</p>}
@@ -343,6 +365,8 @@ function Settings({ onClose }: { onClose: () => void }) {
 
       <h3>Good deeds list (break timer)</h3>
       <DeedListEditor />
+
+      <div className="small muted center">Questlog v{__APP_VERSION__}</div>
 
       <h3>Backup</h3>
       <div className="row gap">
