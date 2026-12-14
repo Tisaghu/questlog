@@ -456,9 +456,6 @@ export function QuickNote() {
   };
   return (
     <>
-      <button className="fab" onClick={() => setOpen(true)} aria-label="Quick note">
-        💡
-      </button>
       <Sheet open={open} onClose={save} title="Quick thought">
         <textarea
           ref={ref}

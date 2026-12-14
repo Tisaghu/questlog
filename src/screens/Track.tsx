@@ -6,6 +6,7 @@ import { haptic } from '../native';
 import { DAY, MIN, addDays, dayKey, fmtClock, fmtDateTime, fmtDur, minutesByDay, minutesIn, startOfDay, startOfMonth, startOfWeek, uid } from '../time';
 import { Bar, Chips, Ring, Sheet, useNow } from '../components/ui';
 import { AppLinkField, UsageAccessWarning } from '../components/AppLinker';
+import { SleepCard } from '../components/Sleep';
 import { compare, dataStart, diffText, toneIcon, withRunning } from '../insights';
 
 function useLongPress(onLong: () => void, onTap: () => void) {
@@ -98,6 +99,7 @@ export function Track() {
     <div className="screen">
       <UsageAccessWarning />
       <TodaySummary />
+      <SleepCard />
       <TimeBank />
       <VsUsual />
       <div className="section-head">

@@ -34,14 +34,16 @@ export const haptic = {
 };
 
 // ---------------- scheduled notifications ----------------
-const CH_REMIND = 'reminders';
+// v2: a channel's importance can't be raised once Android (or the user) demotes it to silent, so reminders moved to a fresh one
+const CH_REMIND = 'reminders_v2';
 const CH_TIMER = 'timer_alerts';
 
 async function setupChannels() {
-  await LocalNotifications.createChannel({ id: CH_REMIND, name: 'Reminders', description: 'Task and habit reminders', importance: 4, vibration: true });
-  try {
-    await LocalNotifications.deleteChannel({ id: 'breaks' });
-  } catch {}
+  await LocalNotifications.createChannel({ id: CH_REMIND, name: 'Reminders', description: 'Task and habit reminders', importance: 4, visibility: 1, vibration: true });
+  for (const old of ['breaks', 'reminders'])
+    try {
+      await LocalNotifications.deleteChannel({ id: old });
+    } catch {}
   await LocalNotifications.createChannel({ id: CH_TIMER, name: 'Timer alerts', description: 'Still going? warnings', importance: 4, vibration: true });
 }
 

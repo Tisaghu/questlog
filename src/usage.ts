@@ -15,6 +15,7 @@ interface AppUsagePlugin {
   listApps(): Promise<{ apps: InstalledApp[] }>;
   getSessions(o: { packages: string[]; from: number; to: number }): Promise<{ sessions: { pkg: string; start: number; end: number; ongoing: boolean }[] }>;
   configureWatcher(cfg: object): Promise<void>;
+  getScreenEvents(o: { from: number; to: number }): Promise<{ events: { on: boolean; at: number }[] }>;
 }
 const AppUsage = registerPlugin<AppUsagePlugin>('AppUsage');
 
@@ -26,6 +27,9 @@ export async function usageAccess(): Promise<boolean | null> {
     return false;
   }
 }
+
+/** screen on/off events (for sleep) */
+export const getScreenEvents = (from: number, to: number) => AppUsage.getScreenEvents({ from, to });
 
 export const openUsageSettings = () => AppUsage.openSettings().catch(() => {});
 

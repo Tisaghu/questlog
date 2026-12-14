@@ -317,3 +317,16 @@ Typing a quest shows a 4-chip difficulty row (Trivial / Easy / Medium / Hard, wi
   - WIS: a small owl on a branch, then a flying owl, then a glowing spirit owl with a halo.
 - A toast fires when any stage goes up. Dev view: #avatars&bodies.
 
+
+## Sleep (v1.4)
+- Track tab card: tap 🛏️ Bed when lying down; "☀️ I'm up" (or just open the app in the morning) opens the morning check.
+- Detection uses screen on/off events from usage access: glances under 3 min are ignored, a 45m+ screen-off stretch is sleep, night wakes up to 90 min join the same night (subtracted as awake time). Sleep can't start before the Bed tap. A short pick-up in the morning that isn't followed by more sleep counts as waking up.
+- With no phone use after lying down (TV, reading), the learned wind-down is added: the median of the last 7 corrections to "fell asleep".
+- No Bed tap: the morning check (4am–2pm, once a day) still estimates last night from 6pm onward.
+- Rewards (once per night): goal met (within 15 min) = 40 XP, 20 gold, VIT training, +25% HP. Within 90 min = 20 XP. Short nights are only logged, with no penalty.
+- Goal 6–9h (default 8h); history with edit/delete.
+
+## Habits clean sweep
+- Completed habits leave today's list (short fade) and return the next day; "✓ Done today (N)" expands them.
+- All habits due that day done (2+ habits): bonus 15 + 10×count XP, once per day.
+- The floating 💡 quick-note button was removed; notes are added from the Notes tab.

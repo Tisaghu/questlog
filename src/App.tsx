@@ -10,6 +10,7 @@ import { Notes } from './screens/Notes';
 import { HeroScreen } from './screens/Hero';
 import { Stats } from './screens/Stats';
 import { haptic } from './native';
+import { SleepReview, useSleepCheck } from './components/Sleep';
 
 const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: 'track', icon: '⏱️', label: 'Track' },
@@ -35,6 +36,8 @@ export function App() {
     const t = setInterval(() => useStore.getState().fireDueBreaks(), 1000);
     return () => clearInterval(t);
   }, []);
+
+  useSleepCheck();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -90,6 +93,7 @@ export function App() {
       <QuickNote />
       <BreakPrompt />
       <DeedTimerOverlay />
+      <SleepReview />
       <Celebration />
       <Toasts />
     </div>

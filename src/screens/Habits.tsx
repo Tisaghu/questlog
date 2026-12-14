@@ -17,6 +17,16 @@ export function Habits() {
   const today = startOfDay();
   const dueToday = habits.filter((h) => isScheduled(h, today));
   const doneToday = dueToday.filter((h) => h.completions[dayKey(today)]).length;
+  // completed habits leave the list (after a short moment to see the check) and come back tomorrow
+  const [fading, setFading] = useState<string[]>([]);
+  const [showDone, setShowDone] = useState(false);
+  const isDone = (h: Habit) => !!h.completions[dayKey(today)];
+  const open = habits.filter((h) => !isDone(h) || fading.includes(h.id));
+  const finished = habits.filter((h) => isDone(h) && !fading.includes(h.id));
+  const onDone = (id: string) => {
+    setFading((f) => [...f, id]);
+    setTimeout(() => setFading((f) => f.filter((x) => x !== id)), 900);
+  };
   const blank = (): Habit => ({ id: uid(), name: '', emoji: '💧', days: [], completions: {}, createdAt: Date.now(), bestStreak: 0 });
 
   return (
@@ -30,7 +40,7 @@ export function Habits() {
         <div>
           <h2>Daily habits</h2>
           <div className="muted small">
-            {dueToday.length === 0 ? 'Nothing scheduled today' : doneToday === dueToday.length ? '🎉 All done today!' : `${dueToday.length - doneToday} left today`}
+            {dueToday.length === 0 ? 'Nothing scheduled today' : doneToday === dueToday.length ? '🎉 All done today!' : `${dueToday.length - doneToday} left today${dueToday.length >= 2 ? ` · finish all for +${15 + dueToday.length * 10} bonus XP` : ''}`}
           </div>
         </div>
         <button className="btn primary" onClick={() => setEditing(blank())}>
@@ -44,16 +54,24 @@ export function Habits() {
           </button>
         </Empty>
       )}
-      {habits.map((h) => (
-        <HabitCard key={h.id} h={h} onOpen={() => setDetail(h.id)} />
+      {open.map((h) => (
+        <HabitCard key={h.id} h={h} fading={fading.includes(h.id)} onDone={() => onDone(h.id)} onOpen={() => setDetail(h.id)} />
       ))}
+      {finished.length > 0 && (
+        <>
+          <button className="btn ghost done-toggle" onClick={() => setShowDone((v) => !v)}>
+            ✓ Done today ({finished.length}) {showDone ? '▴' : '▾'}
+          </button>
+          {showDone && finished.map((h) => <HabitCard key={h.id} h={h} onOpen={() => setDetail(h.id)} />)}
+        </>
+      )}
       {editing && <HabitEditor initial={editing} onClose={() => setEditing(null)} />}
       {detail && <HabitDetail id={detail} onClose={() => setDetail(null)} onEdit={(h) => (setDetail(null), setEditing(h))} />}
     </div>
   );
 }
 
-function HabitCard({ h, onOpen }: { h: Habit; onOpen: () => void }) {
+function HabitCard({ h, onOpen, onDone, fading }: { h: Habit; onOpen: () => void; onDone?: () => void; fading?: boolean }) {
   const toggle = useStore((s) => s.toggleHabit);
   const [pop, setPop] = useState(false);
   const today = startOfDay();
@@ -67,11 +85,12 @@ function HabitCard({ h, onOpen }: { h: Habit; onOpen: () => void }) {
       setPop(true);
       haptic.good();
       setTimeout(() => setPop(false), 700);
+      onDone?.();
     } else haptic.tap();
     toggle(h.id);
   };
   return (
-    <div className={`habit-card ${done ? 'done' : ''} ${!scheduled ? 'off' : ''}`}>
+    <div className={`habit-card ${done ? 'done' : ''} ${!scheduled ? 'off' : ''} ${fading ? 'leaving' : ''}`}>
       <div className="habit-info" onClick={onOpen}>
         <div className="habit-name">
           <span className="habit-emoji">{h.emoji}</span> {h.name}

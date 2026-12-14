@@ -18,6 +18,7 @@ import {
 import { DAY, MIN, addDays, dayKey, keyToDate, fmtDate, fmtDur, minutesByDay, minutesIn, startOfDay, startOfMonth, startOfWeek, uid } from './time';
 
 import { nextOccurrence } from './recur';
+import { DEFAULT_SLEEP_GOAL, sleptMin, type SleepEstimate, type SleepNight } from './sleep';
 import { activityNowLine, activityWeekLine, compare, dataStart, diffText, toneIcon } from './insights';
 import { REP_MILESTONES, TIMES_MILESTONES, fmtDeedTotal, neglectBonus, parseDeed, tallyDeeds } from './deeds';
 
@@ -123,6 +124,8 @@ export interface UIState {
   /** countdown for a timed good thing (not persisted) */
   deedTimer: DeedTimer | null;
   tab: Tab;
+  /** last night's sleep waiting for a ✓ (not persisted) */
+  sleepReview: SleepEstimate | null;
 }
 export interface NudgeSettings {
   enabled: boolean;
@@ -214,6 +217,15 @@ export interface Data {
   /** extra allowance bought with banked time: dayKey -> activityId -> minutes */
   limitBoosts?: Record<string, Record<string, number>>;
   lastWeeklyReport?: string;
+  /** sleep: tapped "Going to bed" at */
+  bedAt?: number;
+  nights?: SleepNight[];
+  /** sleep goal in minutes */
+  sleepGoal?: number;
+  /** day the morning check was answered or skipped */
+  sleepAsked?: string;
+  /** minutes you moved "fell asleep" later than a phone-down bedtime (learns your wind-down) */
+  sleepLags?: number[];
   settings: { haptics: boolean; sounds: boolean; nudges?: NudgeSettings };
 }
 
@@ -286,6 +298,13 @@ interface Actions {
   updateHero: (p: Partial<Hero>) => void;
   // system
   processDays: () => void;
+  goToBed: () => void;
+  cancelBed: () => void;
+  setSleepReview: (e: SleepEstimate | null) => void;
+  logSleep: (n: { start: number; end: number; awakeMin: number; bedAt?: number }, est?: SleepEstimate) => void;
+  skipSleep: () => void;
+  deleteNight: (id: string) => void;
+  setSleepGoal: (min: number) => void;
   processReports: () => void;
   addAutoSessions: (items: { activityId: string; app: string; start: number; end: number }[], cursor: number) => void;
   importData: (d: Data) => void;
@@ -691,6 +710,59 @@ export const useStore = create<State>()(
         breakPromptId: null,
         tab: 'track',
         deedTimer: null,
+        sleepReview: null,
+        goToBed: () => {
+          set({ bedAt: Date.now() });
+          get().toast('😴 Good night! Questlog will work out when you actually fell asleep.', 'info');
+        },
+        cancelBed: () => set({ bedAt: undefined }),
+        setSleepReview: (e) => set({ sleepReview: e }),
+        skipSleep: () => set({ sleepReview: null, sleepAsked: dayKey(), bedAt: undefined }),
+        deleteNight: (id) => set({ nights: (get().nights ?? []).filter((n) => n.id !== id) }),
+        setSleepGoal: (min) => set({ sleepGoal: min }),
+        logSleep: (n, est) => {
+          const s = get();
+          const day = dayKey(n.end);
+          const nights = s.nights ?? [];
+          const prev = nights.find((x) => x.day === day);
+          const night: SleepNight = { id: prev?.id ?? uid(), day, start: n.start, end: n.end, awakeMin: n.awakeMin, bedAt: n.bedAt };
+          const list = [...nights.filter((x) => x.day !== day), night].sort((a, b) => a.end - b.end).slice(-120);
+          const patch: Partial<Data> = { nights: list, bedAt: undefined, sleepAsked: dayKey(), sleepReview: null } as Partial<Data>;
+          // learn the wind-down: how much later than "phone down" you say you fell asleep
+          if (est && est.fromPhone && !est.lastUse && est.bedAt) {
+            const lag = Math.round((n.start - (est.start - est.lagMin * MIN)) / MIN);
+            if (lag >= 0 && lag <= 180) patch.sleepLags = [...(s.sleepLags ?? []), lag].slice(-7);
+          }
+          const mins = sleptMin(night);
+          const goal = s.sleepGoal ?? DEFAULT_SLEEP_GOAL;
+          if (prev) {
+            // editing a night that was already rewarded
+            commit(draftOf(s), patch);
+            s.toast(`🌙 Updated: ${fmtDur(mins)} asleep`, 'info');
+            return;
+          }
+          const d = draftOf(s);
+          const before = list.slice(0, -1).filter((x) => x.day !== day);
+          const met = (x: SleepNight) => sleptMin(x) >= goal - 15;
+          let streak = met(night) ? 1 : 0;
+          if (streak) for (let i = before.length - 1; i >= 0 && met(before[i]) && before[i].day === dayKey(addDays(keyToDate(day).getTime(), -(streak))); i--) streak++;
+          if (mins >= goal - 15) {
+            const r = grant(d, 40, 20, { train: ['VIT', TRAIN.habit], src: 'habit', once: `sleep:${day}` });
+            const heal = Math.round(maxHp(d.hero) * 0.25);
+            d.hero.hp = Math.min(maxHp(d.hero), d.hero.hp + heal);
+            const lines = [`❤️ Well rested: +${heal} HP`, `🎯 Goal ${fmtDur(goal)} reached`];
+            if (streak > 1) lines.push(`🔥 ${streak} rested nights in a row`);
+            if (r.crit) lines.unshift('💥 CRITICAL!');
+            commit(d, patch, { kind: 'reward', tone: 'good', title: `😴 ${fmtDur(mins)} of sleep`, subtitle: 'Well rested', xp: r.xp, gold: r.gold, lines });
+          } else if (mins >= goal - 90) {
+            const r = grant(d, 20, 10, { src: 'habit', once: `sleep:${day}` });
+            commit(d, patch, { kind: 'reward', tone: 'good', title: `🌙 ${fmtDur(mins)} of sleep`, subtitle: `A bit short of your ${fmtDur(goal)} goal`, xp: r.xp, gold: r.gold, lines: [`${fmtDur(goal - mins)} short. Try heading to bed a little earlier tonight.`] });
+          } else {
+            // no penalty for a short night, just logged
+            commit(d, patch);
+            s.toast(`🥱 ${fmtDur(mins)} of sleep logged. Rest up tonight for the bonus.`, 'info');
+          }
+        },
         startDeedTimer: (deed, secs, brk) => {
           const now = Date.now();
           if (brk) get().snoozeBreak(brk.id, Math.ceil(secs / 60) + 1); // hold the break alarm while the countdown runs
@@ -955,9 +1027,27 @@ export const useStore = create<State>()(
           if (r.crit) lines.unshift('💥 CRITICAL!');
           if (r.dmg) lines.push(`⚔️ ${r.dmg} damage to ${bossAt(s.hero.bossIndex).name}`);
           const big = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365].includes(streak);
+          const habits = s.habits.map((x) => (x.id === id ? nh : x));
+          // clean sweep: every habit due that day is done -> one bonus per day
+          const due = habits.filter((x) => !x.archived && isScheduled(x, keyToDate(key).getTime()));
+          const sweepKey = `hall:${key}`;
+          if (due.length >= 2 && due.every((x) => x.completions[key]) && !(d.hero.extrasSeen ?? []).includes(sweepKey)) {
+            const bonus = 15 + due.length * 10;
+            const b = grant(d, bonus, Math.round(bonus / 2), { src: 'habit', once: sweepKey });
+            commit(d, { habits, habitChecks: s.habitChecks + 1 }, {
+              kind: 'reward',
+              tone: 'good',
+              title: '🌟 All habits done!',
+              subtitle: key === dayKey() ? 'Clean sweep today' : 'Clean sweep',
+              xp: r.xp + b.xp,
+              gold: r.gold + b.gold,
+              lines: [`✅ ${due.length}/${due.length} habits`, `🎁 Clean sweep bonus: +${b.xp} XP`, ...lines],
+            });
+            return;
+          }
           commit(
             d,
-            { habits: s.habits.map((x) => (x.id === id ? nh : x)), habitChecks: s.habitChecks + 1 },
+            { habits, habitChecks: s.habitChecks + 1 },
             big
               ? { kind: 'reward', tone: 'good', title: `${h.emoji} ${streak} days of ${h.name}!`, subtitle: 'Streak milestone', xp: r.xp, gold: r.gold, lines }
               : undefined,
@@ -1412,7 +1502,7 @@ export const useStore = create<State>()(
         return st as State;
       },
       partialize: (s) => {
-        const { events, toasts, quickNoteOpen, breakPromptId, tab, deedTimer, ...rest } = s;
+        const { events, toasts, quickNoteOpen, breakPromptId, tab, deedTimer, sleepReview, ...rest } = s;
         const out: Record<string, unknown> = {};
         for (const [k, v] of Object.entries(rest)) if (typeof v !== 'function') out[k] = v;
         return out as unknown as State;

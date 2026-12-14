@@ -100,4 +100,18 @@ export function devHash() {
     useStore.setState({ breaks: [{ id: 'b1', startedAt: now - 15 * MIN, endsAt: now - 1000, durationMin: 15, repeat: true }] });
     useStore.getState().fireDueBreaks();
   }
+  if (p.has('nights')) {
+    const mins = [452, 395, 488, 501, 330, 470];
+    const nights = mins.map((m, i) => {
+      const end = addDays(startOfDay(), -(i + 1)) + 7 * 60 * MIN;
+      return { id: uid(), day: dayKey(end), start: end - m * MIN, end, awakeMin: 0 };
+    });
+    useStore.setState({ nights, sleepLags: [15, 20, 25] });
+  }
+  if (p.has('inbed')) useStore.setState({ bedAt: Date.now() - 95 * MIN });
+  if (p.has('sleepreview'))
+    {
+      const t = startOfDay();
+      useStore.getState().setSleepReview({ bedAt: t - 70 * MIN, lastUse: t - 8 * MIN, start: t - 8 * MIN, end: t + 425 * MIN, firstUse: t + 425 * MIN, awakeMin: 15, blips: 1, lagMin: 0, fromPhone: true });
+    }
 }

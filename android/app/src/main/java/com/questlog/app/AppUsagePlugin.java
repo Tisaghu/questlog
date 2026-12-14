@@ -41,7 +41,9 @@ public class AppUsagePlugin extends Plugin {
     // UsageEvents.Event types (numeric so older API levels compile cleanly)
     private static final int RESUMED = 1;
     private static final int PAUSED = 2;
+    private static final int SCREEN_INTERACTIVE = 15;
     private static final int SCREEN_NON_INTERACTIVE = 16;
+    private static final int KEYGUARD_HIDDEN = 18;
     private static final int KEYGUARD_SHOWN = 17;
     private static final int STOPPED = 23;
     private static final int DEVICE_SHUTDOWN = 26;
@@ -178,6 +180,46 @@ public class AppUsagePlugin extends Plugin {
                 call.resolve(r);
             } catch (Exception ex) {
                 call.reject("getSessions failed: " + ex.getMessage());
+            }
+        }).start();
+    }
+
+    /**
+     * Screen on/off times in [from, to], for working out sleep: {events: [{on, at}]}.
+     * Interactive = the screen is on and in use (lock-screen glances included; short ones are filtered in JS).
+     */
+    @PluginMethod
+    public void getScreenEvents(PluginCall call) {
+        if (!granted()) {
+            call.reject("no usage access");
+            return;
+        }
+        long now = System.currentTimeMillis();
+        long from = num(call, "from", now - 86_400_000L);
+        long to = num(call, "to", now);
+        new Thread(() -> {
+            try {
+                UsageStatsManager usm = (UsageStatsManager) getContext().getSystemService(Context.USAGE_STATS_SERVICE);
+                UsageEvents events = usm.queryEvents(from, to);
+                JSArray out = new JSArray();
+                UsageEvents.Event e = new UsageEvents.Event();
+                while (events.hasNextEvent()) {
+                    events.getNextEvent(e);
+                    int type = e.getEventType();
+                    Boolean on = null;
+                    if (type == SCREEN_INTERACTIVE || type == KEYGUARD_HIDDEN) on = true;
+                    else if (type == SCREEN_NON_INTERACTIVE || type == DEVICE_SHUTDOWN) on = false;
+                    if (on == null) continue;
+                    JSObject o = new JSObject();
+                    o.put("on", on);
+                    o.put("at", e.getTimeStamp());
+                    out.put(o);
+                }
+                JSObject r = new JSObject();
+                r.put("events", out);
+                call.resolve(r);
+            } catch (Exception ex) {
+                call.reject("getScreenEvents failed: " + ex.getMessage());
             }
         }).start();
     }
