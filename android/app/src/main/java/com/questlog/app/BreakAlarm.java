@@ -16,6 +16,8 @@ import androidx.core.app.NotificationManagerCompat;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.Map;
+
 /**
  * Break-timer alarms scheduled with AlarmManager.setAlarmClock: the same mechanism alarm-clock apps use,
  * so Doze / battery saving never delays them and they fire even if Questlog's process is gone.
@@ -25,6 +27,8 @@ public class BreakAlarm extends BroadcastReceiver {
     static final String CHANNEL = "break_alarm";
     private static final String PREFS = "questlog_break_alarms";
     private static final String ACTION_FIRE = "questlog.BREAK_ALARM";
+    private static final String ACTION_SILENCE = "questlog.BREAK_SILENCE";
+    private static final String POSTED = "posted_";
 
     private static SharedPreferences prefs(Context ctx) {
         return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
@@ -64,12 +68,38 @@ public class BreakAlarm extends BroadcastReceiver {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am != null) am.cancel(fireIntent(ctx, nid, null));
         NotificationManagerCompat.from(ctx).cancel(nid);
-        prefs(ctx).edit().remove(String.valueOf(nid)).apply();
+        prefs(ctx).edit().remove(String.valueOf(nid)).remove(POSTED + nid).apply();
+    }
+
+    /** stop the ringing for a break: cancel its pending nags and re-post shown alerts silently */
+    static void silence(Context ctx, String breakId) {
+        SharedPreferences p = prefs(ctx);
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        for (Map.Entry<String, ?> en : p.getAll().entrySet()) {
+            try {
+                JSONObject a = new JSONObject(String.valueOf(en.getValue()));
+                if (!breakId.equals(a.optString("breakId"))) continue;
+                if (en.getKey().startsWith(POSTED)) {
+                    a.put("insistent", false);
+                    a.put("silent", true);
+                    post(ctx, a);
+                } else {
+                    if (am != null) am.cancel(fireIntent(ctx, a.optInt("nid"), null));
+                    p.edit().remove(en.getKey()).apply();
+                }
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     @Override
     public void onReceive(Context ctx, Intent intent) {
         String action = intent.getAction();
+        if (ACTION_SILENCE.equals(action)) {
+            String id = intent.getStringExtra("breakId");
+            if (id != null) silence(ctx, id);
+            return;
+        }
         if (ACTION_FIRE.equals(action)) {
             try {
                 JSONObject a = new JSONObject(intent.getStringExtra("alert"));
@@ -81,9 +111,10 @@ public class BreakAlarm extends BroadcastReceiver {
         }
         // boot / app update: re-arm alarms that are still in the future
         long now = System.currentTimeMillis();
-        for (Object v : prefs(ctx).getAll().values()) {
+        for (Map.Entry<String, ?> en : prefs(ctx).getAll().entrySet()) {
+            if (en.getKey().startsWith(POSTED)) continue;
             try {
-                JSONObject a = new JSONObject(String.valueOf(v));
+                JSONObject a = new JSONObject(String.valueOf(en.getValue()));
                 if (a.optLong("at") > now) arm(ctx, a);
                 else prefs(ctx).edit().remove(String.valueOf(a.optInt("nid"))).apply();
             } catch (Exception ignored) {
@@ -95,7 +126,11 @@ public class BreakAlarm extends BroadcastReceiver {
         TimerNotificationPlugin.ensureBreakChannel(ctx);
         int nid = a.optInt("nid");
         boolean ongoing = a.optBoolean("ongoing");
-        Notification n = new NotificationCompat.Builder(ctx, CHANNEL)
+        boolean silent = a.optBoolean("silent");
+        String breakId = a.optString("breakId");
+        Intent si = new Intent(ctx, BreakAlarm.class).setAction(ACTION_SILENCE).putExtra("breakId", breakId);
+        PendingIntent silencePi = PendingIntent.getBroadcast(ctx, nid + 1, si, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_quest)
                 .setContentTitle(a.optString("title"))
                 .setContentText(a.optString("body"))
@@ -106,12 +141,15 @@ public class BreakAlarm extends BroadcastReceiver {
                 .setOngoing(ongoing) // not ongoing by default: Phone Link only mirrors regular notifications to the PC
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(false)
-                .setContentIntent(openIntent(ctx, nid, a.optString("breakId")))
-                .build();
+                .setContentIntent(openIntent(ctx, nid, breakId))
+                .setSilent(silent);
+        if (!silent) b.addAction(0, "🔕 Silence", silencePi);
+        Notification n = b.build();
         // repeat the alarm sound until it's opened, dismissed or the break is handled
         if (a.optBoolean("insistent")) n.flags |= Notification.FLAG_INSISTENT;
         try {
             NotificationManagerCompat.from(ctx).notify(nid, n);
+            prefs(ctx).edit().putString(POSTED + nid, a.toString()).apply();
         } catch (SecurityException ignored) {
         }
     }

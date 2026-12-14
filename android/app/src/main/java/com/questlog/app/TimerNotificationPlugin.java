@@ -110,6 +110,14 @@ public class TimerNotificationPlugin extends Plugin {
         }
     }
 
+    /** {breakId}: stop the ringing (user has seen the break prompt) */
+    @PluginMethod
+    public void silenceBreak(PluginCall call) {
+        String id = call.getString("breakId");
+        if (id != null) BreakAlarm.silence(getContext(), id);
+        call.resolve();
+    }
+
     /** {nids: number[]}: cancel alarms and remove their notifications */
     @PluginMethod
     public void cancelBreakAlarms(PluginCall call) {

@@ -60,6 +60,7 @@ export function devHash() {
     st.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}';
     document.head.appendChild(st);
   }
+  if (p.has('deedtimer')) useStore.getState().startDeedTimer({ text: 'Look away from screens for 1 min', emoji: '👀' }, 60);
   const cls = p.get('cls');
   if (cls) {
     const h = useStore.getState().hero;

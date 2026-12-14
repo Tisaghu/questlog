@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store';
-import { haptic } from '../native';
+import { haptic, silenceBreak } from '../native';
 import { fmtClock, fmtTime, MIN } from '../time';
 import { maxHp, titleFor, xpToNext } from '../game';
 import { Bar, Sheet, useNow } from './ui';
 import { DeedEditorSheet, Stepper } from './DeedEditor';
-import { parseDeed } from '../deeds';
+import { parseDeed, parseDuration } from '../deeds';
 
 // ---------- count-up number ----------
 function CountUp({ to, prefix = '' }: { to: number; prefix?: string }) {
@@ -436,6 +436,7 @@ export function BreakPrompt() {
   useEffect(() => {
     setCount(null);
     if (id) {
+      silenceBreak(id);
       haptic.alarm();
       const t = setTimeout(() => haptic.alarm(), 1300);
       return () => clearTimeout(t);
@@ -444,7 +445,11 @@ export function BreakPrompt() {
   if (!id || !b) return null;
   const linked = activities.find((a) => a.id === b.linkedActivityId);
   const linkedRunning = linked && running.some((r) => r.activityId === linked.id);
-  const done = (d: { text: string; emoji: string }, again: boolean) => completeBreak(b.id, d, stopLinked, again);
+  const done = (d: { text: string; emoji: string }, again: boolean) => {
+    const secs = parseDuration(d.text);
+    if (secs) useStore.getState().startDeedTimer(d, secs, { id: b.id, again, stopLinked });
+    else completeBreak(b.id, d, stopLinked, again);
+  };
   return (
     <div className="celebrate-backdrop">
       <div className="celebrate pop break-prompt">
@@ -459,7 +464,7 @@ export function BreakPrompt() {
             >
               <span className="big-emoji">{suggestion.emoji}</span>
               <span>{sp.counted ? `${count ?? sp.count} ${sp.unit}` : suggestion.text}</span>
-              <small>Tap when done</small>
+              <small>{parseDuration(suggestion.text) ? 'Tap to start the timer' : 'Tap when done'}</small>
             </button>
             {sp.counted && (
               <div className="row gap center small muted">

@@ -12,8 +12,21 @@ export interface DeedParts {
 }
 
 /** "10 push-ups" -> 10 × push-ups; "15x squats" -> 15 × squats; "Drink water" -> 1 × Drink water */
+const TIME_UNIT = String.raw`(s|secs?|seconds?|m|mins?|minutes?)\b`;
+
+/** seconds, if the deed names a duration: "Look away for 1 min", "Stretch for 2 minutes", "30 sec plank" */
+export function parseDuration(text: string): number | undefined {
+  const m = text.match(new RegExp(String.raw`(\d+(?:\.\d+)?)\s*` + TIME_UNIT, 'i'));
+  if (!m) return undefined;
+  const n = Number(m[1]);
+  const secs = /^s/i.test(m[2]) ? n : n * 60;
+  return secs >= 5 && secs <= 3 * 3600 ? Math.round(secs) : undefined;
+}
+
 export function parseDeed(text: string): DeedParts {
-  const m = text.trim().match(/^(\d+)\s*(?:x|×)?\s+(.+)$/i) ?? text.trim().match(/^(\d+)(?:x|×)\s*(.+)$/i);
+  let m = text.trim().match(/^(\d+)\s*(?:x|×)?\s+(.+)$/i) ?? text.trim().match(/^(\d+)(?:x|×)\s*(.+)$/i);
+  // "5 min meditation" is a duration, not 5 reps
+  if (m && new RegExp('^' + TIME_UNIT, 'i').test(m[2])) m = null;
   const unit = (m ? m[2] : text).trim();
   const key = unit.toLowerCase().replace(/[^a-z0-9]/g, '') || unit.toLowerCase();
   return m ? { count: Number(m[1]), unit, key, counted: true } : { count: 1, unit, key, counted: false };

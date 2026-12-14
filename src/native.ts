@@ -15,6 +15,7 @@ interface TimerNotificationPlugin {
   openPromotionSettings(): Promise<void>;
   setBreakAlarms(o: { alerts: { nid: number; at: number; title: string; body: string; ongoing: boolean; insistent: boolean; breakId: string }[] }): Promise<void>;
   cancelBreakAlarms(o: { nids: number[] }): Promise<void>;
+  silenceBreak(o: { breakId: string }): Promise<void>;
   addListener(event: 'launchAction', cb: (d: { action?: string; activityId?: string }) => void): Promise<PluginListenerHandle>;
 }
 const TimerNotification = registerPlugin<TimerNotificationPlugin>('TimerNotification');
@@ -68,6 +69,11 @@ function desiredNotifications(): LocalNotificationSchema[] {
     }
   }
 
+  if (s.deedTimer) {
+    const t = s.deedTimer;
+    add(`deedtimer-${t.startedAt}`, t.endsAt, `✅ ${t.deed.emoji} Time! ${t.deed.text}`, 'Done! Tap to collect your XP', CH_TIMER, { route: 'good' });
+  }
+
   for (const r of s.running) {
     const a = s.activities.find((x) => x.id === r.activityId);
     if (!a) continue;
@@ -105,6 +111,10 @@ function breakAlerts(id: string, endsAt: number) {
     { key: `nbreak-nag1-${id}`, at: endsAt + 2 * MIN, title: '⏰ Still waiting on your good deed!', body: 'Do one good thing, then log it', ongoing: false, insistent: false },
     { key: `nbreak-nag2-${id}`, at: endsAt + 5 * MIN, title: '⏰ Break timer went off 5 min ago', body: 'Log a good deed or snooze it', ongoing: false, insistent: false },
   ].map((a) => ({ ...a, nid: hashId(a.key), breakId: id }));
+}
+/** stop a break alarm ringing (prompt is open, so the user has noticed) */
+export function silenceBreak(breakId: string) {
+  if (isNative) TimerNotification.silenceBreak({ breakId }).catch(() => {});
 }
 const breakNids = (id: string) => breakAlerts(id, 0).map((a) => a.nid);
 
@@ -230,6 +240,10 @@ function handleAction(d: { action?: string; activityId?: string; route?: string;
     case 'track':
       s.setTab('track');
       break;
+    case 'good':
+      if (s.deedTimer && s.deedTimer.endsAt <= Date.now()) s.finishDeedTimer();
+      else if (!s.deedTimer) s.setTab('good');
+      break;
     case 'tasks':
       s.setTab('tasks');
       break;
@@ -282,7 +296,7 @@ export async function initNative() {
       dismissNotifications(done.flatMap((t) => [hashId(`task-r-${t.id}`), hashId(`task-d-${t.id}`)]));
     }
     if (s.running !== prev.running || s.activities !== prev.activities) syncTimerNotification();
-    if (s.tasks !== prev.tasks || s.habits !== prev.habits || s.breaks !== prev.breaks || s.running !== prev.running) scheduleSync();
+    if (s.tasks !== prev.tasks || s.habits !== prev.habits || s.breaks !== prev.breaks || s.running !== prev.running || s.deedTimer !== prev.deedTimer) scheduleSync();
   });
   syncTimerNotification();
   scheduleSync();

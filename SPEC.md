@@ -204,3 +204,16 @@ Handling or snoozing a break cancels its alarms and notifications.
   - heal on habit or good thing
 - Active effects: timed or charge-based buffs (xp/gold/crit), instant heal, instant gold, boss strike.
   Each has a cooldown of 12–72 h.
+
+
+## Timed good things
+- A deed whose text names a duration ("for 1 min", "2 minutes", "30 sec", "5 min meditation";
+  parseDuration in deeds.ts, from 5 s to 3 h) gets a ⏱ badge. Durations are not counted as reps.
+- Tapping one (in the Good tab or the Time's up prompt) opens a full-screen countdown:
+  - a ring and clock, with the screen kept awake (wake lock)
+  - Cancel / Done early buttons; back = cancel
+  - at zero: a chime plus a buzz, then it's logged with the full reward. From a break prompt, it completes
+    the break, and the break alarm is held (snoozed) while the countdown runs.
+  - a "Time!" notification at the end, in case you leave the app
+- Break alarm: the notification has a 🔕 Silence action. It re-posts the alert silently and cancels the
+  pending nags. Opening the Time's up prompt in the app silences it too.

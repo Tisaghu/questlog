@@ -113,6 +113,8 @@ export interface UIState {
   toasts: Toast[];
   quickNoteOpen: boolean;
   breakPromptId: string | null;
+  /** countdown for a timed good thing (not persisted) */
+  deedTimer: DeedTimer | null;
   tab: Tab;
 }
 export interface NudgeSettings {
@@ -151,6 +153,14 @@ export function bogusAutoSessions(s: { sessions: Session[]; activities: Activity
     since.set(a.id, Number.isFinite(t) ? t : Infinity);
   }
   return s.sessions.filter((x) => x.auto && x.start < (since.get(x.activityId) ?? Infinity));
+}
+
+export interface DeedTimer {
+  deed: { text: string; emoji: string };
+  startedAt: number;
+  endsAt: number;
+  /** started from a break prompt: complete that break when done */
+  brk?: { id: string; again: boolean; stopLinked: boolean };
 }
 
 export type Tab = 'track' | 'good' | 'tasks' | 'habits' | 'notes' | 'hero' | 'stats';
@@ -221,6 +231,9 @@ interface Actions {
   startBreak: (minutes: number, linkedActivityId?: string, repeat?: boolean) => void;
   cancelBreak: (id: string) => void;
   snoozeBreak: (id: string, minutes?: number) => void;
+  startDeedTimer: (deed: { text: string; emoji: string }, secs: number, brk?: DeedTimer['brk']) => void;
+  cancelDeedTimer: () => void;
+  finishDeedTimer: () => void;
   completeBreak: (id: string, deed: { text: string; emoji: string }, stopLinked?: boolean, again?: boolean) => void;
   fireDueBreaks: () => void;
   logDeed: (deed: { text: string; emoji: string }) => void;
@@ -568,6 +581,20 @@ export const useStore = create<State>()(
         quickNoteOpen: false,
         breakPromptId: null,
         tab: 'track',
+        deedTimer: null,
+        startDeedTimer: (deed, secs, brk) => {
+          const now = Date.now();
+          if (brk) get().snoozeBreak(brk.id, Math.ceil(secs / 60) + 1); // hold the break alarm while the countdown runs
+          set({ deedTimer: { deed: { text: deed.text, emoji: deed.emoji }, startedAt: now, endsAt: now + secs * 1000, brk }, breakPromptId: null });
+        },
+        cancelDeedTimer: () => set({ deedTimer: null }),
+        finishDeedTimer: () => {
+          const t = get().deedTimer;
+          if (!t) return;
+          set({ deedTimer: null });
+          if (t.brk) get().completeBreak(t.brk.id, t.deed, t.brk.stopLinked, t.brk.again);
+          else get().logDeed(t.deed);
+        },
 
         setTab: (tab) => set({ tab }),
         shiftEvent: () => set((s) => ({ events: s.events.slice(1) })),
@@ -1162,7 +1189,7 @@ export const useStore = create<State>()(
         return st as State;
       },
       partialize: (s) => {
-        const { events, toasts, quickNoteOpen, breakPromptId, tab, ...rest } = s;
+        const { events, toasts, quickNoteOpen, breakPromptId, tab, deedTimer, ...rest } = s;
         const out: Record<string, unknown> = {};
         for (const [k, v] of Object.entries(rest)) if (typeof v !== 'function') out[k] = v;
         return out as unknown as State;

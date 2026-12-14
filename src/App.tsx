@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useStore, type Tab } from './store';
 import { BreakPrompt, Celebration, HeroStrip, QuickNote, RunningBanner, Toasts } from './components/overlays';
 import { Track } from './screens/Track';
+import { DeedTimerOverlay } from './components/DeedTimer';
 import { Good } from './screens/Good';
 import { Tasks } from './screens/Tasks';
 import { Habits } from './screens/Habits';
@@ -88,6 +89,7 @@ export function App() {
       </nav>
       <QuickNote />
       <BreakPrompt />
+      <DeedTimerOverlay />
       <Celebration />
       <Toasts />
     </div>
