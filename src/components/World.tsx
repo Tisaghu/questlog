@@ -9,7 +9,8 @@ import type { Slot } from '../types';
 import { bossAt, heroPower, slotsFor, titleFor } from '../game';
 import { WEAPON_KINDS, affixText, weaponKind } from '../gear';
 import { ZONES, currentZone, dungeonBossPower, invasion, mechText, powerFactor, zonePower, zoneRating } from '../world';
-import { MATS, RECIPES, STAT_MAT, canAfford, costText, type Recipe } from '../crafting';
+import { MATS, RECIPES, STAT_MAT, canAfford, type Recipe } from '../crafting';
+import { MatArt, CostView } from '../art/MatArt';
 import { EGG, PET_MAX, petBonusText, petForm, petStage, petXpToNext, speciesById, type Pet } from '../pets';
 import { FLOOR_TEXT, bossHp, dungeonOf, floorNeed } from '../dungeons';
 import { darkBase, darkPerMin, newShadow, shadowName, weekScore } from '../shadow';
@@ -157,7 +158,7 @@ export function ZoneCard() {
           <span className={`rating ${rating.tone}`}>{rating.label}</span>
         </div>
         <div className="small muted">
-          Monsters: {z.mobs.map(([n, e]) => `${e} ${n}`).join(' · ')} · drop {MATS[z.mat].emoji} {MATS[z.mat].name}
+          Monsters: {z.mobs.map(([n, e]) => `${e} ${n}`).join(' · ')} · drop <MatArt id={z.mat} size={14} /> {MATS[z.mat].name}
         </div>
         {inv && (
           <div className={`invasion ${inv.id === z.id ? 'here' : ''}`} style={{ ['--ic' as string]: inv.color }}>
@@ -210,7 +211,7 @@ function WorldMap({ onClose }: { onClose: () => void }) {
                   Lv {z.level}+ · power {zonePower(z)} {open && <span className={`rating ${rating.tone}`}>{rating.label}</span>}
                 </div>
                 <div className="small muted">
-                  👹 Bosses {bossesDone}/3{bossesDone === 3 ? ' ✓' : ''} · {z.dungeon.emoji} Dungeon{clears ? ` ×${clears}` : ''} · {MATS[z.mat].emoji}
+                  👹 Bosses {bossesDone}/3{bossesDone === 3 ? ' ✓' : ''} · {z.dungeon.emoji} Dungeon{clears ? ` ×${clears}` : ''} · <MatArt id={z.mat} size={14} />
                 </div>
               </div>
               {z.id === cur ? (
@@ -276,7 +277,7 @@ export function DungeonCard() {
           </div>
         </div>
         <div className="row between">
-          <Info label="Rewards">A piece from {def.boss}’s loot table, 2 gems, gold chest, lots of {MATS[z.mat].emoji}, maybe a unique, legendary or egg</Info>
+          <Info label="Rewards">A piece from {def.boss}’s loot table, 2 gems, gold chest, lots of <MatArt id={z.mat} size={14} /> {MATS[z.mat].name}, maybe a unique, legendary or egg</Info>
           <div className="col gap">
             <button className="btn primary" disabled={!keys} onClick={() => (haptic.good(), enterDungeon())}>
               🗝️ Enter ({keys})
@@ -491,7 +492,7 @@ export function CraftingCard() {
         <div className="mat-grid">
           {shown.map((k) => (
             <div key={k} className={`mat ${(mats[k] ?? 0) ? '' : 'none'}`} title={MATS[k].from} style={{ ['--mc' as string]: MATS[k].color }}>
-              <span>{MATS[k].emoji}</span>
+              <span><MatArt id={k} size={26} /></span>
               <b>{mats[k] ?? 0}</b>
               <small>{MATS[k].name}</small>
             </div>
@@ -516,7 +517,7 @@ export function CraftingCard() {
               <div className="grow">
                 <b>{rc.name}</b>
                 <div className="small muted">{rc.desc}</div>
-                <div className={`small ${ok ? '' : 'danger-text'}`}>{costText(cost)}</div>
+                <div className={`small ${ok ? '' : 'danger-text'}`}><CostView cost={cost} /></div>
               </div>
               <button className={`btn tiny ${ok ? 'primary' : ''}`} disabled={!ok} onClick={() => (rc.id === 'forge' ? setForge(true) : (haptic.good(), craft(rc.id)))}>
                 {rc.id === 'forge' ? 'Forge…' : 'Craft'}
@@ -555,7 +556,7 @@ function ForgeSheet({ recipe, onClose }: { recipe: Recipe; onClose: () => void }
         </div>
       )}
       <div className={`small ${ok ? '' : 'danger-text'}`} style={{ margin: '10px 0' }}>
-        Cost: {costText(cost)}
+        Cost: <CostView cost={cost} />
       </div>
       <button className="btn primary wide" disabled={!ok} onClick={() => (haptic.good(), craft('forge', { slot, wk }), onClose())}>
         ⚒️ Forge {slot === 'weapon' ? weaponKind(hero.cls, wk).name : slotsFor(hero.cls).find((s) => s.slot === slot)!.name}

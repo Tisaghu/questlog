@@ -1,4 +1,6 @@
 import { ZoneScene } from './ZoneScene';
+import { MatArt } from './MatArt';
+import { MATS } from '../crafting';
 import { ZONES } from '../world';
 import { ChestArt } from './ChestArt';
 // Dev-only gallery of the hero art: open /artlab.html#tiers, #weapons, #stats, #mix
@@ -71,6 +73,19 @@ function Lab() {
             </div>
           );
         })}
+      </div>
+    );
+  }
+  if (view.startsWith('mats')) {
+    return (
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        {Object.entries(MATS).map(([id, m]) => (
+          <div className="cell" key={id}>
+            <MatArt id={id} size={size} />
+            <b>{m.name}</b>
+            <MatArt id={id} size={20} />
+          </div>
+        ))}
       </div>
     );
   }

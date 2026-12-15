@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { useStore } from '../store';
 import type { Hero, Task } from '../types';
 import { MATS } from '../crafting';
+import { MatAmt, MatArt } from '../art/MatArt';
 import { petStage } from '../pets';
 import {
   BUILDINGS, DECOR, EPIC_MIN_SUBTASKS, MAX_BLEVEL, TROPHY_SLOTS, buildingById, epicReward, homeOf, pending, production, upgradeCostB, type BuildingId,
@@ -313,9 +314,9 @@ export function HomeScene({ onPick }: { onPick: (id: BuildingId) => void }) {
 const costLine = (h: Hero, id: BuildingId, lv: number) => {
   const c = upgradeCostB(id, lv);
   const home = homeOf(h);
-  const parts: [string, boolean][] = [[`${c.gold} 🪙`, h.gold >= c.gold], [`${c.timber} 🪵`, home.timber >= c.timber]];
-  for (const [k, v] of Object.entries(c.mats)) parts.push([`${v} ${MATS[k].emoji}`, (h.mats?.[k] ?? 0) >= v]);
-  if (c.shards) parts.push([`${c.shards} 💎`, (h.shards ?? 0) >= c.shards]);
+  const parts: [string, boolean, ReactNode][] = [[`g`, h.gold >= c.gold, `${c.gold} 🪙`], ['t', home.timber >= c.timber, `${c.timber} 🪵`]];
+  for (const [k, v] of Object.entries(c.mats)) parts.push([k, (h.mats?.[k] ?? 0) >= v, <MatAmt id={k} n={v} size={14} />]);
+  if (c.shards) parts.push(['s', (h.shards ?? 0) >= c.shards, `${c.shards} 💎`]);
   return parts;
 };
 
@@ -401,8 +402,7 @@ function BuildingSheet({ id, onClose }: { id: BuildingId; onClose: () => void })
             <b>Ready to collect:</b>{' '}
             {Object.keys(pd.got).length
               ? Object.entries(pd.got)
-                  .map(([k, v]) => (k === 'gold' ? `🪙 ${v}` : k === 'gem' ? `💎 ${v}` : `${MATS[k].emoji} ${v}`))
-                  .join(' · ')
+                  .map(([k, v]) => <span key={k} className="mat-amt">{k === 'gold' ? `🪙 ${v}` : k === 'gem' ? `💎 ${v}` : <><MatArt id={k} size={14} />{v}</>}</span>)
               : 'nothing yet'}
           </div>
           <Bar value={pd.hours} max={prod.cap} color={pd.full ? '#22c55e' : '#a78bfa'} height={5} />
@@ -415,8 +415,8 @@ function BuildingSheet({ id, onClose }: { id: BuildingId; onClose: () => void })
       {!max && (
         <>
           <div className="cost-row">
-            {cost.map(([t, ok]) => (
-              <span key={t} className={`pill ${ok ? '' : 'red'}`}>
+            {cost.map(([key, ok, t]) => (
+              <span key={key} className={`pill ${ok ? '' : 'red'}`}>
                 {t}
               </span>
             ))}

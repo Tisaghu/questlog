@@ -978,3 +978,7 @@ main[data-dir='prev'] .screen { animation: slideFromLeft 0.22s ease; }
 
 .btn.heroic { background: linear-gradient(135deg, #7c2d12, #f97316); color: #fff; border-color: #f9731688; }
 .invasion-pill { margin-left: 6px; background: #f9731633; color: #fdba74; font-size: 11px; }
+
+.mat-art { display: inline-block; vertical-align: -3px; flex: none; }
+.mat-amt { display: inline-flex; align-items: center; gap: 3px; margin-right: 8px; white-space: nowrap; }
+.cost-view { display: inline-flex; flex-wrap: wrap; align-items: center; }
