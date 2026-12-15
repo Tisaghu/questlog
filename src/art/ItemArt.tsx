@@ -51,30 +51,31 @@ function pathPts(d: string, out: [number, number][]) {
   let m: RegExpExecArray | null;
   let cx = 0, cy = 0;
   while ((m = re.exec(d))) {
+    const rel = m[1] !== m[1].toUpperCase();
     const cmd = m[1].toUpperCase();
     const n = (m[2].match(/-?\d*\.?\d+(?:e-?\d+)?/g) ?? []).map(Number);
-    const take = (k: number, off: number) => {
+    // relative commands offset every point in a segment from where the segment starts
+    const pt = (x: number, y: number, ox: number, oy: number): [number, number] => (rel ? [x + ox, y + oy] : [x, y]);
+    const step = (k: number) => {
       for (let i = 0; i + k <= n.length; i += k) {
-        cx = n[i + off];
-        cy = n[i + off + 1];
-        out.push([cx, cy]);
+        const [ox, oy] = [cx, cy];
+        for (let j = 0; j < k; j += 2) out.push(pt(n[i + j], n[i + j + 1], ox, oy));
+        [cx, cy] = pt(n[i + k - 2], n[i + k - 1], ox, oy);
       }
     };
-    if (cmd === 'M' || cmd === 'L' || cmd === 'T') take(2, 0);
-    else if (cmd === 'Q' || cmd === 'S') {
-      for (let i = 0; i + 4 <= n.length; i += 4) out.push([n[i], n[i + 1]]), out.push([(cx = n[i + 2]), (cy = n[i + 3])]);
-    } else if (cmd === 'C') {
-      for (let i = 0; i + 6 <= n.length; i += 6) out.push([n[i], n[i + 1]], [n[i + 2], n[i + 3]], [(cx = n[i + 4]), (cy = n[i + 5])]);
-    } else if (cmd === 'A') {
+    if (cmd === 'M' || cmd === 'L' || cmd === 'T') step(2);
+    else if (cmd === 'Q' || cmd === 'S') step(4);
+    else if (cmd === 'C') step(6);
+    else if (cmd === 'A') {
       for (let i = 0; i + 7 <= n.length; i += 7) {
         const [rx, ry] = [n[i], n[i + 1]];
-        const [x, y] = [n[i + 5], n[i + 6]];
+        const [x, y] = pt(n[i + 5], n[i + 6], cx, cy);
         out.push([x - rx, y - ry], [x + rx, y + ry]);
         cx = x;
         cy = y;
       }
-    } else if (cmd === 'H') n.forEach((v) => out.push([(cx = v), cy]));
-    else if (cmd === 'V') n.forEach((v) => out.push([cx, (cy = v)]));
+    } else if (cmd === 'H') n.forEach((v) => out.push([(cx = rel ? cx + v : v), cy]));
+    else if (cmd === 'V') n.forEach((v) => out.push([cx, (cy = rel ? cy + v : v)]));
   }
 }
 /** collect points from a JSX tree (paths, circles, ellipses, lines, rects), skipping glow-only groups */

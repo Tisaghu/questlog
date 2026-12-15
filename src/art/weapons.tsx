@@ -851,7 +851,7 @@ function scythe(x: X, w: G, hx: number, hy: number): ReactNode {
       <Edge a={a} d={`M${hx + 4} ${top - 2} Q${hx + L * 0.6} ${top - 18} ${hx + L + 2} ${top + 8}`} w={1} />
       <S a={a} d={`M${hx - 4} ${top - 2} L${hx + 4} ${top - 2} L${hx + 4} ${top + 14} L${hx - 4} ${top + 14}Z`} m={accent(w)} sw={0.7} />
       {t >= 6 && gl(x, <path d={`M${hx + 6} ${top + 4} Q${hx + L * 0.6} ${top - 12} ${hx + L + 6} ${top + 8}`} stroke={glow} strokeWidth="1" fill="none" filter={a.url('glow')} />)}
-      {t >= 9 && [0, 1, 2].map((i) => <path key={i} d={`M${hx - 3} ${top + 20 + i * 8} q-6 2 -8 8`} stroke="#65a30d" strokeWidth="1.4" fill="none" />)}
+      {t >= 9 && [0, 1, 2].map((i) => <path key={i} d={`M${hx - 3} ${top + 20 + i * 8} Q${hx - 9} ${top + 22 + i * 8} ${hx - 11} ${top + 28 + i * 8}`} stroke="#65a30d" strokeWidth="1.4" fill="none" />)}
     </g>
   );
 }
