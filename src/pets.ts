@@ -45,6 +45,12 @@ export const SPECIES: Species[] = [
   { id: 'dragon', name: 'Dragon', stages: ['🦎', '🐲', '🐉'], stageNames: ['Wyrmling', 'Drake', 'Elder Dragon'], stat: 'STR', rarity: 'mythic', fx: { k: 'xp', per: 0.4 }, color: '#ef4444' },
   { id: 'phoenix', name: 'Phoenix', stages: ['🐤', '🐦', '🐦‍🔥'], stageNames: ['Ember Chick', 'Firebird', 'Phoenix'], stat: 'VIT', rarity: 'mythic', fx: { k: 'healOn', per: 0.12, src: ['habit', 'deed'] }, color: '#f97316' },
   { id: 'unicorn', name: 'Unicorn', stages: ['🐴', '🦄', '🦄'], stageNames: ['Foal', 'Unicorn', 'Starlight Unicorn'], stat: 'WIS', rarity: 'mythic', fx: { k: 'loot', per: 1.5 }, color: '#e879f9' },
+  { id: 'raven', name: 'Raven', stages: ['🐦‍⬛', '🐦‍⬛', '🐦‍⬛'], stageNames: ['Fledgling', 'Raven', 'Storm Raven'], stat: 'INT', rarity: 'common', fx: { k: 'xp', per: 0.4, src: ['note', 'deed'] }, color: '#6366f1' },
+  { id: 'lynx', name: 'Lynx', stages: ['🐱', '🐈', '🐆'], stageNames: ['Lynx Kitten', 'Lynx', 'Ghost Lynx'], stat: 'STR', rarity: 'common', fx: { k: 'mobs', per: 1 }, color: '#d6c3a0' },
+  { id: 'moonhound', name: 'Moonhound', stages: ['🐶', '🐕', '🌕'], stageNames: ['Moon Pup', 'Moonhound', 'Hound of the Night Sky'], stat: 'WIS', rarity: 'rare', fx: { k: 'gold', per: 0.9 }, color: '#818cf8' },
+  { id: 'koi', name: 'Koi', stages: ['🐟', '🐠', '🐉'], stageNames: ['Fry', 'Koi', 'Dragon Koi'], stat: 'WIS', rarity: 'rare', fx: { k: 'loot', per: 1 }, color: '#fb7185' },
+  { id: 'kirin', name: 'Kirin', stages: ['🐴', '🦄', '🦄'], stageNames: ['Kirin Foal', 'Kirin', 'Celestial Kirin'], stat: 'VIT', rarity: 'mythic', fx: { k: 'xp', per: 0.3, src: ['habit', 'task'] }, color: '#fbbf24' },
+  { id: 'levcalf', name: 'Leviathan Calf', stages: ['🐟', '🐬', '🐋'], stageNames: ['Deep Fry', 'Leviathan Calf', 'Young Leviathan'], stat: 'STR', rarity: 'mythic', fx: { k: 'boss', per: 0.8 }, color: '#0ea5e9' },
 ];
 // zone pets: only from a town's Exalted reward (never from random eggs)
 export const ZONE_PETS: Species[] = [
