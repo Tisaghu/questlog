@@ -1253,14 +1253,36 @@ export function offhand(x: X): ReactNode {
   const h = kite ? 112 + Math.min(16, (t - 4) * 2) : 70;
   const wd = kite ? 25 + Math.min(4, t - 4) : 26;
   const top = cy - h * 0.45;
-  const d = kite
-    ? `M${cx - wd} ${top} Q${cx} ${top - 8} ${cx + wd} ${top} Q${cx + wd + 2} ${top + h * 0.45} ${cx} ${top + h} Q${cx - wd - 2} ${top + h * 0.45} ${cx - wd} ${top}Z`
-    : `M${cx - wd} ${top} Q${cx} ${top - 6} ${cx + wd} ${top} L${cx + wd} ${top + h * 0.45} Q${cx + wd} ${top + h * 0.85} ${cx} ${top + h} Q${cx - wd} ${top + h * 0.85} ${cx - wd} ${top + h * 0.45}Z`;
-  const inner = xf(d, (px, py) => [cx + (px - cx) * 0.84, top + h * 0.42 + (py - top - h * 0.42) * 0.88]);
+  // named shields keep their own outline: a tall tower, a heater, a spiked round, a pavise, a crescent-topped, a hex, a winged and a scalloped shield
+  const sst = s.style ?? 0;
+  const SHAPES: Record<number, string> = {
+    1: `M${cx - wd - 4} ${top - 4} L${cx + wd + 4} ${top - 4} L${cx + wd + 4} ${top + h - 10} Q${cx} ${top + h + 4} ${cx - wd - 4} ${top + h - 10}Z`,
+    2: `M${cx - wd - 2} ${top} L${cx + wd + 2} ${top} Q${cx + wd + 4} ${top + h * 0.55} ${cx} ${top + h * 0.82} Q${cx - wd - 4} ${top + h * 0.55} ${cx - wd - 2} ${top}Z`,
+    3: ellipse(cx, top + h * 0.42, wd + 6, wd + 6),
+    4: `M${cx - wd} ${top - 6} L${cx - wd * 0.4} ${top} L${cx + wd * 0.4} ${top} L${cx + wd} ${top - 6} L${cx + wd + 2} ${top + h * 0.75} Q${cx} ${top + h * 0.9} ${cx - wd - 2} ${top + h * 0.75}Z`,
+    5: `M${cx - wd - 6} ${top - 10} Q${cx} ${top + 14} ${cx + wd + 6} ${top - 10} Q${cx + wd + 4} ${top + h * 0.5} ${cx} ${top + h} Q${cx - wd - 4} ${top + h * 0.5} ${cx - wd - 6} ${top - 10}Z`,
+    6: `M${cx} ${top - 8} L${cx + wd + 4} ${top + h * 0.12} L${cx + wd + 4} ${top + h * 0.62} L${cx} ${top + h * 0.85} L${cx - wd - 4} ${top + h * 0.62} L${cx - wd - 4} ${top + h * 0.12}Z`,
+    8: `M${cx - wd} ${top} Q${cx - wd * 0.5} ${top - 10} ${cx} ${top} Q${cx + wd * 0.5} ${top - 10} ${cx + wd} ${top} Q${cx + wd + 8} ${top + h * 0.3} ${cx + wd - 2} ${top + h * 0.5} Q${cx + wd + 6} ${top + h * 0.65} ${cx} ${top + h} Q${cx - wd - 6} ${top + h * 0.65} ${cx - wd + 2} ${top + h * 0.5} Q${cx - wd - 8} ${top + h * 0.3} ${cx - wd} ${top}Z`,
+  };
+  const d =
+    SHAPES[sst] ??
+    (kite
+      ? `M${cx - wd} ${top} Q${cx} ${top - 8} ${cx + wd} ${top} Q${cx + wd + 2} ${top + h * 0.45} ${cx} ${top + h} Q${cx - wd - 2} ${top + h * 0.45} ${cx - wd} ${top}Z`
+      : `M${cx - wd} ${top} Q${cx} ${top - 6} ${cx + wd} ${top} L${cx + wd} ${top + h * 0.45} Q${cx + wd} ${top + h * 0.85} ${cx} ${top + h} Q${cx - wd} ${top + h * 0.85} ${cx - wd} ${top + h * 0.45}Z`);
+  const inner = sst === 3 ? ellipse(cx, top + h * 0.42, (wd + 6) * 0.84, (wd + 6) * 0.84) : xf(d, (px, py) => [cx + (px - cx) * 0.84, top + h * 0.42 + (py - top - h * 0.42) * 0.88]);
   const acc = accent(s);
   const fieldC = x.g.cape.on ? x.g.cape.f.c[2] : x.rim;
   return (
     <g>
+      {sst === 3 &&
+        Array.from({ length: 8 }, (_, i) => {
+          const an = (i / 8) * Math.PI * 2;
+          const R = wd + 6;
+          const cy0 = top + h * 0.42;
+          return <S key={'sp' + i} a={a} d={`M${f1(cx + Math.cos(an - 0.16) * R)} ${f1(cy0 + Math.sin(an - 0.16) * R)} L${f1(cx + Math.cos(an) * (R + 9))} ${f1(cy0 + Math.sin(an) * (R + 9))} L${f1(cx + Math.cos(an + 0.16) * R)} ${f1(cy0 + Math.sin(an + 0.16) * R)}Z`} m={s.m} sw={0.6} />;
+        })}
+      {sst === 7 &&
+        [-1, 1].map((sd) => <S key={'wg' + sd} a={a} d={`M${cx + sd * (wd - 4)} ${top + 6} Q${cx + sd * (wd + 18)} ${top - 4} ${cx + sd * (wd + 26)} ${top - 22} Q${cx + sd * (wd + 22)} ${top + 2} ${cx + sd * (wd + 14)} ${top + 12} Q${cx + sd * (wd + 20)} ${top + 14} ${cx + sd * (wd + 20)} ${top + 26} Q${cx + sd * (wd + 10)} ${top + 26} ${cx + sd * (wd + 2)} ${top + 34}Z`} m={accent(s)} sw={0.8} />)}
       {t >= 12 &&
         [-1, 1].map((sd) => <S key={sd} a={a} d={`M${cx + sd * (wd - 4)} ${top + 10} Q${cx + sd * (wd + 22)} ${top - 10} ${cx + sd * (wd + 30)} ${top - 30} Q${cx + sd * (wd + 22)} ${top + 10} ${cx + sd * (wd + 4)} ${top + 34}Z`} m={s.m} sw={0.8} />)}
       <S a={a} d={d} m={s.m} sw={1.3} />
@@ -1272,12 +1294,12 @@ export function offhand(x: X): ReactNode {
       ) : (
         <path d={`M${cx} ${top + 10} L${cx} ${top + h - 16} M${cx - wd * 0.6} ${top + h * 0.3} L${cx + wd * 0.6} ${top + h * 0.3}`} stroke={a.url('m-' + acc.name)} strokeWidth={kite ? 4 : 3.4} strokeLinecap="round" />
       )}
-      <path d={`M${cx} ${top + 10} L${cx} ${top + h - 16} M${cx - wd * 0.6} ${top + h * 0.3} L${cx + wd * 0.6} ${top + h * 0.3}`} stroke={BLK} strokeWidth="0.6" opacity="0.6" />
-      <Edge a={a} d={`M${cx + wd - 2} ${top + 2} Q${cx + wd} ${top + h * 0.45} ${cx + 4} ${top + h - 4}`} w={1.6} />
-      <Rivets a={a} pts={[[cx - wd + 5, top + 4], [cx + wd - 5, top + 4], [cx, top + h - 7]]} r={1.3} />
+      {!SHAPES[sst] && <path d={`M${cx} ${top + 10} L${cx} ${top + h - 16} M${cx - wd * 0.6} ${top + h * 0.3} L${cx + wd * 0.6} ${top + h * 0.3}`} stroke={BLK} strokeWidth="0.6" opacity="0.6" />}
+      {!SHAPES[sst] && <Edge a={a} d={`M${cx + wd - 2} ${top + 2} Q${cx + wd} ${top + h * 0.45} ${cx + 4} ${top + h - 4}`} w={1.6} />}
+      {!SHAPES[sst] && <Rivets a={a} pts={[[cx - wd + 5, top + 4], [cx + wd - 5, top + 4], [cx, top + h - 7]]} r={1.3} />}
       {t >= 6 && <S a={a} d={ellipse(cx, top + h * 0.3, 4.4, 4.4)} m={acc} />}
       {t >= 7 && gl(x, <circle cx={cx} cy={top + h * 0.3} r="3" fill={glow} filter={a.url('glow')} />)}
-      {t >= 8 &&
+      {t >= 8 && !SHAPES[sst] && sst !== 7 &&
         [-1, 1].map((sd) => <S key={sd} a={a} d={`M${cx + sd * (wd - 2)} ${top + 2} L${cx + sd * (wd + 8)} ${top - 10} L${cx + sd * (wd - 8)} ${top - 2}Z`} m={s.m} sw={0.7} />)}
       {t >= 10 && gl(x, <path d={inner} fill="none" stroke={glow} strokeWidth="0.9" filter={a.url('glow')} opacity="0.75" />)}
       {t >= 13 && gl(x, <path d={`M${cx - 10} ${top + 30} L${cx - 4} ${top + 44} L${cx - 9} ${top + 56}`} stroke={glow} strokeWidth="1.1" fill="none" filter={a.url('glow')} />)}
