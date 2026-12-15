@@ -25,6 +25,7 @@ import { BountiesCard, ChestsCard, CraftingCard, DungeonCard, MasteryCard, PetBu
 import { GearIcon } from '../art/ItemArt';
 import { nextLevelGift } from '../game';
 import { ChronicleCard } from '../components/Chronicle';
+import { StatArt } from '../art/StatArt';
 import { Medal } from '../art/Medal';
 import { JourneyCard } from '../components/Journey';
 
@@ -151,7 +152,9 @@ export function HeroScreen() {
         </div>
         {(Object.keys(STAT_INFO) as StatKey[]).map((k) => (
           <div key={k} className="stat-line">
-            <span className="stat-icon">{STAT_INFO[k].icon}</span>
+            <span className="stat-icon">
+              <StatArt stat={k} size={30} />
+            </span>
             <div className="grow">
               <div className="row between">
                 <b>
@@ -380,7 +383,9 @@ function SpendPoints({ onClose }: { onClose: () => void }) {
         const next = BODY_STEPS[stage + 1];
         return (
           <div key={k} className="stat-line">
-            <span className="stat-icon">{STAT_INFO[k].icon}</span>
+            <span className="stat-icon">
+              <StatArt stat={k} size={30} />
+            </span>
             <div className="grow">
               <b>
                 {STAT_INFO[k].name} <span style={{ color: STAT_INFO[k].color }}>{st[k]}</span>

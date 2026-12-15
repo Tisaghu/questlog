@@ -251,7 +251,7 @@ main { padding: 0 12px; }
 .boss-name { font-weight: 800; font-size: 16px; margin-bottom: 5px; }
 .stat-line { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .stat-line .small.muted { margin-top: 3px; }
-.stat-icon { font-size: 22px; }
+.stat-icon { font-size: 22px; line-height: 0; }
 .equip-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
 .equip-slot { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px; border-radius: 14px; background: var(--bg2); border: 1px solid var(--line); text-align: center; }
 .equip-icon { font-size: 22px; }
