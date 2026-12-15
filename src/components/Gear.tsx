@@ -13,6 +13,29 @@ import { Avatar } from './Avatar';
 import { Bar, Chips, Sheet } from './ui';
 import { BonusSummary } from './Progression';
 import { SocketRow, LootTableSheet } from './Loot';
+import { bossSetName, bossSetSteps, wornSets } from '../bosssets';
+import { keyOfLoot, lootById as bdLoot } from '../bossloot';
+import { fxText } from '../talents';
+
+function SetInfo({ bd }: { bd?: string }) {
+  const hero = useStore((s) => s.hero);
+  const l = bdLoot(bd);
+  if (!l || l.from.kind === 'rep') return null;
+  const key = keyOfLoot(l.id);
+  const n = wornSets(hero).get(key) ?? 0;
+  return (
+    <div className="luck-box">
+      <b>
+        🧩 {bossSetName(key)} · {n} worn
+      </b>
+      {bossSetSteps(key).map((st) => (
+        <div key={st.pieces} className={`small set-step ${n >= st.pieces ? 'on' : ''}`}>
+          <b>{st.pieces} pieces:</b> {st.fx.map((f) => fxText(f)).join(' · ')}
+        </div>
+      ))}
+    </div>
+  );
+}
 import { ALL_LOOT, lootById } from '../bossloot';
 import { gemEmoji } from '../gems';
 import { townOf } from '../town';
@@ -328,6 +351,7 @@ function ItemSheet({ uid, onClose }: { uid: string; onClose: () => void }) {
           </div>
         )}
         <SocketRow uid={g.uid} />
+        <SetInfo bd={g.bd} />
         {canUp && <Bar value={g.plus} max={MAX_PLUS} color={color} height={4} />}
       </div>
       <div className="item-actions">

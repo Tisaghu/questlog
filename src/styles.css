@@ -772,3 +772,24 @@ button.codex-item { width: 100%; text-align: left; color: inherit; }
 .focus-pill { font-size: 12px; font-weight: 700; color: #4ade80; background: #22c55e1f; border: 1px solid #22c55e55; border-radius: 999px; padding: 3px 10px; }
 .boss-card.paused, .adv-card.paused { opacity: 0.75; }
 .adv-card.focused { border-color: #4ade8088; }
+
+/* ---- grind: luck, marks, sets, pin, fanfare (v1.8) ---- */
+.luck-box { background: #ffffff0a; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 4px; }
+.set-step { padding: 4px 0; opacity: 0.55; }
+.set-step.on { opacity: 1; color: #4ade80; }
+.pin-card { display: flex; flex-direction: column; gap: 6px; border-color: #a78bfa55; }
+.pin-card.almost { border-color: #fbbf24aa; box-shadow: 0 0 18px #fbbf2433; }
+.pin-card.ready { border-color: #22c55e; box-shadow: 0 0 20px #22c55e44; }
+.pin-icon { font-size: 30px; }
+.almost-text { color: #fbbf24; font-weight: 700; animation: glowtext 1.6s ease-in-out infinite; }
+@keyframes glowtext { 50% { opacity: 0.6; } }
+.fanfare-backdrop { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--rc) 35%, transparent), #000d 70%); }
+.fanfare-rays { position: absolute; inset: -50%; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--rc) 11%, transparent) 0deg 10deg, transparent 10deg 20deg); animation: spin 18s linear infinite; pointer-events: none; opacity: 0.5; }
+.fanfare-card { position: relative; width: min(330px, 86vw); min-height: 300px; perspective: 900px; }
+.fanfare-card > div { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 22px 18px; text-align: center; }
+.fanfare-back { background: linear-gradient(135deg, #2a2440, #151225); border: 2px solid var(--rc); font-size: 64px; transform: rotateY(-180deg); animation: flipOut 0.7s ease-in both; }
+.fanfare-front { position: relative !important; background: linear-gradient(160deg, #241f38, #131022); border: 2px solid var(--rc); box-shadow: 0 0 40px var(--rc), inset 0 0 30px color-mix(in srgb, var(--rc) 25%, transparent); animation: flipIn 0.7s 0.55s ease-out both; }
+.fanfare-icon { font-size: 54px; filter: drop-shadow(0 0 14px var(--rc)); animation: bob 2s ease-in-out infinite; }
+@keyframes flipOut { 0% { transform: scale(0.6) rotateY(0); } 40% { transform: scale(1.05) rotateY(0); } 100% { transform: scale(1) rotateY(-180deg); } }
+@keyframes flipIn { from { transform: rotateY(180deg); } to { transform: rotateY(0); } }
+@keyframes spin { to { transform: rotate(360deg); } }

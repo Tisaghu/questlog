@@ -10,6 +10,7 @@ import { BONUS, TROPHY_SLOTS, homeOf } from './homestead';
 import { damageReduction, equippedGear } from './game';
 import { specsFor, type Fx } from './talents';
 import { petBonus } from './pets';
+import { bossSetFx } from './bosssets';
 
 const matches = (src: Src[] | 'all' | undefined, x?: Src) => !src || src === 'all' || (!!x && src.includes(x));
 
@@ -52,6 +53,8 @@ export function allFx(h: Hero): Fx[] {
     const set = setById(id);
     if (set) for (const b of set.bonuses) if (n >= b.pieces) out.push(...b.fx.map((f) => ({ ...f, src: f.src ?? 'all' }) as Fx));
   }
+  // boss sets (pieces from one boss's loot table)
+  out.push(...bossSetFx(h).map((f) => ({ ...f, src: f.src ?? 'all' }) as Fx));
   // active pet
   const pet = h.pets?.find((p) => p.uid === h.pet);
   if (pet) {

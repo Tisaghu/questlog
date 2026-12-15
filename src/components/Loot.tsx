@@ -1,15 +1,17 @@
 // Boss loot tables, re-fights, gem sockets and the gem pouch.
 import { useState } from 'react';
-import { useStore, advFocus, bossTarget, refightHp } from '../store';
+import { useStore, advFocus, bossTarget, lootUnlocked, refightHp } from '../store';
 import type { Hero } from '../types';
 import { bossAt, heroPower, slotsFor } from '../game';
 import { RARITY, WHEN_TEXT, affixRange } from '../gear';
-import { BONUS_ROLL, SIGNATURE_REPEAT, dungeonTable, lootChance, storyTable, type BossLoot } from '../bossloot';
+import { BONUS_ROLL, MARKS, RARE_PITY, SIGNATURE_REPEAT, dungeonTable, markCost, markZone, rareChance, storyTable, tableKey, type BossLoot } from '../bossloot';
+import { bossSetName, bossSetSteps, wornSets } from '../bosssets';
+import { fxText } from '../talents';
 import { GEMS, GEM_MAXQ, GEM_QUALITIES, GEM_TYPES, combineCost, gemEmoji, gemId, gemName, gemText, parseGem } from '../gems';
 import { dungeonLootTier, storyLootTier } from '../loot';
 import { ZONES, bossPower, powerFactor } from '../world';
 import { haptic } from '../native';
-import { Sheet } from './ui';
+import { Bar, Sheet } from './ui';
 
 const SRC_NAME: Record<string, string> = { timer: 'tracked time', task: 'quests', habit: 'habits', deed: 'deeds', note: 'notes' };
 /** "+8–14% XP from quests" */
@@ -60,10 +62,39 @@ export function LootTableSheet({ kind, i, onClose }: { kind: 'story' | 'dungeon'
   const tier = kind === 'story' ? storyLootTier(i) : dungeonLootTier(i);
   const title = kind === 'story' ? `${bossAt(i).icon} ${bossAt(i).name}` : `${ZONES[i].dungeon.bossEmoji} ${ZONES[i].dungeon.boss}`;
   const slotName = (s: string) => slotsFor(hero.cls).find((x) => x.slot === s)?.name ?? s;
+  const { buyLoot, setPin } = useStore.getState();
+  const key = tableKey(kind, i);
+  const dry = hero.luck?.[key] ?? 0;
+  const z = markZone(kind, i);
+  const marks = hero.marks?.[z] ?? 0;
+  const open = table[0] ? lootUnlocked(hero, table[0]) : false;
+  const worn = wornSets(hero).get(key) ?? 0;
+  const pr = rareChance(table, dry);
+  const regW = table.filter((x) => !x.rare).reduce((a, x) => a + x.weight, 0);
+  const pieceChance = (l: BossLoot) => (l.rare ? pr : ((1 - pr) * l.weight) / regW);
   return (
     <Sheet open onClose={onClose} title={`📜 ${title}`}>
+      <div className="luck-box">
+        <div className="row between">
+          <b>🍀 Luck</b>
+          <span className="small muted">
+            {dry}/{RARE_PITY} · {Math.round(rareChance(table, dry) * 100)}% rare next kill
+          </span>
+        </div>
+        <Bar value={dry} max={RARE_PITY - 1} color="linear-gradient(90deg,#22c55e,#fbbf24)" height={6} />
+        <div className="small muted">Every kill without the 🌟 rare piece makes it likelier; it’s guaranteed by kill {RARE_PITY}.</div>
+      </div>
+      <div className="luck-box">
+        <div className="row between">
+          <b>🎖️ {ZONES[z].name} Marks</b>
+          <span className="pill gold">{marks}</span>
+        </div>
+        <div className="small muted">
+          {kind === 'story' ? `First kill +${MARKS.first}, re-fights +${MARKS.refight}` : `Each clear +${MARKS.dungeon}`}. Spend them below on the exact piece you want{open ? '' : ' (opens once you’ve beaten this boss)'}.
+        </div>
+      </div>
       <p className="small muted">
-        Every kill drops 1 piece from this table ({Math.round(BONUS_ROLL * 100)}% chance of a 2nd). Each drop rolls its bonuses, so a second copy can be stronger: the <b>roll %</b> shows how close to perfect it is.
+        Every kill drops 1 piece from this table ({Math.round(BONUS_ROLL * 100)}% chance of a 2nd regular piece). Each drop rolls its bonuses, so a second copy can be stronger: the <b>roll %</b> shows how close to perfect it is.
         {kind === 'story' && ` Its 👑 legendary ${bossAt(i).drop.name} drops on the first kill, then ${Math.round(SIGNATURE_REPEAT * 100)}% of re-fights.`}
       </p>
       <div className="shop-list">
@@ -75,7 +106,7 @@ export function LootTableSheet({ kind, i, onClose }: { kind: 'story' | 'dungeon'
               <div className="grow">
                 <div className="row between">
                   <b style={{ color }}>{l.name}</b>
-                  <span className={`pill ${l.rare ? 'gold' : 'purple'}`}>{Math.round(lootChance(table, l.id) * 100)}%</span>
+                  <span className={`pill ${l.rare ? 'gold' : 'purple'}`}>{Math.round(pieceChance(l) * 100)}%</span>
                 </div>
                 <div className="small muted">
                   {l.rare ? '🌟 Rare · Legendary' : 'Epic'} · {slotName(l.slot)}
@@ -88,11 +119,28 @@ export function LootTableSheet({ kind, i, onClose }: { kind: 'story' | 'dungeon'
                 <div className="small" style={{ color: o.n ? '#4ade80' : undefined }}>
                   {o.n ? `✓ In your bag${o.n > 1 ? ` ×${o.n}` : ''} · best roll ${o.best}%` : o.found ? '📖 Found before (not in your bag)' : <span className="muted">Not found yet</span>}
                 </div>
+                <div className="row gap" style={{ marginTop: 4 }}>
+                  <button className="btn tiny primary" disabled={!open || marks < markCost(l)} onClick={() => (haptic.good(), buyLoot(l.id))}>
+                    🎖️ Buy · {markCost(l)}
+                  </button>
+                  <button className={`btn tiny ${hero.pin?.id === l.id ? '' : 'ghost'}`} onClick={() => (haptic.tap(), setPin(hero.pin?.id === l.id ? undefined : { k: 'loot', id: l.id }))}>
+                    {hero.pin?.id === l.id ? '📌 Pinned' : '📌 Pin'}
+                  </button>
+                </div>
               </div>
             </div>
           );
         })}
       </div>
+      <h3>
+        🧩 {bossSetName(key)} ({worn}/{table.length} worn)
+      </h3>
+      <div className="small muted">Wear several pieces from this table at once for set bonuses.</div>
+      {bossSetSteps(key).map((st) => (
+        <div key={st.pieces} className={`small set-step ${worn >= st.pieces ? 'on' : ''}`}>
+          <b>{st.pieces} pieces:</b> {st.fx.map((f) => fxText(f)).join(' · ')}
+        </div>
+      ))}
     </Sheet>
   );
 }
@@ -124,6 +172,9 @@ export function BossCard() {
           </div>
           <div className="small muted">
             {Math.max(0, t.hp - t.dmg)} / {t.hp} HP · {found}/3 loot found{!t.refight && <> · 👑 {t.boss.drop.name}</>}
+          </div>
+          <div className="small muted">
+            🍀 Luck {hero.luck?.[tableKey('story', t.i)] ?? 0}/{RARE_PITY} · 🎖️ {hero.marks?.[markZone('story', t.i)] ?? 0} marks
           </div>
         </div>
       </div>

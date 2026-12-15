@@ -166,6 +166,14 @@ export interface Hero {
   ascensions?: number;
   /** where your actions go: the boss (default) or your adventure. Not both. */
   focus?: 'boss' | 'adventure';
+  /** bad-luck protection: kills without the rare piece, per loot table ("s4", "d2") */
+  luck?: Record<string, number>;
+  /** boss marks per zone (spent on loot-table pieces) */
+  marks?: Record<number, number>;
+  /** the one thing you're chasing (shown on Track) */
+  pin?: { k: 'loot' | 'bld' | 'rep'; id: string };
+  /** best drops ever (legendary / unique), newest last */
+  best?: { name: string; rarity: import('./gear').Rarity; at: number; from?: string; uq?: boolean }[];
   /** current adventure (mob hunt) */
   adventure?: import('./adventures').ActiveAdventure;
   adventuresDone?: number;
@@ -246,7 +254,7 @@ export type CelebrationEvent =
   | { kind: 'achievement'; name: string; desc: string; icon: string }
   | { kind: 'boss'; name: string; icon: string; xp: number; gold: number; drop?: string; lines?: string[]; refight?: boolean }
   | { kind: 'knockout'; goldLost: number }
-  | { kind: 'loot'; name: string; rarity: import('./gear').Rarity; icon: string; color: string; lines: string[] }
+  | { kind: 'loot'; name: string; rarity: import('./gear').Rarity; icon: string; color: string; lines: string[]; big?: boolean; from?: string; uq?: boolean }
   | { kind: 'adventure'; title: string; emoji: string; xp: number; gold: number; loot?: string; lootColor?: string }
   | { kind: 'ascend'; n: number }
   | {

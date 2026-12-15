@@ -408,3 +408,11 @@ Hero tab has 3 sub-tabs: 🛡️ Hero · 🗺️ World · 🎒 Items. The nav ba
 - Your actions go to **either** the boss **or** your adventure, never both (`hero.focus`). The default is the boss. Starting an adventure asks whether to focus on it. Switching is free and keeps all progress.
 - Not affected: dungeon floors, bounties, town quests, bestiary, materials, gems, drops and reputation keep counting from every action. Rewards with no source (e.g. clean-sweep bonuses) always hit the boss.
 - Boss and adventure cards show 🎯 Focus / ⏸️ Waiting, with a one-tap switch.
+
+## The grind: luck, marks, sets, pinned goal, fanfare (v1.8)
+- **Pace:** boss HP is ×1.3 (325·(i+1)^1.45). Rare chase pieces have weight 1 (story) / 2.5 (dungeon), down from 1.5 / 4, but roll 2 tiers above their table.
+- **Luck (bad-luck protection, `hero.luck[tableKey]`):** the first piece of every kill is the rare one with probability base + 0.8% per dry kill, and it's guaranteed on kill 15 (RARE_PITY). The 20% bonus piece is always a regular one. That averages about one rare per 9–10 kills. Shown on the boss card and in the loot table.
+- **Marks (`hero.marks[zone]`):** a story first kill gives +5, a re-fight +2, a dungeon clear +6. In a loot table, buy any piece for 10 (or 30 for the rare) once you've beaten that boss.
+- **Boss sets (bosssets.ts):** each loot table is a set (slots are distinct). Story tables give bonuses at 2 and 3 pieces; dungeon tables at 2, 4 and 6. Bonuses come from the rare piece's affixes plus XP, scaled by zone. They're shown in the loot table and on the item sheet.
+- **Pinned goal (`hero.pin`):** a loot piece, a building upgrade or a town's next rep rank. It shows on Track with progress, "Almost there!" at 80% or more, and a one-tap Buy/Upgrade when it's affordable. You can pin from loot tables, building sheets and the reputation sheet.
+- **Fanfare:** every legendary/unique you obtain gets a full-screen card-flip reveal (rarity glow, rays, confetti, a heavy then a success vibration). It plays after the action's other pop-ups and is logged in `hero.best` (last 30), shown as "Best drops" on the Hero tab.

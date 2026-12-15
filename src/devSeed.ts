@@ -1,6 +1,6 @@
 // Dev-only helpers: open http://localhost:5173/#tab=hero&seed to preview with sample data.
 import { dungeonLootTier, makeBossLoot, rollDrop, storyLootTier } from './loot';
-import { lootById } from './bossloot';
+import { lootById, storyTable } from './bossloot';
 import { bonusesFor, stat } from './effects';
 import { contractsFor, goalText, qmStock, townOf } from './town';
 import { currentZone } from './world';
@@ -428,6 +428,69 @@ export function devHash() {
       g().craft('forge', { slot: 'boots' });
       const fg = g().hero.inventory![n0];
       log('forged', fg?.rarity, fg?.slot, 'sockets', fg?.gems?.length);
+    } catch (e) {
+      log('ERROR', String(e), (e as Error).stack);
+    }
+  }
+  if (p.has('grind')) {
+    const h = useStore.getState().hero;
+    const t = storyTable(4);
+    const g1 = makeBossLoot(t[0], storyLootTier(4));
+    const g2 = makeBossLoot(t[1], storyLootTier(4));
+    const now = Date.now();
+    useStore.setState({
+      hero: {
+        ...h,
+        bossIndex: Math.max(h.bossIndex, 14),
+        inventory: [...(h.inventory ?? []), g1, g2],
+        equipped: { ...h.equipped, [t[0].slot]: g1.uid, [t[1].slot]: g2.uid },
+        luck: { s4: 11, s13: 3 },
+        marks: { 1: 26, 4: 7 },
+        pin: { k: 'loot', id: t[2].id },
+        best: [
+          { name: 'Crown of Lists', rarity: 'legendary', at: now - 5 * 86400e3, from: 'Drowned Scrollkeeper' },
+          { name: 'Doomscroll Breaker', rarity: 'epic', at: now - 2 * 86400e3, from: 'Epic Quest', uq: true },
+        ],
+      },
+    });
+  }
+  if (p.has('fanfare')) {
+    useStore.setState({ events: [{ kind: 'loot', name: 'Tinker’s Perfect Hands', rarity: 'legendary', icon: '', color: RARITY.legendary.color, lines: ['+42 STR · +18 VIT', '🌟 A rare chase piece · roll 87%'], big: true, from: 'Clockwork Overseer' }] });
+  }
+  if (p.has('smoke6')) {
+    const g = () => useStore.getState();
+    const log = (...a: unknown[]) => console.log('SMOKE6', ...a);
+    try {
+      const h0 = g().hero;
+      useStore.setState({ hero: { ...h0, bossIndex: 6, refight: { i: 4, dmg: 0 }, focus: 'boss', adventure: undefined, inventory: [], luck: {}, marks: {} } });
+      // refight boss 4 a lot: check pity guarantee + marks
+      let maxDry = 0, rares = 0;
+      for (let k = 0; k < 200; k++) {
+        const t = bossTarget(g().hero);
+        useStore.setState({ hero: { ...g().hero, refight: { i: 4, dmg: t.hp - 1 }, inventory: [] }, events: [] });
+        g().quickLog({ text: 'kill', emoji: '⚔️' });
+        const dry = g().hero.luck?.s4 ?? 0;
+        maxDry = Math.max(maxDry, dry);
+        if (dry === 0) rares++;
+      }
+      log('200 refights: rares', rares, 'max dry streak', maxDry, 'marks z1', g().hero.marks?.[1], 'best drops', g().hero.best?.length);
+      // fanfare event present?
+      log('big events seen in last kill?', JSON.stringify(g().events.filter((e) => e.kind === 'loot').map((e) => e.name)));
+      // buy
+      const id = storyTable(4)[2].id;
+      useStore.setState({ hero: { ...g().hero, inventory: [], marks: { 1: 31 } }, events: [] });
+      g().buyLoot(id);
+      log('bought rare', g().hero.inventory?.[0]?.bd, g().hero.inventory?.[0]?.rarity, 'marks left', g().hero.marks?.[1], 'fanfare', g().events.some((e) => e.kind === 'loot' && e.big));
+      g().buyLoot(id);
+      log('second buy blocked marks', g().hero.marks?.[1], g().hero.inventory?.length);
+      // set bonus
+      const t = storyTable(4);
+      const items = t.map((l) => makeBossLoot(l, storyLootTier(4)));
+      const base = JSON.stringify(bonusesFor(g().hero));
+      useStore.setState({ hero: { ...g().hero, inventory: items, equipped: { ...g().hero.equipped, ...Object.fromEntries(items.map((x) => [x.slot, x.uid])) } } });
+      log('set: before', base.slice(0, 120));
+      log('set: after ', JSON.stringify(bonusesFor(g().hero)).slice(0, 120));
+      log('boss hp #0, #5', bossTarget({ ...g().hero, refight: undefined, bossIndex: 0 }).hp, bossTarget({ ...g().hero, refight: undefined, bossIndex: 5 }).hp);
     } catch (e) {
       log('ERROR', String(e), (e as Error).stack);
     }

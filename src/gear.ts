@@ -130,6 +130,8 @@ const AFFIX_BASE: Record<AffixKind, [min: number, max: number]> = {
   dungeon: [6, 12],
   light: [6, 12],
 };
+/** a middle-of-the-road value for a bonus kind (set bonuses) */
+export const affixMid = (k: AffixKind) => (AFFIX_BASE[k][0] + AFFIX_BASE[k][1]) / 2;
 const AFFIX_POOL: AffixKind[] = ['xp', 'xp', 'xp', 'gold', 'gold', 'crit', 'boss', 'armor', 'bank', 'loot', 'mobs', 'cdr', 'mats', 'petxp', 'dungeon', 'light'];
 const XP_SRCS: (Src | undefined)[] = ['timer', 'task', 'habit', 'deed', undefined];
 const CAP: Partial<Record<AffixKind, number>> = { crit: 8, armor: 10, cdr: 15 };

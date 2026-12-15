@@ -1,4 +1,5 @@
 // Town card (World tab): townsfolk with stories and contracts, your quest log, reputation, quartermaster and bestiary.
+import { PinButton } from './Pin';
 import { useState } from 'react';
 import { useStore } from '../store';
 import type { Hero } from '../types';
@@ -314,6 +315,7 @@ function RepSheet({ onClose }: { onClose: () => void }) {
                   {rank ? `✓ ${perkText(t, perkValue(t, rank))}` : `Friendly: ${perkText(t, t.perk.v[0])}`} · story {Math.min(hero.story?.[t.zone] ?? 0, 6)}/6
                   {hero.exalted?.includes(t.zone) && ' · 👑'}
                 </div>
+                {hero.level >= z.level && rank < 4 && <PinButton pin={{ k: 'rep', id: String(t.zone) }} />}
               </div>
             </div>
           );

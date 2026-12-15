@@ -7,6 +7,7 @@ import { DAY, MIN, addDays, dayKey, fmtClock, fmtDateTime, fmtDur, minutesByDay,
 import { Bar, Chips, Ring, Sheet, useNow } from '../components/ui';
 import { AppLinkField, UsageAccessWarning } from '../components/AppLinker';
 import { SleepCard } from '../components/Sleep';
+import { PinCard } from '../components/Pin';
 import { compare, dataStart, diffText, toneIcon, withRunning } from '../insights';
 
 function useLongPress(onLong: () => void, onTap: () => void) {
@@ -113,6 +114,7 @@ export function Track() {
     <div className="screen">
       <UsageAccessWarning />
       <TodaySummary />
+      <PinCard />
       <SleepCard />
       <TimeBank />
       <VsUsual />

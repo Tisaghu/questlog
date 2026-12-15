@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware';
 import { CLASS_CHANGE_COST, classInfo, classSkills, consumeCharges, describe, skillById, skillIcon, skillName, skillRank, type ClassId, type Src } from './classes';
 import { armorTotal, bonusesFor, stat } from './effects';
 import { RARITIES, RARITY, MAX_PLUS, rollAffixes, rollFixedAffixes, salvageValue, upgradeCost, type GearInst, type Rarity } from './gear';
-import { BONUS_ROLL, SIGNATURE_REPEAT, dungeonTable, lootById, pickLoot, storyTable, type BossLoot } from './bossloot';
+import { BONUS_ROLL, MARKS, RARE_PITY, SIGNATURE_REPEAT, dungeonTable, lootById, markCost, markZone, pickLoot, rareChance, storyTable, tableKey, type BossLoot } from './bossloot';
 import { BONUS_GEMS, GEM_MAXQ, MAX_SOCKETS, STAT_GEM, actionGemChance, combineCost, gemEmoji, gemId, gemName, parseGem, rollGemQuality } from './gems';
 import { INVENTORY_CAP, PITY, dropChance, dungeonLootTier, repLootTier, makeBossLoot, migrateGear, rollDrop, storyLootTier, tierForLevel } from './loot';
 import { REROLL_COST, killsFor, makeBoard, type AdventureDef } from './adventures';
@@ -276,6 +276,8 @@ interface Actions {
   respecTalents: () => void;
   startAdventure: (def: AdventureDef, focus?: boolean) => void;
   setFocus: (f: 'boss' | 'adventure') => void;
+  buyLoot: (id: string) => void;
+  setPin: (pin: Hero['pin']) => void;
   abandonAdventure: () => void;
   rerollAdventures: () => void;
   ascend: () => void;
@@ -408,6 +410,8 @@ interface Draft {
   swaps?: { slot: EquipSlot; prev?: string }[];
   /** quest progress gained during this action */
   qp?: Record<string, number>;
+  /** big-drop fanfares, shown after the action's other pop-ups */
+  big?: CelebrationEvent[];
 }
 
 // ---------- towns: quests, reputation, bestiary ----------
@@ -451,7 +455,7 @@ function beastTick(d: Draft, mob: string, zone: number, n: number) {
 }
 
 /** put a gear drop in the bag (if full, the weakest unworn unlocked item makes room), auto-equipping clear upgrades */
-function addGear(d: Draft, g: GearInst, announce: boolean) {
+function addGear(d: Draft, g: GearInst, announce: boolean, from?: string) {
   const h = d.hero;
   h.inventory = h.inventory ?? [];
   const it = instItem(g, h.cls);
@@ -488,6 +492,15 @@ function addGear(d: Draft, g: GearInst, announce: boolean) {
     h.equipped[place] = g.uid;
     h.hp = Math.min(h.hp, maxHp(h));
     (d.notes ??= []).push(`⬆️ Equipped ${it.name}${cur ? ` (+${itemPower(it) - itemPower(instItem(cur, h.cls))} stats)` : ''}`);
+  }
+  // the big moments: legendaries and uniques get a full-screen reveal and go in your best drops
+  if (g.rarity === 'legendary' || g.uq) {
+    h.best = [...(h.best ?? []), { name: it.name, rarity: g.rarity, at: Date.now(), from, uq: !!g.uq }].slice(-30);
+    const lines = [Object.entries(it.stats).map(([k, v]) => `+${v} ${k}`).join(' · ')];
+    const bd = lootById(g.bd);
+    if (bd?.rare) lines.push(`🌟 A rare chase piece${g.rq != null ? ` · roll ${g.rq}%` : ''}`);
+    (d.big ??= []).push({ kind: 'loot', name: it.name, rarity: g.rarity, icon: '', color: RARITY[g.rarity].color, lines, big: true, from, uq: !!g.uq });
+    return it;
   }
   if (!announce) return it;
   const ri = RARITIES.indexOf(g.rarity);
@@ -526,16 +539,39 @@ function randomGem(base: number, bonusChance: number) {
 const gemBase = (zone: number) => Math.min(3, Math.floor(zone / 3));
 
 /** roll a boss's loot table: one guaranteed piece, sometimes a second. Returns lines to show. */
-function rollTable(d: Draft, table: BossLoot[], tier: number): string[] {
+function rollTable(d: Draft, table: BossLoot[], tier: number, key: string, from: string): string[] {
+  const h = d.hero;
   const lines: string[] = [];
-  const n = 1 + (Math.random() < BONUS_ROLL ? 1 : 0);
-  for (let i = 0; i < n; i++) {
-    const def = pickLoot(table);
+  const dry = h.luck?.[key] ?? 0;
+  const rare = table.find((x) => x.rare);
+  // first piece: bad-luck protection makes the rare likelier with every dry kill
+  const picks = [rare && Math.random() < rareChance(table, dry) ? rare : pickLoot(table.filter((x) => !x.rare))];
+  // the bonus piece is always a regular one: the rare only comes through luck (or marks)
+  if (Math.random() < BONUS_ROLL) picks.push(pickLoot(table.filter((x) => !x.rare)));
+  let got = false;
+  for (const def of picks) {
     const g = makeBossLoot(def, tier);
-    const it = addGear(d, g, false);
+    const it = addGear(d, g, false, from);
+    if (def.rare) got = true;
     lines.push(`${def.rare ? '🌟 RARE DROP: ' : '🎁 '}${it.name} (${RARITY[g.rarity].name}, roll ${g.rq}%)`);
   }
+  h.luck = { ...(h.luck ?? {}), [key]: got ? 0 : dry + 1 };
+  if (got && dry >= 4) lines.push(`🍀 Your luck paid off after ${dry + 1} kills!`);
+  else if (!got && rare) lines.push(dry + 2 >= RARE_PITY ? '🍀 Luck maxed: the rare piece is guaranteed next kill!' : `🍀 Luck ${dry + 1}/${RARE_PITY}: the rare piece gets likelier`);
   return lines;
+}
+
+function giveMarks(d: Draft, zone: number, n: number, lines: string[]) {
+  const h = d.hero;
+  h.marks = { ...(h.marks ?? {}), [zone]: (h.marks?.[zone] ?? 0) + n };
+  lines.push(`🎖️ +${n} ${ZONES[zone].name} Marks`);
+}
+
+/** you've beaten this piece's boss, so its marks shop is open */
+export function lootUnlocked(h: Hero, l: BossLoot) {
+  if (l.from.kind === 'story') return h.bossIndex > l.from.i || Object.keys(h.bossKills ?? {}).some((k) => Number(k) % 36 === l.from.i && (h.bossKills![Number(k)] ?? 0) > 0);
+  if (l.from.kind === 'dungeon') return (h.dungeonClears?.[l.from.i] ?? 0) > 0;
+  return false;
 }
 
 /** actions go to your adventure instead of the boss */
@@ -695,7 +731,8 @@ function dungeonStep(d: Draft, ctx: ActionCtx) {
   h.gold += gold;
   const k = dayKey();
   d.xpByDay[k] = (d.xpByDay[k] ?? 0) + xp;
-  const lines: string[] = rollTable(d, dungeonTable(z.id), dungeonLootTier(z.id));
+  const lines: string[] = rollTable(d, dungeonTable(z.id), dungeonLootTier(z.id), tableKey('dungeon', z.id), def.boss);
+  giveMarks(d, z.id, MARKS.dungeon, lines);
   const roll = Math.random();
   if (roll < 0.1) lines.push(`👑 ${addGear(d, rollDrop(h, { leg: Math.min(z.id * 3 + Math.floor(Math.random() * 3), h.bossIndex + 2) }), false).name}`);
   else if (roll < 0.35) lines.push(`★ ${addGear(d, rollDrop(h, { floor: 'epic', luck: stat(h, 'loot'), uq: true }), false).name}`);
@@ -873,8 +910,9 @@ function hitBoss(d: Draft, dmg: number) {
   const bgold = Math.round(t.hp * 0.2);
   // first kill: the signature legendary for sure; re-fights: sometimes
   const sig = !t.refight || Math.random() < SIGNATURE_REPEAT;
-  const drop = sig ? addGear(d, rollDrop(h, { leg: t.i }), false) : undefined;
-  const lines = rollTable(d, storyTable(t.i), storyLootTier(t.i));
+  const drop = sig ? addGear(d, rollDrop(h, { leg: t.i }), false, boss.name) : undefined;
+  const lines = rollTable(d, storyTable(t.i), storyLootTier(t.i), tableKey('story', t.i), boss.name);
+  giveMarks(d, markZone('story', t.i), t.refight ? MARKS.refight : MARKS.first, lines);
   const gid = randomGem(gemBase(Math.floor((t.i % 36) / 3)), 0.35);
   giveGem(h, gid);
   lines.push(`${gemEmoji(gid)} ${gemName(gid)}`);
@@ -1019,7 +1057,7 @@ export const useStore = create<State>()(
           if (primary && primary.kind === 'reward' && d.notes?.length) primary = { ...primary, lines: [...(primary.lines ?? []), ...d.notes] };
           else if (d.notes?.length) d.toasts.push(d.notes.join(' · '));
           if (primary) events.push(primary);
-          events.push(...d.events);
+          events.push(...d.events, ...(d.big ?? []));
           // achievements
           const ctx = achCtx(next);
           const ach = { ...s.achievements };
@@ -2284,6 +2322,26 @@ export const useStore = create<State>()(
           get().toast(`${def.emoji} Adventure started: slay ${def.count} ${def.mob}!${focus ? ' Your actions now hunt monsters.' : ' Focus on it from the World tab when you’re ready.'}`);
         },
         abandonAdventure: () => set((s) => ({ hero: { ...s.hero, adventure: undefined, focus: undefined } })),
+        buyLoot: (id) => {
+          const s = get();
+          const l = lootById(id);
+          if (!l || l.from.kind === 'rep') return;
+          if (!lootUnlocked(s.hero, l)) return get().toast('Beat this boss once to unlock its marks shop', 'bad');
+          const z = markZone(l.from.kind, l.from.i);
+          const cost = markCost(l);
+          if ((s.hero.marks?.[z] ?? 0) < cost) return get().toast(`Needs ${cost} 🎖️ ${ZONES[z].name} Marks`, 'bad');
+          const d = draftOf(s);
+          d.hero.marks = { ...(d.hero.marks ?? {}), [z]: (d.hero.marks?.[z] ?? 0) - cost };
+          const tier = l.from.kind === 'story' ? storyLootTier(l.from.i) : dungeonLootTier(l.from.i);
+          const it = addGear(d, makeBossLoot(l, tier), false, 'Bought with marks');
+          if (!d.big?.length) d.toasts.push(`🎖️ Bought ${it.name}`);
+          if (d.hero.pin?.k === 'loot' && d.hero.pin.id === id) d.hero.pin = undefined;
+          commit(d);
+        },
+        setPin: (pin) => {
+          set((s) => ({ hero: { ...s.hero, pin } }));
+          if (pin) get().toast('📌 Pinned: you’ll see it on the Track screen', 'info');
+        },
         setFocus: (f) => {
           const s = get();
           if (f === 'adventure' && !s.hero.adventure) return;

@@ -135,7 +135,7 @@ const build = (rows: Row[][], kind: 'story' | 'dungeon' | 'rep'): BossLoot[][] =
   rows.map((list, i) =>
     list.map(([slot, name, code], n) => {
       const rare = n === list.length - 1;
-      return { id: `${kind[0]}${i}-${n}`, name, slot, rare, fx: fx(code), weight: rare ? (kind === 'dungeon' ? 4 : 1.5) : 10, from: { kind, i } };
+      return { id: `${kind[0]}${i}-${n}`, name, slot, rare, fx: fx(code), weight: rare ? (kind === 'dungeon' ? 2.5 : 1) : 10, from: { kind, i } };
     }),
   );
 
@@ -164,5 +164,24 @@ export function pickLoot(table: BossLoot[], rnd = Math.random): BossLoot {
 
 /** a story boss's signature legendary drops for sure the first time, then this often */
 export const SIGNATURE_REPEAT = 0.08;
+
+// ---- bad-luck protection: every kill without the rare piece makes it likelier; guaranteed on the PITY-th dry kill ----
+export const RARE_PITY = 15;
+const PITY_STEP = 0.008;
+/** "s4" / "d2": which table an item or kill belongs to (story tables repeat for endless bosses) */
+export const tableKey = (kind: 'story' | 'dungeon', i: number) => (kind === 'story' ? `s${i % 36}` : `d${i}`);
+export const keyOfLoot = (id: string) => id.split('-')[0];
+/** chance the next kill drops this table's rare piece, after `dry` kills without it */
+export function rareChance(table: BossLoot[], dry: number) {
+  if (dry + 1 >= RARE_PITY) return 1;
+  const rare = table.find((x) => x.rare);
+  return rare ? Math.min(1, lootChance(table, rare.id) + dry * PITY_STEP) : 0;
+}
+
+// ---- boss marks: per-zone tokens from boss kills, spent on the exact piece you want ----
+export const MARK_COST = { regular: 10, rare: 30 };
+export const MARKS = { first: 5, refight: 2, dungeon: 6 };
+export const markZone = (kind: 'story' | 'dungeon' | 'rep', i: number) => (kind === 'story' ? Math.min(11, Math.floor((i % 36) / 3)) : i);
+export const markCost = (l: BossLoot) => (l.rare ? MARK_COST.rare : MARK_COST.regular);
 /** chance of a second table roll on any boss kill */
 export const BONUS_ROLL = 0.2;

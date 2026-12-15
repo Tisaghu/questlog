@@ -10,6 +10,7 @@ import {
 import { haptic } from '../native';
 import { fmtDate } from '../time';
 import { Bar, Sheet, useNow } from './ui';
+import { PinButton } from './Pin';
 
 /** the current hour (sky colour); dev: #hour=22 */
 function useNowHour() {
@@ -363,7 +364,10 @@ function BuildingSheet({ id, onClose }: { id: BuildingId; onClose: () => void })
   const prod = production(id, lv, hero.level);
   return (
     <Sheet open onClose={onClose} title={`${b.emoji} ${b.names[lv] || b.names[1]}`}>
-      <div className="small muted">{b.desc}</div>
+      <div className="row between">
+        <div className="small muted">{b.desc}</div>
+        {!max && <PinButton pin={{ k: 'bld', id }} />}
+      </div>
       <div className="bld-levels">
         {Array.from({ length: MAX_BLEVEL }, (_, i) => (
           <span key={i} className={`bld-pip ${i < lv ? 'on' : ''}`} />

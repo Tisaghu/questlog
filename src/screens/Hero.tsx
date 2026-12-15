@@ -19,6 +19,7 @@ import { RARITY } from '../gear';
 import { useCodexAlerts } from '../components/Gear';
 import { GemsCard } from '../components/Loot';
 import { TownCard } from '../components/Town';
+import { BestDrops } from '../components/BestDrops';
 import { EpicQuestsCard, HomeCard, useHomeAlerts } from '../components/Home';
 import { BossCard, BountiesCard, ChestsCard, CraftingCard, DungeonCard, MasteryCard, PetBuddy, PetsCard, ShadowCard, TitlePicker, ZoneCard, useWorldAlerts } from '../components/World';
 
@@ -231,6 +232,7 @@ export function HeroScreen() {
       </div>
 
       <EquipmentCard onArmory={() => setShop(true)} />
+      <BestDrops />
       <MasteryCard />
 
       <div className="card">

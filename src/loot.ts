@@ -82,6 +82,8 @@ export const repLootTier = (zone: number) => tierForLevel(ZONES[zone].level + 6)
 /** a piece from a boss loot table: epic (rare pieces are legendary), fixed bonuses with rolled strength */
 export function makeBossLoot(def: BossLoot, tier: number, rnd = Math.random): GearInst {
   const rarity: Rarity = def.rare ? 'legendary' : 'epic';
+  // chase pieces are rarer than before, so they hit harder: two tiers above the table
+  if (def.rare) tier += 2;
   const { affixes, rq } = rollFixedAffixes(def.fx, tier, rarity, rnd);
   return {
     uid: uid(),

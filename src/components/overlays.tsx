@@ -73,7 +73,12 @@ export function Celebration() {
     if (!ev) return;
     if (ev.kind === 'reward' && ev.tone === 'bad') haptic.bad();
     else if (ev.kind === 'knockout') haptic.heavy();
-    else haptic.good();
+    else if (ev.kind === 'loot' && ev.big) {
+      // a big drop: a heavy thud, then a success buzz as the card flips in
+      haptic.heavy();
+      const t = setTimeout(() => haptic.good(), 650);
+      return () => clearTimeout(t);
+    } else haptic.good();
   }, [ev]);
 
   if (!ev) return null;
@@ -236,6 +241,36 @@ export function Celebration() {
           <button className="btn big primary" onClick={shift}>
             {ev.wins >= ev.slips ? 'Keep it up!' : 'Today’s a new day'}
           </button>
+        </div>
+      </div>
+    );
+
+  if (ev.kind === 'loot' && ev.big)
+    return (
+      <div className="celebrate-backdrop fanfare-backdrop" onClick={shift} style={{ ['--rc' as string]: ev.color }}>
+        <Confetti count={ev.rarity === 'legendary' ? 140 : 90} />
+        <div className="fanfare-rays" />
+        <div className="fanfare-card" onClick={(e) => e.stopPropagation()}>
+          <div className="fanfare-back">❔</div>
+          <div className="fanfare-front">
+            <div className="loot-rarity" style={{ color: ev.color }}>
+              {ev.uq ? '★ Unique drop!' : '👑 Legendary drop!'}
+            </div>
+            <div className="fanfare-icon">{ev.uq ? '★' : '👑'}</div>
+            <div className="celebrate-title" style={{ color: ev.color }}>
+              {ev.name}
+            </div>
+            {ev.from && <div className="small muted">from {ev.from}</div>}
+            {ev.lines.map((l, i) => (
+              <div key={i} className="small">
+                {l}
+              </div>
+            ))}
+            <div className="small muted">Added to your bag and your Best drops.</div>
+            <button className="btn big primary" onClick={shift}>
+              Incredible!
+            </button>
+          </div>
         </div>
       </div>
     );

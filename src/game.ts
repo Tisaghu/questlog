@@ -299,7 +299,7 @@ export const BOSSES: Boss[] = BOSS_DEFS.map(([name, icon, color, slot, dropName]
   icon,
   color,
   zone: ZONE_NAMES[Math.floor(i / 3)],
-  hp: Math.round(250 * Math.pow(i + 1, 1.45)),
+  hp: Math.round(325 * Math.pow(i + 1, 1.45)),
   attack: 1 + i * 0.05,
   drop: { slot, name: dropName },
 }));
@@ -313,7 +313,7 @@ export function bossAt(i: number): Boss {
     ...base,
     name: `${base.name} ${['', 'II', 'III', 'IV', 'V', 'VI'][Math.min(5, cycle)] || '∞'}`.trim(),
     zone: `Echoes of ${base.zone}`,
-    hp: Math.round(250 * Math.pow(i + 1, 1.45)),
+    hp: Math.round(325 * Math.pow(i + 1, 1.45)),
     attack: base.attack + cycle * 0.3,
   };
 }
