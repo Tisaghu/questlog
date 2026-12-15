@@ -134,5 +134,7 @@ const L: U[] = [
 ];
 
 export const UNIQUES: Unique[] = L.map(([id, name, slot, zone, icon, color, flavor, fx]) => ({ id, name, slot, zone, icon, color, flavor, fx }));
+/** uniques that existed before the v1.12 batch: their collection pages keep their old size */
+export const UNIQUE_ORIGINAL = 58;
 export const uniqueById = (id?: string) => (id ? UNIQUES.find((u) => u.id === id) : undefined);
 export const uniquesIn = (zone: number) => UNIQUES.filter((u) => u.zone === zone);

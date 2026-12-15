@@ -1,7 +1,7 @@
 // Collection book: pages of set pieces, uniques and boss legendaries, with rewards for completing them.
 import type { Hero } from './types';
 import { SETS, type GearSet } from './gear';
-import { UNIQUES, uniquesIn } from './uniques';
+import { UNIQUES, UNIQUE_ORIGINAL, uniquesIn } from './uniques';
 import { BOSSES } from './game';
 import { ZONES } from './world';
 import type { ChestTier } from './bounties';
@@ -43,9 +43,11 @@ export function codexGoals(h: Hero): CodexGoal[] {
     out.push({ key: `set:${s.id}`, label: `${s.emoji ?? '🛡️'} ${s.name}: find ${SET_PAGE_NEED} different pieces`, have: setPiecesFound(h, s.id).size, need: SET_PAGE_NEED, chest: 3, gold: 100 * (z + 1) });
   }
   for (const z of ZONES) {
-    const list = uniquesIn(z.id);
-    if (!list.length) continue;
-    out.push({ key: `uqz:${z.id}`, label: `${z.emoji} Uniques of ${z.name}`, have: list.filter((u) => found.has(`uq:${u.id}`)).length, need: list.length, chest: 3, gold: 150 * (z.id + 1) });
+    const all = uniquesIn(z.id);
+    const list = all.filter((u) => UNIQUES.indexOf(u) < UNIQUE_ORIGINAL);
+    const more = all.filter((u) => UNIQUES.indexOf(u) >= UNIQUE_ORIGINAL);
+    if (list.length) out.push({ key: `uqz:${z.id}`, label: `${z.emoji} Uniques of ${z.name}`, have: list.filter((u) => found.has(`uq:${u.id}`)).length, need: list.length, chest: 3, gold: 150 * (z.id + 1) });
+    if (more.length) out.push({ key: `uqz2:${z.id}`, label: `${z.emoji} Arms of ${z.name}`, have: more.filter((u) => found.has(`uq:${u.id}`)).length, need: more.length, chest: 3, gold: 150 * (z.id + 1) });
   }
   for (const z of ZONES) {
     const list = zoneLoot(z.id);
@@ -54,7 +56,7 @@ export function codexGoals(h: Hero): CodexGoal[] {
   const legs = legsFound(h);
   for (let n = 6; n <= BOSSES.length; n += 6) out.push({ key: `leg:${n}`, label: `👑 ${n} boss legendaries`, have: Math.min(n, legs), need: n, chest: 3, gold: 50 * n });
   const tot = codexTotal(h);
-  for (const [n, chest] of [[10, 2], [25, 2], [50, 3], [100, 3], [150, 3]] as [number, ChestTier][])
+  for (const [n, chest] of [[10, 2], [25, 2], [50, 3], [100, 3], [150, 3], [200, 3], [300, 3], [400, 3]] as [number, ChestTier][])
     out.push({ key: `tot:${n}`, label: `📖 ${n} collection entries`, have: Math.min(n, tot), need: n, chest, gold: 10 * n });
   return out;
 }

@@ -1,3 +1,4 @@
+import { CHRONICLE_TOTAL, chronicleCount } from '../chronicle';
 import { CreatureIcon } from '../art/CreatureIcon';
 import { ZoneScene } from '../art/ZoneScene';
 import { ChestArt } from '../art/ChestArt';
@@ -594,7 +595,17 @@ export function useTitles(): string[] {
   for (const t of TOWNS) if (h.exalted?.includes(t.zone)) out.add(t.title);
   const b = h.bestiary ?? {};
   if (BEASTS.filter((x) => (b[x.name] ?? 0) >= BEAST_STEPS[1]).length >= 10) out.add('Monster Hunter');
-  if (BEASTS.every((x) => (b[x.name] ?? 0) >= BEAST_STEPS[0])) out.add('Loremaster');
+  // Loremaster stays earned as new monsters arrive: it asks for as many kinds as the original world had
+  const seen = BEASTS.filter((x) => (b[x.name] ?? 0) >= BEAST_STEPS[0]).length;
+  if (seen >= 36) out.add('Loremaster');
+  if (seen >= BEASTS.length) out.add('Grand Loremaster');
+  if ((h.elites ?? 0) >= 10) out.add('Elite Hunter');
+  if ((h.elites ?? 0) >= 50) out.add('Bane of Champions');
+  const pages = chronicleCount(h);
+  if (pages >= 36) out.add('Chronicler');
+  if (pages >= CHRONICLE_TOTAL) out.add('Keeper of the Chronicle');
+  if (Object.values(h.story ?? {}).filter((n) => n >= 12).length >= 3) out.add('Beloved of the Realm');
+  if (h.bossIndex >= 54) out.add('Reborn');
   return [...out];
 }
 
