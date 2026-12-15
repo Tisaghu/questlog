@@ -1,7 +1,10 @@
 // Random gear drops.
 import type { Hero, Slot } from './types';
 import { TIERS, itemById, legendaryItem } from './game';
-import { RARITIES, RARITY, rollAffixes, rollRarity, setFor, zoneSet, type GearInst, type Rarity } from './gear';
+import { RARITIES, RARITY, rollAffixes, rollFixedAffixes, rollRarity, setFor, zoneSet, type GearInst, type Rarity } from './gear';
+import type { BossLoot } from './bossloot';
+import { rollSockets } from './gems';
+import { ZONES } from './world';
 import { uniquesIn } from './uniques';
 import { currentZone } from './world';
 import { uid } from './time';
@@ -36,7 +39,7 @@ export function rollDrop(h: Hero, opts: { floor?: Rarity; luck?: number; leg?: n
   // uniques: a slice of epic+ drops (or forced), from your current zone
   if (opts.leg === undefined && (opts.uq || (RARITIES.indexOf(rarity) >= 3 && rnd() < 0.2))) {
     const u = pickUnique(h, rnd);
-    return { uid: uid(), slot: u.slot, tier: top, rarity: 'legendary', plus: 0, affixes: [], uq: u.id, at: Date.now() };
+    return { uid: uid(), slot: u.slot, tier: top, rarity: 'legendary', plus: 0, affixes: [], uq: u.id, at: Date.now(), gems: sockets(4, rnd) };
   }
   const slot = SLOT_LIST[Math.floor(rnd() * SLOT_LIST.length)];
   // sets: rare+ drops can belong to your class set or your current zone's set
@@ -58,6 +61,40 @@ export function rollDrop(h: Hero, opts: { floor?: Rarity; luck?: number; leg?: n
     leg: opts.leg,
     at: Date.now(),
     wk: slot === 'weapon' && opts.leg === undefined ? Math.floor(rnd() * 4) : undefined,
+    gems: sockets(RARITIES.indexOf(rarity), rnd),
+  };
+}
+
+const sockets = (ri: number, rnd: () => number) => {
+  const n = rollSockets(ri, rnd);
+  return n ? Array<string | null>(n).fill(null) : undefined;
+};
+
+/** gear tier of a story boss's loot (bosses past #36 drop top-tier gear) */
+export function storyLootTier(bossIdx: number) {
+  if (bossIdx >= 36) return TIERS.length - 1;
+  const z = ZONES[Math.min(ZONES.length - 1, Math.floor(bossIdx / 3))];
+  return tierForLevel(z.level + 4 + (bossIdx % 3) * 3);
+}
+export const dungeonLootTier = (zone: number) => tierForLevel(ZONES[zone].level + 8);
+export const repLootTier = (zone: number) => tierForLevel(ZONES[zone].level + 6);
+
+/** a piece from a boss loot table: epic (rare pieces are legendary), fixed bonuses with rolled strength */
+export function makeBossLoot(def: BossLoot, tier: number, rnd = Math.random): GearInst {
+  const rarity: Rarity = def.rare ? 'legendary' : 'epic';
+  const { affixes, rq } = rollFixedAffixes(def.fx, tier, rarity, rnd);
+  return {
+    uid: uid(),
+    slot: def.slot,
+    tier,
+    rarity,
+    plus: 0,
+    affixes,
+    bd: def.id,
+    rq,
+    at: Date.now(),
+    wk: def.slot === 'weapon' ? Math.floor(rnd() * 4) : undefined,
+    gems: sockets(RARITIES.indexOf(rarity), rnd),
   };
 }
 

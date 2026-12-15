@@ -52,6 +52,12 @@ export interface GearInst {
   wk?: number;
   /** unique item id (uniques.ts) */
   uq?: string;
+  /** boss loot id (bossloot.ts) */
+  bd?: string;
+  /** how well its bonuses rolled, 0–100 (boss loot) */
+  rq?: number;
+  /** gem sockets: a gem id, or null when empty */
+  gems?: (string | null)[];
 }
 
 export const MAX_PLUS = 10;
@@ -144,6 +150,28 @@ export function rollAffixes(n: number, tier: number, rarity: Rarity, rnd = Math.
   return out;
 }
 
+/** fixed bonus kinds with rolled strength (boss loot): returns the affixes and how well they rolled (0–100) */
+export function rollFixedAffixes(list: { k: AffixKind; src?: Src; when?: When }[], tier: number, rarity: Rarity, rnd = Math.random): { affixes: Affix[]; rq: number } {
+  const scale = (1 + tier * 0.12) * (0.85 + RARITY[rarity].statMult * 0.15) * 1.15;
+  let q = 0;
+  const affixes = list.map(({ k, src, when }) => {
+    const [lo, hi] = AFFIX_BASE[k];
+    const r = rnd();
+    q += r;
+    let v = (lo + r * (hi - lo)) * scale * (k === 'xp' && !src ? 0.6 : 1) * (when ? 1.6 : 1);
+    if (CAP[k]) v = Math.min(CAP[k]!, v);
+    return { k, v: Math.round(v * 10) / 10, src, when };
+  });
+  return { affixes, rq: list.length ? Math.round((q / list.length) * 100) : 0 };
+}
+/** the range a fixed bonus can roll in (for loot tables) */
+export function affixRange(k: AffixKind, src: Src | undefined, when: When | undefined, tier: number, rarity: Rarity): [number, number] {
+  const scale = (1 + tier * 0.12) * (0.85 + RARITY[rarity].statMult * 0.15) * 1.15 * (k === 'xp' && !src ? 0.6 : 1) * (when ? 1.6 : 1);
+  const [lo, hi] = AFFIX_BASE[k];
+  const c = (v: number) => Math.round((CAP[k] ? Math.min(CAP[k]!, v) : v) * 10) / 10;
+  return [c(lo * scale), c(hi * scale)];
+}
+
 export function rollRarity(rnd = Math.random, floor: Rarity = 'common', luck = 0): Rarity {
   const start = RARITIES.indexOf(floor);
   const pool = RARITIES.slice(start);
@@ -205,7 +233,7 @@ export function upgradeCost(g: GearInst) {
     shards: (g.plus + 1) * (1 + r),
   };
 }
-export const salvageValue = (g: GearInst) => Math.round(RARITY[g.rarity].shards * (1 + g.tier / 5) + g.plus * 2);
+export const salvageValue = (g: GearInst) => Math.round(RARITY[g.rarity].shards * (1 + g.tier / 5) * (g.bd ? 1.5 : 1) + g.plus * 2);
 
 // ---------- class sets ----------
 export interface SetBonus {

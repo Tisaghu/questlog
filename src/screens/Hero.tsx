@@ -17,6 +17,8 @@ import { armorTotal, bonusesFor } from '../effects';
 import { classInfo } from '../classes';
 import { RARITY } from '../gear';
 import { useCodexAlerts } from '../components/Gear';
+import { GemsCard } from '../components/Loot';
+import { TownCard } from '../components/Town';
 import { BossCard, BountiesCard, ChestsCard, CraftingCard, DungeonCard, MasteryCard, PetBuddy, PetsCard, ShadowCard, TitlePicker, ZoneCard, useWorldAlerts } from '../components/World';
 
 function AvatarGallery() {
@@ -117,6 +119,7 @@ export function HeroScreen() {
         <BountiesCard />
         <ChestsCard />
         <ZoneCard />
+        <TownCard />
         <BossCard />
         <AdventureCard />
         <DungeonCard />
@@ -128,6 +131,7 @@ export function HeroScreen() {
       <div className="screen">
         {tabs}
         <PetsCard />
+        <GemsCard />
         <CraftingCard />
       </div>
     );

@@ -5,6 +5,8 @@ import { classStatBonus, type ClassId } from './classes';
 import { RARITIES, RARITY, setById, weaponKind, type GearInst, type Rarity, type Affix } from './gear';
 import { EXTRA_BOSSES, ZONE_NAMES } from './world';
 import { UNIQUE_COLOR, uniqueById } from './uniques';
+import { lootById } from './bossloot';
+import { parseGem } from './gems';
 
 export const MAX_LEVEL = 150;
 
@@ -345,7 +347,8 @@ export function instItem(g: GearInst, cls?: ClassId): Item {
   for (const [k, v] of Object.entries(base.stats)) stats[k as StatKey] = Math.max(1, Math.round(v! * mult));
   const set = setById(g.set);
   const u = uniqueById(g.uq);
-  const name = u ? u.name : g.leg !== undefined ? base.name : set ? `${set.prefix} ${base.name}` : base.name;
+  const bd = lootById(g.bd);
+  const name = u ? u.name : bd ? bd.name : g.leg !== undefined ? base.name : set ? `${set.prefix} ${base.name}` : base.name;
   return {
     ...base,
     ...(u ? { color: u.color, trim: '#fde68a', glow: u.color, uq: u.id } : {}),
@@ -391,6 +394,11 @@ export function totalStats(h: Hero): Record<StatKey, number> {
     if (!it) continue;
     for (const [k, v] of Object.entries(it.stats)) out[k as StatKey] += v!;
   }
+  for (const g of equippedGear(h))
+    for (const gid of g.gems ?? []) {
+      const gem = gid ? parseGem(gid) : undefined;
+      if (gem?.info.stat) out[gem.info.stat] += gem.info.values[gem.q];
+    }
   return out;
 }
 
@@ -517,7 +525,7 @@ export const itemPower = (it?: Item) => (it ? Object.values(it.stats).reduce((a,
 
 /** how much a piece of gear is worth keeping: stats, plus a nudge for rarity, bonuses and set membership */
 export function gearScore(g: GearInst, cls?: ClassId) {
-  return itemPower(instItem(g, cls)) + RARITIES.indexOf(g.rarity) * 4 + g.affixes.length * 3 + (g.set ? 6 : 0) + (g.leg !== undefined ? 10 : 0);
+  return itemPower(instItem(g, cls)) + RARITIES.indexOf(g.rarity) * 4 + g.affixes.length * 3 + (g.set ? 6 : 0) + (g.leg !== undefined ? 10 : 0) + (g.bd ? 8 + (g.rq ?? 0) / 20 : 0) + (g.gems?.length ?? 0) * 3;
 }
 
 /** a no-brainer swap: more stats, no rarer, keeps set/legendary status (so bonuses aren't thrown away) */
@@ -526,7 +534,11 @@ export function isClearUpgrade(g: GearInst, cur: GearInst | undefined, cls?: Cla
   if (RARITIES.indexOf(g.rarity) < RARITIES.indexOf(cur.rarity)) return false;
   if (cur.set && g.set !== cur.set) return false;
   if (cur.leg !== undefined && g.leg === undefined) return false;
+  if (cur.bd && g.bd !== cur.bd) return false;
+  if (cur.uq && g.uq !== cur.uq) return false;
   if (g.affixes.length < cur.affixes.length) return false;
+  if ((g.gems?.length ?? 0) < (cur.gems?.length ?? 0)) return false;
+  if (cur.bd && g.bd === cur.bd && (g.rq ?? 0) < (cur.rq ?? 0)) return false;
   return itemPower(instItem(g, cls)) > itemPower(instItem(cur, cls));
 }
 
@@ -555,7 +567,10 @@ export function foundKeys(g: GearInst): string[] {
   if (g.set) out.push(`set:${g.set}:${g.slot}`);
   if (g.uq) out.push(`uq:${g.uq}`);
   else if (g.leg !== undefined) out.push(`leg:${g.leg}`);
-  else out.push(`look:${g.slot}:${g.tier}:${g.slot === 'weapon' ? (g.wk ?? 0) : 0}`);
+  else {
+    if (g.bd) out.push(`bd:${g.bd}`);
+    out.push(`look:${g.slot}:${g.tier}:${g.slot === 'weapon' ? (g.wk ?? 0) : 0}`);
+  }
   return out;
 }
 /** looks you can transmog a slot to */

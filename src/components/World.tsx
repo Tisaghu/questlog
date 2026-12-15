@@ -4,7 +4,7 @@ import { snapshot, useStore } from '../store';
 import type { Slot } from '../types';
 import { bossAt, heroPower, slotsFor, titleFor } from '../game';
 import { WEAPON_KINDS, affixText, weaponKind } from '../gear';
-import { ZONES, currentZone, mechText, zonePower, zoneRating } from '../world';
+import { ZONES, currentZone, dungeonBossPower, mechText, powerFactor, zonePower, zoneRating } from '../world';
 import { MATS, RECIPES, STAT_MAT, canAfford, costText, type Recipe } from '../crafting';
 import { EGG, PET_MAX, petBonusText, petEmoji, petForm, petStage, petXpToNext, speciesById, type Pet } from '../pets';
 import { FLOOR_TEXT, bossHp, dungeonOf, floorNeed } from '../dungeons';
@@ -16,6 +16,10 @@ import { haptic } from '../native';
 import { stat } from '../effects';
 import { DAY, MIN, addDays, dayKey, fmtDur, minutesIn, startOfDay, startOfWeek } from '../time';
 import { Bar, Chips, Sheet, useNow } from './ui';
+import { LootTableSheet } from './Loot';
+import { TOWNS, repRank } from '../town';
+import { BEASTS, BEAST_STEPS } from '../bestiary';
+export { TownCard } from './Town';
 
 const hm = (ms: number) => {
   const m = Math.max(0, Math.round(ms / MIN));
@@ -27,6 +31,8 @@ export function useWorldAlerts() {
   return useStore((s) => {
     const b = s.bounty;
     let n = (s.hero.chests ?? []).reduce((a, x) => a + x, 0);
+    n += (s.hero.quests ?? []).filter((q) => q.prog >= q.goal.n).length;
+    n += TOWNS.filter((t) => repRank(s.hero.rep?.[t.zone] ?? 0) >= 4 && !s.hero.exalted?.includes(t.zone)).length;
     if (b && b.day === dayKey()) {
       const snap = snapshot(s);
       n += b.list.filter((x) => !b.claimed.includes(x.id) && progress(x, snap) >= x.target).length;
@@ -192,35 +198,16 @@ function WorldMap({ onClose }: { onClose: () => void }) {
 }
 
 // ================= BOSS =================
-export function BossCard() {
-  const hero = useStore((s) => s.hero);
-  const boss = bossAt(hero.bossIndex);
-  return (
-    <div className="card boss-card" style={{ ['--c' as string]: boss.color }}>
-      <div className="small upper muted">
-        Story boss #{hero.bossIndex + 1} · {boss.zone}
-      </div>
-      <div className="boss-row">
-        <span className="boss-icon">{boss.icon}</span>
-        <div className="grow">
-          <div className="boss-name">{boss.name}</div>
-          <Bar value={boss.hp - hero.bossDmg} max={boss.hp} color={boss.color} height={12} />
-          <div className="small muted">
-            {boss.hp - hero.bossDmg} / {boss.hp} HP · drops <b className="legendary">{boss.drop.name}</b>
-          </div>
-        </div>
-      </div>
-      <div className="small muted">Every good action deals damage. Time sinks and missed habits let it hit back (x{boss.attack.toFixed(2)}).</div>
-    </div>
-  );
-}
+export { BossCard } from './Loot';
 
 // ================= DUNGEON =================
 export function DungeonCard() {
   const hero = useStore((s) => s.hero);
   const { enterDungeon, abandonDungeon } = useStore.getState();
   const now = useNow(60_000);
+  const [loot, setLoot] = useState(false);
   const dg = hero.dungeon;
+  const lootSheet = loot && <LootTableSheet kind="dungeon" i={dg ? dg.zone : currentZone(hero).id} onClose={() => setLoot(false)} />;
   if (!dg) {
     const z = currentZone(hero);
     const def = z.dungeon;
@@ -239,12 +226,18 @@ export function DungeonCard() {
           </div>
         </div>
         <div className="row between">
-          <span className="small muted">Rewards: Epic+ gear (20% legendary), gold chest, lots of {MATS[z.mat].emoji}, maybe an egg</span>
-          <button className="btn primary" disabled={!keys} onClick={() => (haptic.good(), enterDungeon())}>
-            🗝️ Enter ({keys})
-          </button>
+          <span className="small muted">Rewards: a piece from {def.boss}’s loot table, 2 gems, gold chest, lots of {MATS[z.mat].emoji}, maybe a unique, legendary or egg</span>
+          <div className="col gap">
+            <button className="btn primary" disabled={!keys} onClick={() => (haptic.good(), enterDungeon())}>
+              🗝️ Enter ({keys})
+            </button>
+            <button className="btn tiny" onClick={() => setLoot(true)}>
+              📜 Loot table
+            </button>
+          </div>
         </div>
         {!keys && <div className="small muted">No keys: craft one in Items, or find them in chests.</div>}
+        {lootSheet}
       </div>
     );
   }
@@ -276,9 +269,20 @@ export function DungeonCard() {
         </div>
       </div>
       {boss && <div className="small">{mechText(def.mech)}</div>}
-      <button className="btn tiny ghost danger-text" onClick={() => confirm('Leave the dungeon? The key is lost.') && abandonDungeon()}>
-        Leave dungeon
-      </button>
+      {boss && (
+        <div className="small muted">
+          ⚡ Power {heroPower(hero)} vs {dungeonBossPower(dg.zone)}: ×{powerFactor(heroPower(hero), dungeonBossPower(dg.zone), dg.zone === 0).toFixed(2)} damage
+        </div>
+      )}
+      <div className="row between">
+        <button className="btn tiny" onClick={() => setLoot(true)}>
+          📜 Loot table
+        </button>
+        <button className="btn tiny ghost danger-text" onClick={() => confirm('Leave the dungeon? The key is lost.') && abandonDungeon()}>
+          Leave dungeon
+        </button>
+      </div>
+      {lootSheet}
     </div>
   );
 }
@@ -559,6 +563,10 @@ export function useTitles(): string[] {
   if ((h.pets?.length ?? 0) >= 3) out.add('Beastmaster');
   if (h.pets?.some((p) => p.level >= 20)) out.add('Tamer of Legends');
   if ((h.ascensions ?? 0) > 0) out.add('Ascended');
+  for (const t of TOWNS) if (h.exalted?.includes(t.zone)) out.add(t.title);
+  const b = h.bestiary ?? {};
+  if (BEASTS.filter((x) => (b[x.name] ?? 0) >= BEAST_STEPS[1]).length >= 10) out.add('Monster Hunter');
+  if (BEASTS.every((x) => (b[x.name] ?? 0) >= BEAST_STEPS[0])) out.add('Loremaster');
   return [...out];
 }
 

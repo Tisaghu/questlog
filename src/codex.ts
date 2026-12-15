@@ -5,6 +5,7 @@ import { UNIQUES, uniquesIn } from './uniques';
 import { BOSSES } from './game';
 import { ZONES } from './world';
 import type { ChestTier } from './bounties';
+import { ALL_LOOT, DUNGEON_LOOT, STORY_LOOT } from './bossloot';
 
 export interface CodexGoal {
   key: string;
@@ -26,6 +27,11 @@ export function setPiecesFound(h: Hero, setId: string): Set<string> {
 }
 export const legsFound = (h: Hero) => (h.found ?? []).filter((k) => k.startsWith('leg:')).length;
 export const uniquesFound = (h: Hero) => (h.found ?? []).filter((k) => k.startsWith('uq:')).length;
+export const lootFound = (h: Hero) => (h.found ?? []).filter((k) => k.startsWith('bd:')).length;
+export const LOOT_COUNT = ALL_LOOT.length;
+/** every boss-loot piece of a zone: its 3 story bosses + its dungeon */
+export const zoneLoot = (zone: number) => [...STORY_LOOT.slice(zone * 3, zone * 3 + 3).flat(), ...DUNGEON_LOOT[zone]];
+
 /** collection items found, for the overall counter (looks don't count) */
 export const codexTotal = (h: Hero) => (h.found ?? []).filter((k) => !k.startsWith('look:')).length;
 
@@ -40,6 +46,10 @@ export function codexGoals(h: Hero): CodexGoal[] {
     const list = uniquesIn(z.id);
     if (!list.length) continue;
     out.push({ key: `uqz:${z.id}`, label: `${z.emoji} Uniques of ${z.name}`, have: list.filter((u) => found.has(`uq:${u.id}`)).length, need: list.length, chest: 3, gold: 150 * (z.id + 1) });
+  }
+  for (const z of ZONES) {
+    const list = zoneLoot(z.id);
+    out.push({ key: `bdz:${z.id}`, label: `${z.emoji} Boss loot of ${z.name}`, have: list.filter((x) => found.has(`bd:${x.id}`)).length, need: list.length, chest: 3, gold: 200 * (z.id + 1) });
   }
   const legs = legsFound(h);
   for (let n = 6; n <= BOSSES.length; n += 6) out.push({ key: `leg:${n}`, label: `👑 ${n} boss legendaries`, have: Math.min(n, legs), need: n, chest: 3, gold: 50 * n });

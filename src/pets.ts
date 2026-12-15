@@ -8,6 +8,8 @@ export interface Egg {
   rarity: EggRarity;
   /** XP earned toward hatching */
   prog: number;
+  /** a set species (town Exalted eggs) */
+  sp?: string;
 }
 export interface Pet {
   uid: string;
@@ -44,7 +46,22 @@ export const SPECIES: Species[] = [
   { id: 'phoenix', name: 'Phoenix', stages: ['🐤', '🐦', '🐦‍🔥'], stageNames: ['Ember Chick', 'Firebird', 'Phoenix'], stat: 'VIT', rarity: 'mythic', fx: { k: 'healOn', per: 0.12, src: ['habit', 'deed'] }, color: '#f97316' },
   { id: 'unicorn', name: 'Unicorn', stages: ['🐴', '🦄', '🦄'], stageNames: ['Foal', 'Unicorn', 'Starlight Unicorn'], stat: 'WIS', rarity: 'mythic', fx: { k: 'loot', per: 1.5 }, color: '#e879f9' },
 ];
-export const speciesById = (id: string) => SPECIES.find((s) => s.id === id) ?? SPECIES[0];
+// zone pets: only from a town's Exalted reward (never from random eggs)
+export const ZONE_PETS: Species[] = [
+  { id: 'mossling', name: 'Mossling', stages: ['🍄', '🌿', '🌳'], stageNames: ['Sporeling', 'Mossling', 'Old Mossback'], stat: 'VIT', rarity: 'mythic', fx: { k: 'xp', per: 0.3, src: ['habit'] }, color: '#4ade80' },
+  { id: 'tidepup', name: 'Tidepup', stages: ['🦭', '🦭', '🌊'], stageNames: ['Pup', 'Tidepup', 'Tidecaller Seal'], stat: 'INT', rarity: 'mythic', fx: { k: 'xp', per: 0.3, src: ['task'] }, color: '#38bdf8' },
+  { id: 'cinderkit', name: 'Cinderkit', stages: ['🐈', '🔥', '🐦‍🔥'], stageNames: ['Ashkit', 'Cinderkit', 'Blaze Lynx'], stat: 'STR', rarity: 'mythic', fx: { k: 'boss', per: 0.9 }, color: '#f97316' },
+  { id: 'snowkit', name: 'Snow Fox', stages: ['🦊', '🦊', '❄️'], stageNames: ['Snow Kit', 'Snow Fox', 'Aurora Fox'], stat: 'VIT', rarity: 'mythic', fx: { k: 'xp', per: 0.3, src: ['timer'] }, color: '#bae6fd' },
+  { id: 'cogpup', name: 'Cogpup', stages: ['🐕', '🐕‍🦺', '🤖'], stageNames: ['Spring Pup', 'Cogpup', 'Clockwork Hound'], stat: 'INT', rarity: 'mythic', fx: { k: 'cdr', per: 0.6 }, color: '#fbbf24' },
+  { id: 'wisp', name: 'Wisp', stages: ['✨', '🕯️', '🏮'], stageNames: ['Spark', 'Wisp', 'Lantern Spirit'], stat: 'WIS', rarity: 'mythic', fx: { k: 'crit', per: 0.2 }, color: '#818cf8' },
+  { id: 'skyray', name: 'Sky Ray', stages: ['🐟', '🪁', '🐋'], stageNames: ['Fry', 'Sky Ray', 'Cloud Manta'], stat: 'STR', rarity: 'mythic', fx: { k: 'gold', per: 0.9 }, color: '#7dd3fc' },
+  { id: 'voidling', name: 'Voidling', stages: ['👾', '🌀', '🌌'], stageNames: ['Blip', 'Voidling', 'Starless One'], stat: 'WIS', rarity: 'mythic', fx: { k: 'loot', per: 1.8 }, color: '#ec4899' },
+  { id: 'geodling', name: 'Geodling', stages: ['🪨', '💎', '🔷'], stageNames: ['Pebble', 'Geodling', 'Crystal Golem'], stat: 'STR', rarity: 'mythic', fx: { k: 'mobs', per: 1.4 }, color: '#22d3ee' },
+  { id: 'drakelet', name: 'Drakelet', stages: ['🥚', '🦎', '🐉'], stageNames: ['Egglet', 'Drakelet', 'Ember Drake'], stat: 'VIT', rarity: 'mythic', fx: { k: 'armor', per: 0.3 }, color: '#ef4444' },
+  { id: 'starfry', name: 'Starfry', stages: ['🐠', '🐬', '🐋'], stageNames: ['Starfry', 'Star Dolphin', 'Star Whale'], stat: 'INT', rarity: 'mythic', fx: { k: 'xp', per: 0.45 }, color: '#a78bfa' },
+  { id: 'gryphling', name: 'Gryphling', stages: ['🐥', '🦅', '🦁'], stageNames: ['Gryphling', 'Gryphon', 'Royal Gryphon'], stat: 'STR', rarity: 'mythic', fx: { k: 'boss', per: 1 }, color: '#fde047' },
+];
+export const speciesById = (id: string) => SPECIES.find((s) => s.id === id) ?? ZONE_PETS.find((s) => s.id === id) ?? SPECIES[0];
 
 export const EGG: Record<EggRarity, { name: string; emoji: string; hatch: number; color: string; odds: Record<EggRarity, number> }> = {
   common: { name: 'Pet Egg', emoji: '🥚', hatch: 300, color: '#e5e7eb', odds: { common: 85, rare: 13, mythic: 2 } },

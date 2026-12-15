@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useStore } from '../store';
 import type { EquipSlot, Hero, Slot } from '../types';
-import { BOSSES, EQUIP_SLOTS, bossAt, gearColor, instItem, itemPower, itemSlotOf, legendaryItem, lookItem, looksFor, slotsFor, wornFor, type Item } from '../game';
+import { BOSSES, EQUIP_SLOTS, bossAt, gearColor, gearScore, instItem, itemPower, itemSlotOf, legendaryItem, lookItem, looksFor, slotsFor, wornFor, type Item } from '../game';
 import { MAX_PLUS, RARITIES, RARITY, SETS, affixText, implicitOf, salvageValue, setById, upgradeCost, weaponKind, type GearInst, type GearSet, type Rarity } from '../gear';
 import { UNIQUES, UNIQUE_COLOR, uniqueById, uniquesIn } from '../uniques';
 import { CHESTS } from '../bounties';
@@ -12,6 +12,11 @@ import { haptic } from '../native';
 import { Avatar } from './Avatar';
 import { Bar, Chips, Sheet } from './ui';
 import { BonusSummary } from './Progression';
+import { SocketRow, LootTableSheet } from './Loot';
+import { ALL_LOOT, lootById } from '../bossloot';
+import { gemEmoji } from '../gems';
+import { townOf } from '../town';
+import { LOOT_COUNT, lootFound, zoneLoot } from '../codex';
 
 const statStr = (it: Item) =>
   Object.entries(it.stats)
@@ -42,7 +47,7 @@ function activeSets(h: Hero): [GearSet, number][] {
 export function EquipmentCard({ onArmory }: { onArmory: () => void }) {
   const hero = useStore((s) => s.hero);
   const [bag, setBag] = useState<Slot | 'all' | null>(() => (import.meta.env.DEV && location.hash.includes('bag') ? 'all' : null));
-  const [detail, setDetail] = useState<string | null>(null);
+  const [detail, setDetail] = useState<string | null>(() => (import.meta.env.DEV && location.hash.includes('item') ? (useStore.getState().hero.inventory?.find((g) => g.gems?.some(Boolean))?.uid ?? null) : null));
   const [sheet, setSheet] = useState<'loadouts' | 'looks' | 'codex' | null>(() => (import.meta.env.DEV ? ((location.hash.match(/gear=(\w+)/)?.[1] as 'codex') ?? null) : null));
   const claim = useCodexAlerts();
   const inv = hero.inventory ?? [];
@@ -143,47 +148,92 @@ function BagSheet({ initial, onClose, onPick }: { initial: Slot | 'all'; onClose
   const junk = (r: Rarity) => (hero.inventory ?? []).filter((g) => !eq.has(g.uid) && !locks.includes(g.uid) && !g.uq && !g.set && RARITIES.indexOf(g.rarity) <= RARITIES.indexOf(r)).map((g) => g.uid);
   const junkC = junk('common');
   const junkU = junk('uncommon');
+  // duplicates: pieces with the same name (same slot, material, weapon type, set/unique/legendary)
+  const dupKey = (g: GearInst) => `${g.slot}|${g.tier}|${g.slot === 'weapon' ? (g.wk ?? 0) : 0}|${g.set ?? ''}|${g.uq ?? ''}|${g.leg ?? ''}|${g.bd ?? ''}`;
+  const groups = new Map<string, GearInst[]>();
+  for (const g of hero.inventory ?? []) groups.set(dupKey(g), [...(groups.get(dupKey(g)) ?? []), g]);
+  const dupCount = (g: GearInst) => groups.get(dupKey(g))!.length;
+  // keep the best copy of each (worn and locked copies are always kept)
+  const extras: string[] = [];
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    const best = [...list].sort((a, b) => Number(eq.has(b.uid)) - Number(eq.has(a.uid)) || gearScore(b, hero.cls) - gearScore(a, hero.cls))[0];
+    for (const g of list) if (g !== best && !eq.has(g.uid) && !locks.includes(g.uid)) extras.push(g.uid);
+  }
+  const extraShards = (hero.inventory ?? []).filter((g) => extras.includes(g.uid)).reduce((a, g) => a + salvageValue(g), 0);
   return (
     <Sheet open onClose={onClose} title={`🎒 Bag (${hero.inventory?.length ?? 0}/60)`}>
       <Chips options={[{ value: 'all' as Slot | 'all', label: 'All' }, ...slotsFor(hero.cls).map((s) => ({ value: s.slot as Slot | 'all', label: s.icon }))]} value={slot} onChange={setSlot} />
+      {extras.length > 0 && (
+        <div className="dup-bar">
+          <span className="small">
+            🔁 {extras.length} spare duplicate{extras.length > 1 ? 's' : ''} (marked ×2, ×3…)
+          </span>
+          <button
+            className="btn tiny primary"
+            onClick={() => confirm(`Salvage ${extras.length} duplicate${extras.length > 1 ? 's' : ''} for ${extraShards} 💎? Your best copy of each is kept (worn and locked items are never touched).`) && (salvageGear(extras), haptic.good())}
+          >
+            ♻️ Salvage extras · keep best
+          </button>
+        </div>
+      )}
       {items.length === 0 && <p className="muted">Nothing here yet. Loot drops from quests, habits, deeds, adventures, chests and bosses.</p>}
-      <div className="shop-list">
-        {items.map((g) => {
+      {(() => {
+        const row = (g: GearInst) => {
           const it = instItem(g, hero.cls);
+          const wornAt = wornSlotOf(hero, g.uid);
           const cur = wornFor(hero, g.slot);
           const diff = itemPower(it) - itemPower(cur && instItem(cur, hero.cls));
-          const isNew = g.at && Date.now() - g.at < 86400_000 && !eq.has(g.uid);
+          const isNew = g.at && Date.now() - g.at < 86400_000 && !wornAt;
           const set = setById(g.set);
+          const slotIcon = slotsFor(hero.cls).find((x) => x.slot === g.slot)!.icon;
           return (
-            <button key={g.uid} className={`shop-item gear-row ${eq.has(g.uid) ? 'sel' : ''}`} style={{ ['--rc' as string]: gearColor(g) }} onClick={() => onPick(g.uid)}>
+            <button key={g.uid} className={`shop-item gear-row ${wornAt ? 'worn' : ''}`} style={{ ['--rc' as string]: gearColor(g) }} onClick={() => onPick(g.uid)}>
               <span className="swatch" style={{ background: it.color, borderColor: gearColor(g) }}>
-                {g.uq && uniqueById(g.uq)!.icon}
+                {g.uq ? uniqueById(g.uq)!.icon : slotIcon}
               </span>
               <div className="grow">
                 <b style={{ color: gearColor(g) }}>
                   {locks.includes(g.uid) && '🔒 '}
                   {it.name}
+                  {dupCount(g) > 1 && <span className="dup-tag">×{dupCount(g)}</span>}
                 </b>
                 <div className="small muted">
                   {statStr(it)}
                   {g.uq ? ' · ★ Unique' : g.affixes.length > 0 && ` · ${g.affixes.length} bonus${g.affixes.length > 1 ? 'es' : ''}`}
                   {set && ` · ${set.emoji ?? '◆'} set`}
+                  {g.bd && ` · 📜 roll ${g.rq ?? 0}%`}
+                  {!!g.gems?.length && ` · ${g.gems.map((x) => (x ? gemEmoji(x) : '◯')).join('')}`}
                 </div>
               </div>
-              {eq.has(g.uid) ? (
-                <span className="pill green">Worn</span>
-              ) : isNew ? (
-                <span className="pill gold">New</span>
-              ) : diff !== 0 ? (
-                <span className={`small ${diff > 0 ? 'good' : 'bad'}`}>
-                  {diff > 0 ? '▲' : '▼'}
-                  {Math.abs(diff)}
+              {wornAt ? (
+                <span className="worn-tag">✓ {slotLabel(wornAt, hero.cls).name}</span>
+              ) : (
+                <span className="row gap">
+                  {isNew && <span className="pill gold">New</span>}
+                  {diff !== 0 && (
+                    <span className={`small ${diff > 0 ? 'good' : 'bad'}`}>
+                      {diff > 0 ? '▲' : '▼'}
+                      {Math.abs(diff)}
+                    </span>
+                  )}
                 </span>
-              ) : null}
+              )}
             </button>
           );
-        })}
-      </div>
+        };
+        const worn = items.filter((g) => eq.has(g.uid)).sort((a, b) => EQUIP_SLOTS.indexOf(wornSlotOf(hero, a.uid)!) - EQUIP_SLOTS.indexOf(wornSlotOf(hero, b.uid)!));
+        // copies of the same item sit together
+        const spare = items.filter((g) => !eq.has(g.uid)).sort((a, b) => dupCount(b) - dupCount(a) || dupKey(a).localeCompare(dupKey(b)) || gearScore(b, hero.cls) - gearScore(a, hero.cls));
+        return (
+          <>
+            {worn.length > 0 && <div className="bag-head worn">✓ Equipped ({worn.length})</div>}
+            <div className="shop-list">{worn.map(row)}</div>
+            {spare.length > 0 && <div className="bag-head">🎒 In your bag ({spare.length}) · ▲▼ vs what you're wearing</div>}
+            <div className="shop-list">{spare.map(row)}</div>
+          </>
+        );
+      })()}
       <div className="row gap wrap">
         {junkC.length > 0 && (
           <button className="btn tiny ghost" onClick={() => confirm(`Salvage ${junkC.length} unused common item(s)?`) && salvageGear(junkC)}>
@@ -218,6 +268,7 @@ function ItemSheet({ uid, onClose }: { uid: string; onClose: () => void }) {
   const set = setById(g.set);
   const setN = set ? activeSets(hero).find(([s]) => s.id === set.id)?.[1] ?? 0 : 0;
   const u = uniqueById(g.uq);
+  const bd = lootById(g.bd);
   const locked = locks.includes(g.uid);
   const canUp = g.plus < MAX_PLUS;
   const color = gearColor(g);
@@ -234,6 +285,17 @@ function ItemSheet({ uid, onClose }: { uid: string; onClose: () => void }) {
           {it.name}
         </div>
         {u && <div className="small item-flavor">“{u.flavor}”</div>}
+        {bd && (
+          <div className="small muted">
+            {bd.from.kind === 'rep'
+              ? `🏅 Sold by ${townOf(bd.from.i).qm.emoji} ${townOf(bd.from.i).qm.name}, ${townOf(bd.from.i).name}`
+              : `${bd.rare ? '🌟 Rare drop' : '📜 Boss loot'} from ${bd.from.kind === 'story' ? `${bossAt(bd.from.i).icon} ${bossAt(bd.from.i).name}` : `${ZONES[bd.from.i].dungeon.bossEmoji} ${ZONES[bd.from.i].dungeon.boss}`}`}{' '}
+            ·{' '}
+            <span className="roll-tag" style={{ color: (g.rq ?? 0) >= 85 ? '#fbbf24' : (g.rq ?? 0) >= 60 ? '#4ade80' : undefined }}>
+              roll {g.rq ?? 0}%
+            </span>
+          </div>
+        )}
         <div className="item-stats">{statStr(it)}</div>
         {curIt && (
           <div className="small muted">
@@ -265,6 +327,7 @@ function ItemSheet({ uid, onClose }: { uid: string; onClose: () => void }) {
             ))}
           </div>
         )}
+        <SocketRow uid={g.uid} />
         {canUp && <Bar value={g.plus} max={MAX_PLUS} color={color} height={4} />}
       </div>
       <div className="item-actions">
@@ -312,7 +375,7 @@ function ItemSheet({ uid, onClose }: { uid: string; onClose: () => void }) {
           )}
         </div>
         <p className="small muted">
-          Upgrades add +10% stats and +8% to bonuses per level. 🔒 Locked gear is never swapped out automatically. You have {hero.shards ?? 0} 💎 and {hero.gold} 🪙.
+          Upgrades add +10% stats and +8% to bonuses per level. 🔒 Locked gear is never swapped out automatically. {bd ? 'Reforging boss loot keeps its bonuses and re-rolls their strength. ' : ''}You have {hero.shards ?? 0} 💎 and {hero.gold} 🪙.
         </p>
       </div>
     </Sheet>
@@ -414,7 +477,8 @@ function LooksSheet({ onClose }: { onClose: () => void }) {
 function CodexSheet({ onClose }: { onClose: () => void }) {
   const hero = useStore((s) => s.hero);
   const claim = useStore((s) => s.claimCodex);
-  const [tab, setTab] = useState<'rewards' | 'sets' | 'uniques' | 'legends'>(() => (import.meta.env.DEV ? ((location.hash.match(/ctab=(\w+)/)?.[1] as 'sets') ?? 'rewards') : 'rewards'));
+  const [lootOf, setLootOf] = useState<{ kind: 'story' | 'dungeon'; i: number } | null>(null);
+  const [tab, setTab] = useState<'rewards' | 'loot' | 'sets' | 'uniques' | 'legends'>(() => (import.meta.env.DEV ? ((location.hash.match(/ctab=(\w+)/)?.[1] as 'sets') ?? 'rewards') : 'rewards'));
   const found = new Set(hero.found ?? []);
   const claimed = new Set(hero.codexClaimed ?? []);
   const goals = codexGoals(hero);
@@ -422,6 +486,7 @@ function CodexSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet open onClose={onClose} title="📖 Collection">
       <div className="codex-head small">
+        <span>📜 {lootFound(hero)}/{LOOT_COUNT} loot</span>
         <span>★ {uniquesFound(hero)}/{UNIQUES.length} uniques</span>
         <span>👑 {legsFound(hero)}/{BOSSES.length} legendaries</span>
         <span>◆ {codexSets(hero).filter((s) => setPiecesFound(hero, s.id).size >= SET_PAGE_NEED).length}/{codexSets(hero).length} sets</span>
@@ -429,6 +494,7 @@ function CodexSheet({ onClose }: { onClose: () => void }) {
       <Chips
         options={[
           { value: 'rewards' as const, label: `🎁 Rewards${ready.length ? ` (${ready.length})` : ''}` },
+          { value: 'loot' as const, label: '📜 Boss loot' },
           { value: 'sets' as const, label: '◆ Sets' },
           { value: 'uniques' as const, label: '★ Uniques' },
           { value: 'legends' as const, label: '👑 Legends' },
@@ -464,6 +530,48 @@ function CodexSheet({ onClose }: { onClose: () => void }) {
             })}
         </div>
       )}
+      {tab === 'loot' &&
+        ZONES.map((z) => {
+          const list = zoneLoot(z.id);
+          const have = list.filter((x) => found.has(`bd:${x.id}`)).length;
+          const sources: { kind: 'story' | 'dungeon'; i: number; name: string; icon: string }[] = [
+            ...[0, 1, 2].map((n) => ({ kind: 'story' as const, i: z.id * 3 + n, name: bossAt(z.id * 3 + n).name, icon: bossAt(z.id * 3 + n).icon })),
+            { kind: 'dungeon' as const, i: z.id, name: z.dungeon.boss, icon: z.dungeon.bossEmoji },
+          ];
+          return (
+            <div key={z.id} className="codex-zone">
+              <div className="row between small upper muted">
+                <span>
+                  {z.emoji} {z.name}
+                </span>
+                <span>
+                  {have}/{list.length}
+                </span>
+              </div>
+              {sources.map((src) => {
+                const items = ALL_LOOT.filter((x) => x.from.kind === src.kind && x.from.i === src.i);
+                const locked = src.kind === 'story' ? src.i > hero.bossIndex : hero.level < z.level;
+                return (
+                  <button key={`${src.kind}${src.i}`} className={`codex-item ${items.some((x) => found.has(`bd:${x.id}`)) ? 'on' : ''}`} onClick={() => setLootOf(src)}>
+                    <span className="codex-icon">{locked ? '❔' : src.icon}</span>
+                    <div className="grow">
+                      <b>{locked ? (src.kind === 'dungeon' ? 'Dungeon boss' : `Story boss #${src.i + 1}`) : src.name}</b>
+                      <div className="codex-slots">
+                        {items.map((x) => (
+                          <span key={x.id} className={`codex-slot ${found.has(`bd:${x.id}`) ? 'on' : ''}`} style={x.rare && found.has(`bd:${x.id}`) ? { borderColor: RARITY.legendary.color } : undefined} title={x.name}>
+                            {slotsFor(hero.cls).find((sl) => sl.slot === x.slot)!.icon}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <span className="small muted">{src.kind === 'dungeon' ? 'Dungeon' : 'Story'} ›</span>
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
+      {lootOf && <LootTableSheet kind={lootOf.kind} i={lootOf.i} onClose={() => setLootOf(null)} />}
       {tab === 'sets' &&
         codexSets(hero).map((s) => {
           const have = setPiecesFound(hero, s.id);

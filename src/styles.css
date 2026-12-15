@@ -711,3 +711,41 @@ main { padding: 0 12px; }
 .look.on { border-color: #a78bfa; box-shadow: 0 0 0 1px #a78bfa inset; }
 .look .swatch { width: 28px; height: 28px; }
 .swatch { display: inline-grid; place-items: center; font-size: 14px; }
+.bag-head { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 8px 2px 2px; }
+.bag-head.worn { color: #4ade80; }
+.shop-item.worn { background: linear-gradient(90deg, #22c55e1f, var(--card) 60%); border-color: #22c55e66; }
+.worn-tag { flex: none; font-size: 11px; font-weight: 700; color: #4ade80; background: #22c55e22; border: 1px solid #22c55e55; border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+.dup-tag { margin-left: 6px; font-size: 11px; font-weight: 800; color: #fde68a; background: #f59e0b26; border: 1px solid #f59e0b66; border-radius: 6px; padding: 0 5px; vertical-align: 1px; }
+.dup-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: 12px; background: #f59e0b14; border: 1px solid #f59e0b44; }
+
+/* ---- boss loot & gems (v1.6) ---- */
+.col { display: flex; flex-direction: column; }
+.col.gap { gap: 6px; }
+.loot-row { align-items: flex-start; }
+.loot-row .affix { font-size: 12px; }
+.sockets { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
+.socket { min-height: 36px; padding: 6px 10px; border-radius: 999px; border: 1px dashed var(--line); background: #0005; display: inline-flex; align-items: center; gap: 4px; }
+.socket.full { border-style: solid; background: #ffffff0d; }
+.socket.add { border-color: #a78bfa88; color: #c4b5fd; }
+.gem-strip { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.gem-chip { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #ffffff10; }
+.gem-chip.dim { opacity: 0.4; }
+.roll-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #ffffff12; }
+button.codex-item { width: 100%; text-align: left; color: inherit; }
+
+/* ---- towns (v1.6) ---- */
+.town-card { display: flex; flex-direction: column; gap: 8px; border-color: color-mix(in srgb, var(--zc) 35%, var(--line)); }
+.npc-list { display: flex; flex-direction: column; gap: 6px; }
+.npc { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border-radius: 14px; border: 1px solid var(--line); background: #0004; text-align: left; color: inherit; width: 100%; }
+.npc-emoji { font-size: 26px; }
+.npc-mark { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 99px; font-weight: 900; background: #a78bfa33; color: #c4b5fd; border: 1px solid #a78bfa77; }
+.npc-mark.story { background: #fbbf2433; color: #fbbf24; border-color: #fbbf2488; }
+.npc-mark.ready { background: #22c55e33; color: #4ade80; border-color: #4ade8088; animation: npcpulse 1.6s ease-in-out infinite; }
+@keyframes npcpulse { 50% { box-shadow: 0 0 0 5px #4ade8033; } }
+.quest-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: #0003; }
+.quest-row.ready { border-color: #4ade8077; background: linear-gradient(90deg, #22c55e1a, transparent); }
+.quest-npc { font-size: 22px; }
+.npc-offer { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: #0004; margin: 8px 0; }
+.npc-offer.story { border-color: #fbbf2466; background: linear-gradient(180deg, #fbbf2414, #0004); }
+.npc-offer.taken { opacity: 0.6; }
+.npc-say { margin: 0; font-style: italic; color: #e2e8f0; }

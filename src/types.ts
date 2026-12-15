@@ -122,6 +122,8 @@ export interface DeedLog {
   /** materials and dungeon progress from this log (undo takes them back) */
   mats?: Record<string, number>;
   dprog?: number;
+  /** quest progress gained (undo takes it back) */
+  qp?: Record<string, number>;
   swaps?: { slot: EquipSlot; prev?: string }[];
 }
 
@@ -198,6 +200,28 @@ export interface Hero {
   loadouts?: { name: string; eq: Partial<Record<EquipSlot, string>> }[];
   /** transmog: the look shown per slot (a look key, see looks.ts) */
   mog?: Partial<Record<Slot, string>>;
+  // ---- boss loot & gems (v1.6) ----
+  /** re-fighting a beaten story boss for its loot (damage goes here instead of the story boss) */
+  refight?: { i: number; dmg: number };
+  /** damage left on re-fight bosses you switched away from */
+  refightProg?: Record<number, number>;
+  /** kills per story boss index (first kills + re-fights) */
+  bossKills?: Record<number, number>;
+  /** gem pouch: gem id -> count */
+  gems?: Record<string, number>;
+  // ---- towns (v1.6) ----
+  /** reputation per zone */
+  rep?: Record<number, number>;
+  /** story steps turned in per zone */
+  story?: Record<number, number>;
+  /** accepted quests (story steps + contracts) */
+  quests?: import('./town').ActiveQuest[];
+  /** contract ids already picked up (so they leave the board) */
+  taken?: string[];
+  /** zones whose Exalted reward was claimed */
+  exalted?: number[];
+  /** monsters slain per type */
+  bestiary?: Record<string, number>;
 }
 
 export type CelebrationEvent =
@@ -214,7 +238,7 @@ export type CelebrationEvent =
     }
   | { kind: 'levelup'; level: number; title: string; skills?: string[] }
   | { kind: 'achievement'; name: string; desc: string; icon: string }
-  | { kind: 'boss'; name: string; icon: string; xp: number; gold: number; drop?: string }
+  | { kind: 'boss'; name: string; icon: string; xp: number; gold: number; drop?: string; lines?: string[]; refight?: boolean }
   | { kind: 'knockout'; goldLost: number }
   | { kind: 'loot'; name: string; rarity: import('./gear').Rarity; icon: string; color: string; lines: string[] }
   | { kind: 'adventure'; title: string; emoji: string; xp: number; gold: number; loot?: string; lootColor?: string }

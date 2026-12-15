@@ -1,0 +1,61 @@
+// Bestiary: every monster type you slay on adventures. Milestones unlock lore, gold, reputation,
+// and at 500 kills a permanent +1% adventure progress ("you know how they fight").
+import { ZONES } from './world';
+
+export const BEAST_STEPS = [25, 100, 500];
+export const BEAST_RANK = ['Unknown', 'Sighted', 'Studied', 'Mastered'];
+
+/** one line of lore per monster, unlocked at 25 kills */
+export const LORE: Record<string, string> = {
+  Slimes: 'They’re not evil, just extremely comfortable. They absorb anyone who sits still too long.',
+  Goblins: 'Every goblin has a hundred half-built contraptions at home. None of them work.',
+  'Giant Rats': 'They nest in the piles you were going to sort out "later".',
+  'Drowned Skeletons': 'Former scribes who never finished their scrolls. They still clutch their quills.',
+  'Snapjaw Crabs': 'They hoard shiny things and refuse to let go of anything, ever.',
+  'Bog Eels': 'Slippery as an excuse. Grab one and it’s already somewhere else.',
+  'Fire Imps': 'They whisper "just one more hour" to people working at midnight.',
+  'Lava Beetles': 'Their shells are made of everything you said yes to this week.',
+  'Ash Harpies': 'They shriek the moment you try to rest. Ignore them; they hate that.',
+  'Ice Wolves': 'They only hunt the motionless. Keep moving and they lose interest.',
+  'Snow Sprites': 'Pretty, harmless, and very good at making you forget what you came here for.',
+  'Frost Trolls': 'A troll frozen mid-step can stay that way for a hundred years.',
+  'Rogue Automatons': 'Built to help, reprogrammed to ping you every four minutes.',
+  'Gear Spiders': 'They spin webs of tiny tasks that feel urgent and aren’t.',
+  'Steam Golems': 'All pressure, no direction. They vent loudly and go nowhere.',
+  Wraiths: 'Made of every "what if" you’ve ever thought at 3am.',
+  'Bog Witches': 'Not the nice one. These brew potions of "you’re not good enough".',
+  'Shadow Cats': 'They follow you home if you dwell on things.',
+  'Storm Hawks': 'Fast and loud, they snatch your attention and drop it miles away.',
+  'Cloud Serpents': 'They coil around big plans and squeeze until they’re just daydreams.',
+  'Sky Pirates': 'They steal hours. Nobody knows where they keep them.',
+  'Void Spawn': 'Little bits of nothing that want to become a lot of nothing.',
+  'Star Eaters': 'They devour ambition, one dream at a time. Slowly. Patiently.',
+  'Rift Horrors': 'Too many arms, each one reaching for a different distraction.',
+  'Crystal Golems': 'Each one is a perfect reflection of how stubborn you can be.',
+  'Echo Bats': 'They repeat your worst thoughts back to you. Louder.',
+  'Prism Wisps': 'They split your focus into seven pretty colours.',
+  Drakes: 'Young, hungry and convinced the world owes them a hoard.',
+  'Wyvern Riders': 'Knights who chose speed over sense. Still dangerous.',
+  'Ember Knights': 'They swore an oath once. They’ve forgotten which one.',
+  'Star Whales': 'Peaceful, mostly. They sing songs older than the world.',
+  'Comet Sharks': 'They smell hesitation from a galaxy away.',
+  'Nebula Jellies': 'Beautiful drifting clouds of "maybe tomorrow". They sting.',
+  'Royal Guards': 'Sworn to defend the King’s excuses to the last man.',
+  'Doubt Knights': 'Their armour is made of "but what if it doesn’t work".',
+  Gargoyles: 'Stone-still until you look away. Then they’re closer.',
+};
+
+export interface Beast {
+  name: string;
+  emoji: string;
+  zone: number;
+}
+export const BEASTS: Beast[] = ZONES.flatMap((z) => z.mobs.map(([name, emoji]) => ({ name, emoji, zone: z.id })));
+
+export const beastRank = (kills: number) => BEAST_STEPS.filter((s) => kills >= s).length;
+/** one-time rewards when a monster reaches a milestone */
+export function beastReward(step: number, zone: number) {
+  return { gold: [60, 200, 600][step] * (1 + zone * 0.3), rep: [25, 100, 250][step] };
+}
+/** permanent bonus: +1% adventure progress per mastered monster */
+export const masteredCount = (b: Record<string, number> | undefined) => Object.values(b ?? {}).filter((n) => n >= BEAST_STEPS[2]).length;

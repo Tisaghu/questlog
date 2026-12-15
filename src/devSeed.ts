@@ -1,10 +1,14 @@
 // Dev-only helpers: open http://localhost:5173/#tab=hero&seed to preview with sample data.
-import { rollDrop } from './loot';
+import { dungeonLootTier, makeBossLoot, rollDrop, storyLootTier } from './loot';
+import { lootById } from './bossloot';
+import { bonusesFor, stat } from './effects';
+import { contractsFor, goalText, qmStock, townOf } from './town';
+import { currentZone } from './world';
 import { RARITY, rollAffixes, setFor, type GearInst } from './gear';
-import { foundKeys } from './game';
+import { foundKeys, heroPower } from './game';
 import { specsFor } from './talents';
 import { makeBoard } from './adventures';
-import { useStore, type Tab } from './store';
+import { bossTarget, refightHp, useStore, type Tab } from './store';
 import { MIN, addDays, dayKey, startOfDay, startOfWeek, uid } from './time';
 
 export function devHash() {
@@ -113,6 +117,9 @@ export function devHash() {
       mk({ slot: 'belt', set: 'emberforged', rarity: 'epic', affixes: rollAffixes(3, 7, 'epic') }),
       mk({ slot: 'boots', set: 'emberforged', rarity: 'rare', affixes: rollAffixes(2, 7, 'rare') }),
       mk({ slot: 'gloves', uq: 'smith-gauntlets', rarity: 'legendary', affixes: [], at: Date.now() }),
+      mk({ slot: 'gloves', set: 'emberforged', rarity: 'uncommon', affixes: rollAffixes(1, 7, 'uncommon') }),
+      mk({ slot: 'gloves', set: 'emberforged', rarity: 'rare', affixes: rollAffixes(2, 7, 'rare') }),
+      mk({ slot: 'ring', rarity: 'uncommon', affixes: rollAffixes(2, 7, 'uncommon') }),
     ];
     h.inventory = [...(h.inventory ?? []), ...extra];
     h.equipped = { ...h.equipped, ring: extra[0].uid, ring2: extra[1].uid, amulet: extra[2].uid, gloves: extra[3].uid, belt: extra[4].uid, boots: extra[5].uid };
@@ -182,6 +189,167 @@ export function devHash() {
       g().equip('ring', undefined);
       g().applyLoadout(0);
       log('after loadout ring', !!g().hero.equipped.ring, 'loadouts', g().hero.loadouts?.length);
+    } catch (e) {
+      log('ERROR', String(e), (e as Error).stack);
+    }
+  }
+  if (p.has('loot') || p.has('smoke2')) {
+    // boss loot + gems sample state
+    const h0 = useStore.getState().hero;
+    const inv = [...(h0.inventory ?? [])];
+    const mk = (id: string, rq: number) => {
+      const def = lootById(id)!;
+      const g = makeBossLoot(def, def.from.kind === 'story' ? storyLootTier(def.from.i) : dungeonLootTier(def.from.i));
+      g.rq = rq;
+      return g;
+    };
+    const a = mk('s4-0', 62);
+    a.gems = ['ruby:2', null];
+    inv.push(a, mk('s4-1', 91), mk('s5-2', 40), mk('d1-0', 77), mk('s4-0', 30));
+    useStore.setState({
+      hero: {
+        ...h0,
+        level: Math.max(h0.level, 22),
+        bossIndex: Math.max(h0.bossIndex, 8),
+        bossDmg: 1800,
+        inventory: inv,
+        found: [...(h0.found ?? []), 'bd:s4-0', 'bd:s4-1', 'bd:s5-2', 'bd:d1-0', 'bd:s0-0', 'bd:s0-1', 'bd:s1-0'],
+        bossKills: { 0: 3, 1: 1, 2: 1, 3: 1, 4: 4, 5: 2, 6: 1, 7: 1 },
+        gems: { 'ruby:0': 4, 'sapphire:1': 2, 'emerald:0': 3, 'topaz:2': 1, 'diamond:1': 1, 'onyx:0': 2 },
+        pouch: { ...(h0.pouch ?? {}), drill: 1 },
+        refight: p.has('refight') ? { i: 4, dmg: 900 } : undefined,
+      },
+    });
+  }
+  if (p.has('smoke2')) {
+    const g = () => useStore.getState();
+    const log = (...a: unknown[]) => console.log('SMOKE2', ...a);
+    try {
+      const pow0 = heroPower(g().hero);
+      // story kill
+      const t = bossTarget(g().hero);
+      useStore.setState({ hero: { ...g().hero, bossDmg: t.hp - 1 } });
+      const inv0 = g().hero.inventory!.length;
+      g().quickLog({ text: '10 push-ups', emoji: '💪' });
+      const ev = g().events.find((e) => e.kind === 'boss');
+      log('story kill', g().hero.bossIndex, JSON.stringify(ev), 'bag +', g().hero.inventory!.length - inv0);
+      // re-fight
+      g().setRefight(2);
+      log('refight', JSON.stringify(g().hero.refight), 'target', bossTarget(g().hero).boss.name, bossTarget(g().hero).hp);
+      useStore.setState({ hero: { ...g().hero, refight: { i: 2, dmg: refightHp(2) - 1 } } });
+      const bi = g().hero.bossIndex;
+      g().quickLog({ text: '10 push-ups', emoji: '💪' });
+      const ev2 = g().events.filter((e) => e.kind === 'boss').pop();
+      log('refight kill', JSON.stringify(ev2), 'story idx unchanged', g().hero.bossIndex === bi, 'kills', JSON.stringify(g().hero.bossKills), 'refight', JSON.stringify(g().hero.refight));
+      g().setRefight(undefined);
+      log('back to story', !g().hero.refight, JSON.stringify(g().hero.refightProg));
+      // gems
+      const item = g().hero.inventory!.find((x) => x.bd === 's4-0' && x.gems)!;
+      g().drillSocket(item.uid);
+      g().socketGem(item.uid, 1, 'onyx:0');
+      g().equip(item.slot, item.uid);
+      log('socketed', JSON.stringify(g().hero.inventory!.find((x) => x.uid === item.uid)!.gems), 'power', pow0, '->', heroPower(g().hero), 'boss%', stat(g().hero, 'boss'), 'gems', JSON.stringify(g().hero.gems));
+      g().combineGems('ruby:0');
+      log('fused', JSON.stringify(g().hero.gems));
+      // swapping moves gems
+      const other = g().hero.inventory!.find((x) => x.slot === item.slot && x.uid !== item.uid && x.gems?.length);
+      if (other) {
+        g().equip(item.slot, other.uid);
+        log('swap gems: new', JSON.stringify(g().hero.inventory!.find((x) => x.uid === other.uid)!.gems), 'old', JSON.stringify(g().hero.inventory!.find((x) => x.uid === item.uid)!.gems), 'pouch', JSON.stringify(g().hero.gems));
+        g().equip(item.slot, item.uid);
+      } else log('no other socketed piece for that slot');
+      // salvage returns gems
+      g().equip(item.slot, undefined);
+      const before = JSON.stringify(g().hero.gems);
+      g().salvageGear([item.uid]);
+      log('salvage returns gems', before, '->', JSON.stringify(g().hero.gems));
+      // dungeon clear
+      useStore.setState({ hero: { ...g().hero, dungeon: { zone: 1, floors: [{ kind: 'deed', need: 1 }, { kind: 'boss', need: 10 }], at: 1, prog: 9, startedAt: Date.now(), expires: Date.now() + 86400e3, lastHit: Date.now() } } });
+      g().quickLog({ text: '10 push-ups', emoji: '💪' });
+      log('dungeon', JSON.stringify(g().events.filter((e) => e.kind === 'reward').pop()));
+      // reforge boss loot keeps kinds
+      const bdItem = g().hero.inventory!.find((x) => x.bd)!;
+      useStore.setState({ hero: { ...g().hero, pouch: { ...g().hero.pouch, reroll: 1 } } });
+      const kinds = bdItem.affixes.map((a) => a.k + (a.src ?? '')).join();
+      g().reforge(bdItem.uid);
+      const after = g().hero.inventory!.find((x) => x.uid === bdItem.uid)!;
+      log('reforge kinds same', kinds === after.affixes.map((a) => a.k + (a.src ?? '')).join(), 'rq', bdItem.rq, '->', after.rq);
+      // lots of kills: drop rates
+      let rare = 0, n = 0, sig = 0;
+      g().setRefight(4);
+      for (let k = 0; k < 300; k++) {
+        useStore.setState({ hero: { ...g().hero, refight: { i: 4, dmg: refightHp(4) }, inventory: g().hero.inventory!.slice(0, 40) } });
+        const e0 = g().events.length;
+        g().quickLog({ text: '10 push-ups', emoji: '💪' });
+        for (const e of g().events.slice(e0)) if (e.kind === 'boss') { n++; if (e.lines?.some((l) => l.includes('RARE'))) rare++; if (e.drop) sig++; }
+      }
+      log('300 refights', n, 'kills', rare, 'with rare', sig, 'signature', 'gems', Object.values(g().hero.gems ?? {}).reduce((a, b) => a + b, 0));
+      log('toasts', JSON.stringify(g().toasts.slice(-5).map((t) => t.text)));
+    } catch (e) {
+      log('ERROR', String(e), (e as Error).stack);
+    }
+  }
+  if (p.has('town') || p.has('smoke3')) {
+    const h0 = useStore.getState().hero;
+    const z = h0.zone ?? 0;
+    const st = townOf(z).story;
+    useStore.setState({
+      hero: {
+        ...h0,
+        rep: { ...(h0.rep ?? {}), [z]: 1150, 0: 4100, 1: 2300 },
+        story: { [z]: 2, 0: 6 },
+        quests: p.has('smoke3') ? [] : [
+          { id: `story:${z}:2`, zone: z, npc: st[2].npc, goal: st[2].goal, prog: Math.max(1, st[2].goal.n - 1), story: true, line: st[2].ask },
+          { id: 'c:demo:1', zone: z, npc: 1, goal: { k: 'act', n: 3, src: 'deed' }, prog: 3, line: 'Demo' },
+        ],
+        bestiary: { Slimes: 140, Goblins: 30, 'Giant Rats': 510, 'Drowned Skeletons': 8 },
+      },
+    });
+  }
+  if (p.has('smoke3')) {
+    const g = () => useStore.getState();
+    const log = (...a: unknown[]) => console.log('SMOKE3', ...a);
+    try {
+      const z = currentZone(g().hero).id;
+      const t = townOf(z);
+      useStore.setState({ hero: { ...g().hero, story: {}, rep: {} } });
+      g().acceptStory(z);
+      log('story accepted', JSON.stringify(g().hero.quests));
+      const offers = contractsFor(z, dayKey(), { habits: true });
+      for (const c of offers) g().acceptContract(c);
+      log('contracts', g().hero.quests!.length, 'taken', g().hero.taken?.length);
+      for (let i = 0; i < 6; i++) g().quickLog({ text: '10 push-ups', emoji: '💪' });
+      log('progress', JSON.stringify(g().hero.quests!.map((q) => [q.id, goalText(q.goal), q.prog])));
+      // undo the last deed: quest progress goes back
+      const before = JSON.stringify(g().hero.quests!.map((q) => q.prog));
+      g().undoDeed(g().deedLog[g().deedLog.length - 1].id);
+      log('undo', before, '->', JSON.stringify(g().hero.quests!.map((q) => q.prog)));
+      // force-complete and turn in everything
+      useStore.setState({ hero: { ...g().hero, quests: g().hero.quests!.map((q) => ({ ...q, prog: q.goal.n })) } });
+      for (const q of [...g().hero.quests!]) g().turnInQuest(q.id);
+      log('turned in: rep', JSON.stringify(g().hero.rep), 'story', JSON.stringify(g().hero.story), 'quests left', g().hero.quests!.length);
+      log('reward events', JSON.stringify(g().events.slice(-2)));
+      // walk the whole story
+      for (let s = 1; s < t.story.length; s++) {
+        g().acceptStory(z);
+        useStore.setState({ hero: { ...g().hero, quests: g().hero.quests!.map((q) => ({ ...q, prog: q.goal.n })) } });
+        g().turnInQuest(`story:${z}:${s}`);
+      }
+      log('story done', JSON.stringify(g().hero.story), 'rep', JSON.stringify(g().hero.rep), 'chests', JSON.stringify(g().hero.chests));
+      // kills: bestiary + rep
+      const board = makeBoard(g().hero, 'x');
+      useStore.setState({ hero: { ...g().hero, adventure: { def: { ...board[2], count: 999 }, kills: 0, startedAt: Date.now() } } });
+      const r0 = g().hero.rep?.[z] ?? 0;
+      for (let i = 0; i < 20; i++) g().logManual(g().activities[0].id, 60);
+      log('bestiary', JSON.stringify(g().hero.bestiary), 'rep from kills', (g().hero.rep?.[z] ?? 0) - r0);
+      // quartermaster + exalted
+      useStore.setState({ hero: { ...g().hero, rep: { ...g().hero.rep, [z]: 4000 }, gold: 100000 } });
+      for (const it of qmStock(z)) g().buyFromQm(z, it.id);
+      log('bought', JSON.stringify(g().toasts.slice(-6).map((x) => x.text)));
+      const pre = JSON.stringify([stat(g().hero, t.perk.k as 'boss'), bonusesFor(g().hero, t.perk.src).xp]);
+      g().claimExalted(z);
+      g().claimExalted(z);
+      log('exalted', JSON.stringify(g().hero.eggs), 'perk now', pre, 'claimed', JSON.stringify(g().hero.exalted));
     } catch (e) {
       log('ERROR', String(e), (e as Error).stack);
     }

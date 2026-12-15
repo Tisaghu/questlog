@@ -3,6 +3,9 @@ import type { Hero } from './types';
 import { classSkills, liveBuffs, skillRank, type Src } from './classes';
 import { affixValue, implicitOf, setById, whenActive, type AffixKind } from './gear';
 import { uniqueById } from './uniques';
+import { parseGem } from './gems';
+import { TOWNS, perkValue, repRank } from './town';
+import { masteredCount } from './bestiary';
 import { damageReduction, equippedGear } from './game';
 import { specsFor, type Fx } from './talents';
 import { petBonus } from './pets';
@@ -36,6 +39,10 @@ export function allFx(h: Hero): Fx[] {
     const u = uniqueById(g.uq);
     const list = [...(imp ? [imp] : []), ...g.affixes, ...(u?.fx ?? [])];
     for (const a of list) out.push({ k: a.k, v: affixValue(a, g.plus), src: a.src ? [a.src] : 'all', when: a.when });
+    for (const gid of g.gems ?? []) {
+      const gem = gid ? parseGem(gid) : undefined;
+      if (gem?.info.k) out.push({ k: gem.info.k, v: gem.info.values[gem.q], src: 'all' } as Fx);
+    }
   }
   // sets (class set + zone sets)
   const counts = new Map<string, number>();
@@ -50,6 +57,14 @@ export function allFx(h: Hero): Fx[] {
     const b = petBonus(pet);
     out.push({ k: b.k, v: b.v, src: b.src ?? 'all' } as Fx);
   }
+  // town reputation perks
+  for (const t of TOWNS) {
+    const v = perkValue(t, repRank(h.rep?.[t.zone] ?? 0));
+    if (v) out.push({ k: t.perk.k, v, src: t.perk.src ? [t.perk.src] : 'all' } as Fx);
+  }
+  // bestiary: mastered monsters
+  const m = masteredCount(h.bestiary);
+  if (m) out.push({ k: 'mobs', v: m, src: 'all' } as Fx);
   // ascension
   const asc = h.ascensions ?? 0;
   if (asc) out.push({ k: 'xp', v: 10 * asc, src: 'all' }, { k: 'gold', v: 5 * asc, src: 'all' });

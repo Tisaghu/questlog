@@ -140,6 +140,19 @@ export function zoneRating(power: number, z: Zone): { label: string; tone: 'easy
   return { label: 'Deadly', tone: 'deadly' };
 }
 
+/** power a story boss expects: its zone's, a bit more for each boss in the zone (the endless bosses keep climbing) */
+export function bossPower(i: number) {
+  const last = ZONES.length * 3;
+  if (i >= last) return Math.round(zonePower(ZONES[ZONES.length - 1]) * (1.2 + 0.03 * (i - last)));
+  return Math.round(zonePower(ZONES[Math.floor(i / 3)]) * (1 + 0.1 * (i % 3)));
+}
+/** a dungeon boss expects a bit more than its zone */
+export const dungeonBossPower = (zone: number) => Math.round(zonePower(ZONES[zone]) * 1.2);
+/** damage multiplier from your power vs what a boss expects (0.4× when badly under-geared, up to 1.25×; the first zone is never below 1×) */
+export function powerFactor(power: number, need: number, gentle = false) {
+  return Math.max(gentle ? 1 : 0.4, Math.min(1.25, power / need));
+}
+
 export function mechText(m: Mechanic): string {
   switch (m.t) {
     case 'enrage':

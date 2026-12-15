@@ -2,8 +2,10 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { CLASS_CHANGE_COST, classInfo, classSkills, consumeCharges, describe, skillById, skillIcon, skillName, skillRank, type ClassId, type Src } from './classes';
 import { armorTotal, bonusesFor, stat } from './effects';
-import { RARITIES, RARITY, MAX_PLUS, rollAffixes, salvageValue, upgradeCost, type GearInst, type Rarity } from './gear';
-import { INVENTORY_CAP, PITY, dropChance, migrateGear, rollDrop, tierForLevel } from './loot';
+import { RARITIES, RARITY, MAX_PLUS, rollAffixes, rollFixedAffixes, salvageValue, upgradeCost, type GearInst, type Rarity } from './gear';
+import { BONUS_ROLL, SIGNATURE_REPEAT, dungeonTable, lootById, pickLoot, storyTable, type BossLoot } from './bossloot';
+import { BONUS_GEMS, GEM_MAXQ, MAX_SOCKETS, STAT_GEM, actionGemChance, combineCost, gemEmoji, gemId, gemName, parseGem, rollGemQuality } from './gems';
+import { INVENTORY_CAP, PITY, dropChance, dungeonLootTier, repLootTier, makeBossLoot, migrateGear, rollDrop, storyLootTier, tierForLevel } from './loot';
 import { REROLL_COST, killsFor, makeBoard, type AdventureDef } from './adventures';
 import { RESPEC_COST, specsFor, spentIn, spentTotal, talentById, talentPoints } from './talents';
 import type {
@@ -19,13 +21,16 @@ import { DAY, MIN, addDays, dayKey, keyToDate, fmtDate, fmtDur, minutesByDay, mi
 
 import { anchored, nextOccurrence } from './recur';
 import { DEFAULT_SLEEP_GOAL, sleptMin, type SleepEstimate, type SleepNight } from './sleep';
-import { ZONES, currentZone, zoneOf, zoneSpeed } from './world';
+import { ZONES, bossPower, currentZone, dungeonBossPower, powerFactor, zoneOf, zoneSpeed } from './world';
 import { MATS, RECIPES, STAT_MAT, canAfford, gatherFor, recipeById, type Cost } from './crafting';
 import { EGG, PET_MAX, hatchSpecies, petBonusText, petForm, petStage, petXpToNext, speciesById, type Egg, type EggRarity, type Pet } from './pets';
 import { FLOOR_TEXT, DUNGEON_DAYS, bossHp, dungeonOf, floorNeed, floorProgress, makeFloors } from './dungeons';
 import { newShadow, shadowName, weekScore } from './shadow';
 import { CHESTS, REROLL_BOUNTY, makeDaily, makeWeekly, progress as bountyProgress, type BountyState, type ChestTier, type Counters, type Snapshot } from './bounties';
 import { codexClaimable } from './codex';
+import { MAX_CONTRACTS, REP, REP_RANKS, contractsFor, goalGain, goalText, qmStock, questReward, repRank, townOf, type ActiveQuest, type Contract, type QuestEvent } from './town';
+import { BEAST_STEPS, BEAST_RANK, beastReward } from './bestiary';
+import { whenActive } from './gear';
 import { masteryLevel, masteryMatPct, masteryTitle, minutesOf, rankName } from './mastery';
 import { activityNowLine, activityWeekLine, compare, dataStart, diffText, toneIcon } from './insights';
 import { REP_MILESTONES, TIMES_MILESTONES, fmtDeedTotal, neglectBonus, parseDeed, tallyDeeds } from './deeds';
@@ -327,6 +332,18 @@ interface Actions {
   openChest: (tier: ChestTier) => void;
   craft: (id: string, opt?: { slot?: Slot; wk?: number }) => void;
   reforge: (uid: string) => void;
+  /** re-fight a beaten story boss for its loot (undefined = back to the story boss) */
+  setRefight: (i: number | undefined) => void;
+  acceptStory: (zone: number) => void;
+  acceptContract: (c: Contract) => void;
+  abandonQuest: (id: string) => void;
+  turnInQuest: (id: string) => void;
+  buyFromQm: (zone: number, itemId: string) => void;
+  claimExalted: (zone: number) => void;
+  socketGem: (uid: string, idx: number, gem: string) => void;
+  unsocketGem: (uid: string, idx: number) => void;
+  combineGems: (gem: string) => void;
+  drillSocket: (uid: string) => void;
   travel: (zone: number) => void;
   enterDungeon: () => void;
   abandonDungeon: () => void;
@@ -383,6 +400,48 @@ interface Draft {
   notes?: string[];
   /** gear auto-equipped during this action (so a deed undo can put the old piece back) */
   swaps?: { slot: EquipSlot; prev?: string }[];
+  /** quest progress gained during this action */
+  qp?: Record<string, number>;
+}
+
+// ---------- towns: quests, reputation, bestiary ----------
+function questTick(d: Draft, e: QuestEvent) {
+  const h = d.hero;
+  if (!h.quests?.length) return;
+  for (const q of h.quests) {
+    if (q.prog >= q.goal.n) continue;
+    const g = Math.min(q.goal.n - q.prog, goalGain(q.goal, e, (w) => whenActive(w)));
+    if (g <= 0) continue;
+    q.prog += g;
+    (d.qp ??= {})[q.id] = (d.qp[q.id] ?? 0) + g;
+    const npc = townOf(q.zone).npcs[q.npc];
+    if (q.prog >= q.goal.n) note(d, `❓ Quest done: turn it in to ${npc.emoji} ${npc.name}`);
+  }
+}
+function addRep(d: Draft, zone: number, n: number) {
+  const h = d.hero;
+  if (n <= 0) return;
+  const before = h.rep?.[zone] ?? 0;
+  h.rep = { ...(h.rep ?? {}), [zone]: before + n };
+  const r0 = repRank(before);
+  const r1 = repRank(before + n);
+  if (r1 > r0) {
+    const t = townOf(zone);
+    d.toasts.push(`🏅 You are now ${REP_RANKS[r1].name} with ${t.name}!${r1 === 4 ? ' Claim your Exalted reward from the quartermaster.' : ' New perks and wares unlocked.'}`);
+  }
+}
+function beastTick(d: Draft, mob: string, zone: number, n: number) {
+  const h = d.hero;
+  const before = h.bestiary?.[mob] ?? 0;
+  h.bestiary = { ...(h.bestiary ?? {}), [mob]: before + n };
+  BEAST_STEPS.forEach((s, i) => {
+    if (before < s && before + n >= s) {
+      const r = beastReward(i, zone);
+      h.gold += Math.round(r.gold);
+      addRep(d, zone, r.rep);
+      note(d, `🐾 Bestiary: ${mob} ${BEAST_RANK[i + 1]}! +${Math.round(r.gold)} 🪙${i === 2 ? ' · +1% adventure progress forever' : ''}`);
+    }
+  });
 }
 
 /** put a gear drop in the bag (if full, the weakest unworn unlocked item makes room), auto-equipping clear upgrades */
@@ -411,6 +470,7 @@ function addGear(d: Draft, g: GearInst, announce: boolean) {
     if (worst) {
       const v = salvageValue(worst);
       h.inventory = h.inventory.filter((x) => x.uid !== worst!.uid);
+      reclaimGems(h, worst);
       h.shards = (h.shards ?? 0) + v;
       d.toasts.push(`🎒 Bag full: salvaged ${instItem(worst, h.cls).name} for ${v} 💎 to make room`);
     }
@@ -418,6 +478,7 @@ function addGear(d: Draft, g: GearInst, announce: boolean) {
   h.inventory.push(g);
   if (upgrade) {
     (d.swaps ??= []).push({ slot: place, prev: h.equipped[place] });
+    moveGems(h, h.equipped[place], g.uid);
     h.equipped[place] = g.uid;
     h.hp = Math.min(h.hp, maxHp(h));
     (d.notes ??= []).push(`⬆️ Equipped ${it.name}${cur ? ` (+${itemPower(it) - itemPower(instItem(cur, h.cls))} stats)` : ''}`);
@@ -429,6 +490,62 @@ function addGear(d: Draft, g: GearInst, announce: boolean) {
     d.events.push({ kind: 'loot', name: it.name, rarity: g.rarity, icon: '', color: RARITY[g.rarity].color, lines });
   } else (d.notes ??= []).push(`🎁 Found ${RARITY[g.rarity].name.toLowerCase()} loot: ${it.name}`);
   return it;
+}
+
+// ---------- gems ----------
+function giveGem(h: Hero, id: string, n = 1) {
+  h.gems = { ...(h.gems ?? {}), [id]: (h.gems?.[id] ?? 0) + n };
+}
+/** an item leaving the bag hands its gems back to the pouch */
+function reclaimGems(h: Hero, g: GearInst | undefined) {
+  for (const id of g?.gems ?? []) if (id) giveGem(h, id);
+}
+/** swapping gear: gems follow you into the new piece's empty sockets; any that don't fit go to the pouch */
+function moveGems(h: Hero, fromUid: string | undefined, toUid: string) {
+  if (!fromUid || fromUid === toUid) return;
+  const from = h.inventory?.find((x) => x.uid === fromUid);
+  const to = h.inventory?.find((x) => x.uid === toUid);
+  if (!from?.gems?.some(Boolean) || !to) return;
+  const left = from.gems.filter(Boolean) as string[];
+  from.gems = from.gems.map(() => null);
+  if (to.gems) to.gems = to.gems.map((x) => x ?? left.shift() ?? null);
+  for (const id of left) giveGem(h, id);
+}
+/** a random gem: stat gems mostly, sometimes a bonus gem (topaz / diamond / onyx) */
+function randomGem(base: number, bonusChance: number) {
+  const t = Math.random() < bonusChance ? BONUS_GEMS[Math.floor(Math.random() * BONUS_GEMS.length)] : Object.values(STAT_GEM)[Math.floor(Math.random() * 4)];
+  return gemId(t, rollGemQuality(base));
+}
+/** gem quality floor for where you are (better zones, better gems) */
+const gemBase = (zone: number) => Math.min(3, Math.floor(zone / 3));
+
+/** roll a boss's loot table: one guaranteed piece, sometimes a second. Returns lines to show. */
+function rollTable(d: Draft, table: BossLoot[], tier: number): string[] {
+  const lines: string[] = [];
+  const n = 1 + (Math.random() < BONUS_ROLL ? 1 : 0);
+  for (let i = 0; i < n; i++) {
+    const def = pickLoot(table);
+    const g = makeBossLoot(def, tier);
+    const it = addGear(d, g, false);
+    lines.push(`${def.rare ? '🌟 RARE DROP: ' : '🎁 '}${it.name} (${RARITY[g.rarity].name}, roll ${g.rq}%)`);
+  }
+  return lines;
+}
+
+/** the story boss you're hitting right now (a re-fight target, or the next story boss) */
+export function bossTarget(h: Hero) {
+  const i = h.refight ? h.refight.i : h.bossIndex;
+  const b = bossAt(i);
+  const hp = h.refight ? refightHp(i) : b.hp;
+  const dmg = h.refight ? h.refight.dmg : h.bossDmg;
+  return { i, boss: b, hp, dmg, refight: !!h.refight, power: bossPower(i) };
+}
+/** re-fights are shorter than the first kill */
+export const refightHp = (i: number) => Math.round(bossAt(i).hp * 0.3);
+/** your damage multiplier against the boss you're fighting (power vs what it expects) */
+export function bossFactor(h: Hero) {
+  const i = h.refight ? h.refight.i : h.bossIndex;
+  return powerFactor(heroPower(h), bossPower(i), i < 3);
 }
 
 /** today / this week counters (for bounties) */
@@ -477,6 +594,12 @@ function actionExtras(d: Draft, baseXp: number, ctx: ActionCtx) {
       note(d, `${MATS[id].emoji} +${n} ${MATS[id].name}`);
     }
   }
+  // gems: the stat you train sometimes turns up a gem of its color
+  if (ctx.stat && Math.random() < actionGemChance(baseXp)) {
+    const id = gemId(STAT_GEM[ctx.stat], rollGemQuality(gemBase(currentZone(h).id) - 1));
+    giveGem(h, id);
+    note(d, `${gemEmoji(id)} Found a ${gemName(id)}!`);
+  }
   // dungeon
   if (ctx.counts) dungeonStep(d, ctx);
   // adventure
@@ -490,6 +613,9 @@ function actionExtras(d: Draft, baseXp: number, ctx: ActionCtx) {
     const c = counters(h);
     c.kills += now - before;
     c.wkills += now - before;
+    questTick(d, { kills: now - before, killZone: z.id });
+    addRep(d, z.id, (now - before) * REP.kill);
+    beastTick(d, a.def.mob, z.id, now - before);
     const zn = Math.floor((now - before) * 0.3 * (1 + stat(h, 'mats') / 100) + Math.random());
     if (zn > 0) addMats(h, z.mat, zn);
     if (now < a.def.count) note(d, `${a.def.emoji} +${now - before} ${a.def.mob} slain (${now}/${a.def.count})${zn > 0 ? ` · ${MATS[z.mat].emoji} +${zn}` : ''}`);
@@ -525,7 +651,8 @@ function dungeonStep(d: Draft, ctx: ActionCtx) {
   if (Date.now() > dg.expires) return;
   const def = dungeonOf(dg.zone);
   const f = dg.floors[dg.at];
-  const gain = Math.round(floorProgress(f, ctx.src, ctx.xp, ctx.dmg, ctx.stat, def.mech) * (f.kind === 'deed' || f.kind === 'habit' || f.kind === 'task' ? 1 : 1 + stat(h, 'dungeon') / 100));
+  const pf = f.kind === 'boss' ? powerFactor(heroPower(h), dungeonBossPower(dg.zone), dg.zone === 0) : 1;
+  const gain = Math.round(floorProgress(f, ctx.src, ctx.xp, ctx.dmg, ctx.stat, def.mech) * pf * (f.kind === 'deed' || f.kind === 'habit' || f.kind === 'task' ? 1 : 1 + stat(h, 'dungeon') / 100));
   if (gain <= 0) return;
   if (f.kind === 'boss') dg.lastHit = Date.now();
   dg.prog += gain;
@@ -558,14 +685,15 @@ function dungeonStep(d: Draft, ctx: ActionCtx) {
   h.gold += gold;
   const k = dayKey();
   d.xpByDay[k] = (d.xpByDay[k] ?? 0) + xp;
-  const lines: string[] = [];
+  const lines: string[] = rollTable(d, dungeonTable(z.id), dungeonLootTier(z.id));
   const roll = Math.random();
-  const g =
-    roll < 0.2
-      ? rollDrop(h, { leg: Math.min(z.id * 3 + Math.floor(Math.random() * 3), h.bossIndex + 2) })
-      : rollDrop(h, { floor: 'epic', luck: stat(h, 'loot'), uq: roll < 0.5 });
-  const it = addGear(d, g, true);
-  lines.push(`🎁 ${it.name}`);
+  if (roll < 0.1) lines.push(`👑 ${addGear(d, rollDrop(h, { leg: Math.min(z.id * 3 + Math.floor(Math.random() * 3), h.bossIndex + 2) }), false).name}`);
+  else if (roll < 0.35) lines.push(`★ ${addGear(d, rollDrop(h, { floor: 'epic', luck: stat(h, 'loot'), uq: true }), false).name}`);
+  for (let i = 0; i < 2; i++) {
+    const gid = randomGem(gemBase(z.id) + 1, 0.4);
+    giveGem(h, gid);
+    lines.push(`${gemEmoji(gid)} ${gemName(gid)}`);
+  }
   const zm = 8 + z.id * 2;
   addMats(h, z.mat, zm);
   lines.push(`${MATS[z.mat].emoji} +${zm} ${MATS[z.mat].name}`);
@@ -576,6 +704,8 @@ function dungeonStep(d: Draft, ctx: ActionCtx) {
     lines.push(`🥚 A ${EGG[h.eggs[h.eggs.length - 1].rarity].name}!`);
   }
   h.dungeonClears = { ...(h.dungeonClears ?? {}), [z.id]: (h.dungeonClears?.[z.id] ?? 0) + 1 };
+  addRep(d, z.id, REP.dungeon);
+  lines.push(`🏅 +${REP.dungeon} ${townOf(z.id).name} reputation`);
   h.dungeon = undefined;
   d.events.push({ kind: 'reward', tone: 'good', title: `${def.bossEmoji} ${def.boss} defeated!`, subtitle: `${def.name} cleared`, xp, gold, lines });
 }
@@ -624,7 +754,7 @@ function feedPet(d: Draft, pet: Pet, amount: number) {
 function hatchEgg(d: Draft) {
   const h = d.hero;
   const egg = h.eggs!.shift()!;
-  const sp = hatchSpecies(egg.rarity);
+  const sp = egg.sp ? speciesById(egg.sp) : hatchSpecies(egg.rarity);
   const pet: Pet = { uid: uid(), sp: sp.id, name: sp.name, level: 1, xp: 0, at: Date.now() };
   h.pets = [...(h.pets ?? []), pet];
   const first = !h.pet;
@@ -668,6 +798,11 @@ function rollChest(d: Draft, tier: ChestTier): string[] {
     const r: EggRarity = tier === 3 ? (rnd() < 0.25 ? 'mythic' : 'rare') : tier === 2 && rnd() < 0.3 ? 'rare' : 'common';
     (h.eggs ??= []).push({ uid: uid(), rarity: r, prog: 0 });
     lines.push(`${EGG[r].emoji} ${EGG[r].name}!`);
+  }
+  if (rnd() < [0.15, 0.4, 0.75, 1][tier]) {
+    const gid = randomGem(gemBase(z.id) + (tier >= 2 ? 1 : 0) - (tier === 0 ? 1 : 0), tier >= 2 ? 0.35 : 0);
+    giveGem(h, gid);
+    lines.push(`${gemEmoji(gid)} ${gemName(gid)}`);
   }
   if (rnd() < [0.05, 0.15, 0.35, 0.7][tier]) {
     h.keys = (h.keys ?? 0) + 1;
@@ -714,21 +849,36 @@ function train(d: Draft, stat: StatKey, amount: number) {
 function hitBoss(d: Draft, dmg: number) {
   const h = d.hero;
   const k = dayKey();
-  h.bossDmg += dmg;
-  const boss = bossAt(h.bossIndex);
-  if (h.bossDmg >= boss.hp) {
-    const bxp = Math.round(boss.hp * 0.3);
-    const bgold = Math.round(boss.hp * 0.2);
-    const drop = addGear(d, rollDrop(h, { leg: h.bossIndex }), false);
-    h.xp += bxp;
-    h.totalXp += bxp;
-    h.gold += bgold;
-    d.xpByDay[k] = (d.xpByDay[k] ?? 0) + bxp;
+  const t = bossTarget(h);
+  if (h.refight) h.refight.dmg += dmg;
+  else h.bossDmg += dmg;
+  if (t.dmg + dmg < t.hp) return;
+  const boss = t.boss;
+  const bxp = Math.round(t.hp * 0.3);
+  const bgold = Math.round(t.hp * 0.2);
+  // first kill: the signature legendary for sure; re-fights: sometimes
+  const sig = !t.refight || Math.random() < SIGNATURE_REPEAT;
+  const drop = sig ? addGear(d, rollDrop(h, { leg: t.i }), false) : undefined;
+  const lines = rollTable(d, storyTable(t.i), storyLootTier(t.i));
+  const gid = randomGem(gemBase(Math.floor((t.i % 36) / 3)), 0.35);
+  giveGem(h, gid);
+  lines.push(`${gemEmoji(gid)} ${gemName(gid)}`);
+  h.xp += bxp;
+  h.totalXp += bxp;
+  h.gold += bgold;
+  d.xpByDay[k] = (d.xpByDay[k] ?? 0) + bxp;
+  h.bossKills = { ...(h.bossKills ?? {}), [t.i]: (h.bossKills?.[t.i] ?? 0) + 1 };
+  questTick(d, { boss: 1 });
+  addRep(d, Math.min(ZONES.length - 1, Math.floor((t.i % 36) / 3)), t.refight ? REP.refight : REP.boss);
+  if (t.refight) {
+    h.refight = { i: t.i, dmg: 0 };
+    lines.push('🔁 It rises again: keep fighting, or go back to the story');
+  } else {
     h.bossesDefeated++;
     h.bossIndex++;
     h.bossDmg = 0;
-    d.events.push({ kind: 'boss', name: boss.name, icon: boss.icon, xp: bxp, gold: bgold, drop: drop.name });
   }
+  d.events.push({ kind: 'boss', name: boss.name, icon: boss.icon, xp: bxp, gold: bgold, drop: drop?.name, lines, refight: t.refight });
 }
 
 /** returns final xp/gold/crit/damage. `src` lets class skills apply. */
@@ -754,7 +904,7 @@ function grant(
   if (opts.train) train(d, opts.train[0], opts.train[1]);
   let dmg = 0;
   if (opts.boss !== false && xp > 0) {
-    dmg = Math.round(xp * (1 + st.STR * 0.025 + stat(h, 'boss') / 100) * (crit ? 2 : 1));
+    dmg = Math.round(xp * (1 + st.STR * 0.025 + stat(h, 'boss') / 100) * (crit ? 2 : 1) * bossFactor(h));
     hitBoss(d, dmg);
   }
   let fresh = true;
@@ -768,6 +918,7 @@ function grant(
     c.dmg += dmg;
     c.wdmg += dmg;
   }
+  if (opts.src !== 'note' && (xp > 0 || dmg > 0)) questTick(d, { src: opts.src, stat: opts.train?.[0], xp, dmg });
   if (xp > 0 && opts.src && opts.src !== 'note') petGrowth(d, xp, opts.train?.[0]);
   if (fresh && opts.src && opts.src !== 'note' && baseXp > 0)
     actionExtras(d, baseXp, { src: opts.src, stat: opts.train?.[0], matBonus: opts.matBonus, xp, dmg, counts: !opts.noCount });
@@ -950,7 +1101,7 @@ export const useStore = create<State>()(
             if (nowLine) lines.push(nowLine);
             if (weekLine) lines.push(weekLine);
           }
-          if (r.dmg) lines.push(`⚔️ Hit ${bossAt(s.hero.bossIndex).name} for ${r.dmg}`);
+          if (r.dmg) lines.push(`⚔️ Hit ${bossTarget(s.hero).boss.name} for ${r.dmg}`);
           const bank0 = s.timeBank ?? 0;
           const timeBank = Math.min(BANK_CAP, bank0 + (minutes / BANK_RATE) * (1 + stat(s.hero, 'bank') / 100));
           if (timeBank - bank0 >= 1) lines.push(`🏦 +${fmtDur(timeBank - bank0)} banked (${fmtDur(timeBank)} total)`);
@@ -998,7 +1149,7 @@ export const useStore = create<State>()(
             if (weekLine) lines.push(weekLine);
             else lines.push(`${fmtDur(weekMin)} this week${lastWeek ? ` · ${fmtDur(lastWeek)} all last week` : ''}`);
           }
-          if (dmg) lines.push(`${bossAt(s.hero.bossIndex).icon} ${bossAt(s.hero.bossIndex).name} hits you for ${dmg}`);
+          if (dmg) lines.push(`${bossTarget(s.hero).boss.icon} ${bossTarget(s.hero).boss.name} hits you for ${dmg}`);
           else if (!limit) lines.push('Tip: set a daily limit and time under it is free');
           commit(
             d,
@@ -1189,6 +1340,7 @@ export const useStore = create<State>()(
             (h.eggs ??= []).push({ uid: uid(), rarity: r, prog: 0 });
             msg = `${EGG[r].emoji} You got a ${EGG[r].name}!`;
           } else if (e.t === 'reroll') h.pouch = { ...(h.pouch ?? {}), reroll: (h.pouch?.reroll ?? 0) + 1 };
+          else if (e.t === 'socket') h.pouch = { ...(h.pouch ?? {}), drill: (h.pouch?.drill ?? 0) + 1 };
           else if (e.t === 'forge') {
             const slot = opt?.slot ?? 'weapon';
             const g = rollDrop(h, { floor: 'uncommon', luck: stat(h, 'loot') });
@@ -1208,10 +1360,177 @@ export const useStore = create<State>()(
           const hero = structuredClone(s.hero);
           const g = hero.inventory?.find((x) => x.uid === uidArg);
           if (!g || !RARITY[g.rarity].affixes) return;
-          g.affixes = rollAffixes(RARITY[g.rarity].affixes, g.tier, g.rarity);
+          const bd = lootById(g.bd);
+          if (bd) {
+            const r = rollFixedAffixes(bd.fx, g.tier, g.rarity);
+            g.affixes = r.affixes;
+            g.rq = r.rq;
+          } else g.affixes = rollAffixes(RARITY[g.rarity].affixes, g.tier, g.rarity);
           hero.pouch = { ...hero.pouch, reroll: hero.pouch!.reroll - 1 };
           set({ hero });
           get().toast('📜 New bonus effects rolled!', 'good');
+        },
+        acceptStory: (zone) => {
+          const s = get();
+          const t = townOf(zone);
+          const step = s.hero.story?.[zone] ?? 0;
+          const st = t.story[step];
+          const id = `story:${zone}:${step}`;
+          if (!st || s.hero.quests?.some((q) => q.id === id)) return;
+          const q: ActiveQuest = { id, zone, npc: st.npc, goal: st.goal, prog: 0, story: true, line: st.ask };
+          set({ hero: { ...s.hero, quests: [...(s.hero.quests ?? []), q] } });
+          get().toast(`📜 Quest accepted: ${goalText(st.goal)}`, 'good');
+        },
+        acceptContract: (c) => {
+          const s = get();
+          const h = s.hero;
+          if ((h.taken ?? []).includes(c.id)) return;
+          if ((h.quests ?? []).filter((q) => !q.story).length >= MAX_CONTRACTS) return get().toast(`Your quest log holds ${MAX_CONTRACTS} contracts: finish or drop one first`, 'bad');
+          const q: ActiveQuest = { id: c.id, zone: c.zone, npc: c.npc, goal: c.goal, prog: 0, line: c.line };
+          const taken = [...(h.taken ?? []).filter((x) => x.split(':')[1] >= dayKey(addDays(Date.now(), -2))), c.id];
+          set({ hero: { ...h, quests: [...(h.quests ?? []), q], taken } });
+          get().toast(`📜 Contract accepted: ${goalText(c.goal)}`, 'good');
+        },
+        abandonQuest: (id) => {
+          const h = get().hero;
+          set({ hero: { ...h, quests: (h.quests ?? []).filter((q) => q.id !== id), taken: (h.taken ?? []).filter((x) => x !== id) } });
+        },
+        turnInQuest: (id) => {
+          const s = get();
+          const q = s.hero.quests?.find((x) => x.id === id);
+          if (!q || q.prog < q.goal.n) return;
+          const t = townOf(q.zone);
+          const npc = t.npcs[q.npc];
+          const d = draftOf(s);
+          const h = d.hero;
+          h.quests = (h.quests ?? []).filter((x) => x.id !== id);
+          const r = questReward(q.zone, h.level, !!q.story);
+          const g = grant(d, r.xp, r.gold, { boss: false });
+          addRep(d, q.zone, r.rep);
+          const lines = [`🏅 +${r.rep} ${t.name} reputation`];
+          let say = '';
+          if (q.story) {
+            const step = Number(id.split(':')[2]);
+            say = t.story[step].done;
+            h.story = { ...(h.story ?? {}), [q.zone]: Math.max(h.story?.[q.zone] ?? 0, step + 1) };
+            if (step === t.story.length - 1) {
+              h.chests = addChest(h.chests, 3);
+              lines.push(`${CHESTS[3].emoji} ${CHESTS[3].name}`, `📖 ${t.name}’s story is complete!`);
+            }
+          } else if (Math.random() < 0.3) {
+            const gid = randomGem(gemBase(q.zone), 0.2);
+            giveGem(h, gid);
+            lines.push(`${gemEmoji(gid)} ${gemName(gid)}`);
+          }
+          commit(d, {}, { kind: 'reward', tone: 'good', title: `${npc.emoji} ${npc.name}`, subtitle: say ? `“${say}”` : 'Contract complete. Thanks, friend!', xp: g.xp, gold: g.gold, lines });
+        },
+        buyFromQm: (zone, itemId) => {
+          const s = get();
+          const it = qmStock(zone).find((x) => x.id === itemId);
+          if (!it) return;
+          if (repRank(s.hero.rep?.[zone] ?? 0) < it.rank) return get().toast(`Needs ${REP_RANKS[it.rank].name} reputation`, 'bad');
+          if (s.hero.gold < it.gold) return get().toast(`Costs ${it.gold} 🪙`, 'bad');
+          const d = draftOf(s);
+          const h = d.hero;
+          h.gold -= it.gold;
+          if (it.kind === 'drill') {
+            h.pouch = { ...(h.pouch ?? {}), drill: (h.pouch?.drill ?? 0) + 1 };
+            d.toasts.push('🪛 Bought a Socket Drill');
+          } else if (it.kind === 'key') {
+            h.keys = (h.keys ?? 0) + 1;
+            d.toasts.push('🗝️ Bought a Dungeon Key');
+          } else if (it.kind === 'gems') {
+            const got: string[] = [];
+            for (let i = 0; i < 3; i++) {
+              const gid = randomGem(gemBase(zone) + 1, 0.3);
+              giveGem(h, gid);
+              got.push(`${gemEmoji(gid)} ${gemName(gid)}`);
+            }
+            d.toasts.push(`💎 Gem satchel: ${got.join(', ')}`);
+          } else {
+            const def = lootById(it.loot)!;
+            const g = makeBossLoot(def, repLootTier(zone));
+            const item = addGear(d, g, false);
+            d.toasts.push(`🛒 Bought ${item.name} (roll ${g.rq}%)`);
+          }
+          commit(d);
+        },
+        claimExalted: (zone) => {
+          const s = get();
+          if (repRank(s.hero.rep?.[zone] ?? 0) < 4 || s.hero.exalted?.includes(zone)) return;
+          const t = townOf(zone);
+          const hero = structuredClone(s.hero);
+          hero.exalted = [...(hero.exalted ?? []), zone];
+          (hero.eggs ??= []).push({ uid: uid(), rarity: 'mythic', prog: 0, sp: t.pet });
+          hero.gold += 1000 * (zone + 1);
+          set({ hero, events: [...s.events, { kind: 'reward', tone: 'good', title: `👑 Exalted with ${t.name}!`, subtitle: `${t.qm.emoji} ${t.qm.name}: “You’re one of us now.”`, gold: 1000 * (zone + 1), lines: ['🌟 A Mythic Egg of this land’s own creature', `🏷️ Title unlocked: ${t.title}`] }] });
+        },
+        setRefight: (i) => {
+          const s = get();
+          const hero = structuredClone(s.hero);
+          if (i !== undefined && (i < 0 || i >= hero.bossIndex)) return;
+          if (hero.refight) hero.refightProg = { ...(hero.refightProg ?? {}), [hero.refight.i]: hero.refight.dmg };
+          if (i === undefined) hero.refight = undefined;
+          else {
+            hero.refight = { i, dmg: hero.refightProg?.[i] ?? 0 };
+            if (hero.refightProg) delete hero.refightProg[i];
+          }
+          set({ hero });
+          const b = bossTarget(hero).boss;
+          get().toast(i === undefined ? `📖 Back to the story: ${b.icon} ${b.name}` : `🔁 Re-fighting ${b.icon} ${b.name} for its loot`, 'info');
+        },
+        socketGem: (gu, idx, gem) => {
+          const s = get();
+          if (!(s.hero.gems?.[gem] ?? 0)) return;
+          const hero = structuredClone(s.hero);
+          const g = hero.inventory?.find((x) => x.uid === gu);
+          if (!g?.gems || idx >= g.gems.length) return;
+          const old = g.gems[idx];
+          if (old) giveGem(hero, old);
+          g.gems[idx] = gem;
+          giveGem(hero, gem, -1);
+          if (!hero.gems![gem]) delete hero.gems![gem];
+          hero.hp = Math.min(hero.hp, maxHp(hero));
+          set({ hero });
+        },
+        unsocketGem: (gu, idx) => {
+          const hero = structuredClone(get().hero);
+          const g = hero.inventory?.find((x) => x.uid === gu);
+          const old = g?.gems?.[idx];
+          if (!g || !old) return;
+          g.gems![idx] = null;
+          giveGem(hero, old);
+          hero.hp = Math.min(hero.hp, maxHp(hero));
+          set({ hero });
+        },
+        combineGems: (gem) => {
+          const s = get();
+          const p = parseGem(gem);
+          if (!p || p.q >= GEM_MAXQ) return;
+          if ((s.hero.gems?.[gem] ?? 0) < 3) return get().toast('You need 3 of the same gem', 'bad');
+          const cost = combineCost(p.q);
+          if (s.hero.gold < cost) return get().toast(`Combining costs ${cost} 🪙`, 'bad');
+          const hero = structuredClone(s.hero);
+          hero.gold -= cost;
+          giveGem(hero, gem, -3);
+          if (!hero.gems![gem]) delete hero.gems![gem];
+          const up = gemId(p.t, p.q + 1);
+          giveGem(hero, up);
+          set({ hero });
+          get().toast(`${gemEmoji(up)} Fused a ${gemName(up)}!`, 'good');
+        },
+        drillSocket: (gu) => {
+          const s = get();
+          if (!(s.hero.pouch?.drill ?? 0)) return get().toast('Craft a 🪛 Socket Drill first', 'bad');
+          const hero = structuredClone(s.hero);
+          const g = hero.inventory?.find((x) => x.uid === gu);
+          if (!g) return;
+          const max = RARITIES.indexOf(g.rarity) <= 1 ? 1 : MAX_SOCKETS;
+          if ((g.gems?.length ?? 0) >= max) return get().toast(max === 1 ? 'Common and uncommon gear only holds 1 socket' : `Already has ${MAX_SOCKETS} sockets`, 'bad');
+          g.gems = [...(g.gems ?? []), null];
+          hero.pouch = { ...hero.pouch, drill: hero.pouch!.drill - 1 };
+          set({ hero });
+          get().toast('🪛 New socket added!', 'good');
         },
         travel: (zone) => {
           const s = get();
@@ -1383,12 +1702,13 @@ export const useStore = create<State>()(
             h.gold += e.amount;
             gold = e.amount;
           } else if (e.t === 'strike') {
-            const boss = bossAt(h.bossIndex);
+            const boss = bossTarget(h).boss;
             const crit = Math.random() < critChance(h);
-            const dmg = Math.round(e.dmg * (1 + stat(h, 'boss') / 100) * (crit ? 2 : 1));
+            const dmg = Math.round(e.dmg * (1 + stat(h, 'boss') / 100) * (crit ? 2 : 1) * bossFactor(h));
             if (crit) lines.push('💥 CRITICAL!');
             lines.push(`${boss.icon} ${dmg} damage to ${boss.name}`);
             hitBoss(d, dmg);
+            questTick(d, { dmg });
             levelLoop(d);
           }
           h.cooldowns = { ...(h.cooldowns ?? {}), [id]: now + (sk.cooldownH ?? 24) * 3600_000 * (1 - stat(h, 'cdr') / 100) };
@@ -1471,7 +1791,7 @@ export const useStore = create<State>()(
           const tStat = t.stat ?? guessStat(t.title, 'INT');
           const r = grant(d, xp, Math.round(xp * 0.6), { train: [tStat, isSub ? TRAIN.subtask : TRAIN.task[t.difficulty]], src: 'task', once: `t:${t.id}` });
           if (r.crit) lines.unshift('💥 CRITICAL!');
-          if (r.dmg) lines.push(`⚔️ ${r.dmg} damage to ${bossAt(s.hero.bossIndex).name}`);
+          if (r.dmg) lines.push(`⚔️ ${r.dmg} damage to ${bossTarget(s.hero).boss.name}`);
           // completing a parent completes children
           const descendants = new Set<string>();
           const walk = (pid: string) => s.tasks.filter((x) => x.parentId === pid).forEach((c) => (descendants.add(c.id), walk(c.id)));
@@ -1559,7 +1879,7 @@ export const useStore = create<State>()(
           }
           if (streak > h.bestStreak && h.bestStreak > 0) lines.push('🏆 New best streak!');
           if (r.crit) lines.unshift('💥 CRITICAL!');
-          if (r.dmg) lines.push(`⚔️ ${r.dmg} damage to ${bossAt(s.hero.bossIndex).name}`);
+          if (r.dmg) lines.push(`⚔️ ${r.dmg} damage to ${bossTarget(s.hero).boss.name}`);
           const big = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365].includes(streak);
           const habits = s.habits.map((x) => (x.id === id ? nh : x));
           // clean sweep: every habit due that day is done -> one bonus per day
@@ -1698,6 +2018,7 @@ export const useStore = create<State>()(
             const a1 = d.hero.dungeon;
             if (a0 && a1 && a0.at === a1.at && a1.prog > a0.prog) log.dprog = a1.prog - a0.prog;
             if (d.swaps?.length) log.swaps = d.swaps;
+            if (d.qp) log.qp = d.qp;
           }
           const todayStr = fmtDeedTotal({ total: todayTotal, unit: p.unit, counted: p.counted });
           if (bonus) {
@@ -1730,12 +2051,19 @@ export const useStore = create<State>()(
             if (sw.prev) hero.equipped[sw.slot] = sw.prev;
             else delete hero.equipped[sw.slot];
           }
-          if (log.loot && !Object.values(hero.equipped).includes(log.loot)) hero.inventory = hero.inventory?.filter((g) => g.uid !== log.loot);
+          if (log.loot && !Object.values(hero.equipped).includes(log.loot)) {
+            reclaimGems(hero, hero.inventory?.find((g) => g.uid === log.loot));
+            hero.inventory = hero.inventory?.filter((g) => g.uid !== log.loot);
+          }
           if (log.mats) {
             hero.mats = { ...(hero.mats ?? {}) };
             for (const [k, v] of Object.entries(log.mats)) hero.mats[k] = Math.max(0, (hero.mats[k] ?? 0) - v);
           }
           if (log.dprog && hero.dungeon) hero.dungeon.prog = Math.max(0, hero.dungeon.prog - log.dprog);
+          for (const [qid, n] of Object.entries(log.qp ?? {})) {
+            const q = hero.quests?.find((x) => x.id === qid);
+            if (q) q.prog = Math.max(0, q.prog - n);
+          }
           const k = dayKey(log.at);
           const xpByDay = { ...s.xpByDay, [k]: Math.max(0, (s.xpByDay[k] ?? 0) - (log.xp ?? 0)) };
           set({ hero, xpByDay, deedLog: s.deedLog.filter((l) => l.id !== logId), toasts: s.toasts.filter((t) => t.undoDeedId !== logId) });
@@ -1785,6 +2113,7 @@ export const useStore = create<State>()(
           hero.inventory = (hero.inventory ?? []).filter((g) => {
             if (!uids.includes(g.uid) || eq.has(g.uid) || locks.has(g.uid)) return true;
             shards += salvageValue(g);
+            reclaimGems(hero, g);
             n++;
             return false;
           });
@@ -1865,6 +2194,7 @@ export const useStore = create<State>()(
             if (id) {
               // the same ring can't be on both hands
               for (const k of Object.keys(hero.equipped) as EquipSlot[]) if (hero.equipped[k] === id) delete hero.equipped[k];
+              moveGems(hero, hero.equipped[slot], id);
               hero.equipped[slot] = id;
             } else delete hero.equipped[slot];
             hero.hp = Math.min(hero.hp, maxHp(hero));
@@ -2022,7 +2352,7 @@ export const useStore = create<State>()(
           }
           const patch = { sessions: [...s.sessions, ...added], usageCursor: cursor, timeBank: Math.min(BANK_CAP, (s.timeBank ?? 0) + (good / BANK_RATE) * (1 + stat(s.hero, 'bank') / 100)) };
           if (bad >= 5) {
-            if (hp) lines.push(`${bossAt(s.hero.bossIndex).icon} ${bossAt(s.hero.bossIndex).name} hits you for ${hp}`);
+            if (hp) lines.push(`${bossTarget(s.hero).boss.icon} ${bossTarget(s.hero).boss.name} hits you for ${hp}`);
             commit(d, patch, { kind: 'reward', tone: hp ? 'bad' : 'good', title: `📱 ${fmtDur(bad)} in time-sink apps`, subtitle: 'Auto-tracked since you last checked in', hp: hp ? -hp : undefined, xp: xp || undefined, gold: gold || undefined, lines });
           } else if (good >= 5) {
             commit(d, patch, { kind: 'reward', tone: 'good', title: `📱 +${fmtDur(good)} of good app time`, subtitle: 'Auto-tracked since you last checked in', xp, gold, lines });

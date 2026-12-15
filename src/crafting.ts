@@ -41,7 +41,8 @@ export type RecipeEffect =
   | { t: 'treat'; xp: number }
   | { t: 'egg' }
   | { t: 'reroll' }
-  | { t: 'forge' };
+  | { t: 'forge' }
+  | { t: 'socket' };
 
 export interface Recipe {
   id: string;
@@ -88,6 +89,10 @@ export const RECIPES: Recipe[] = [
   {
     id: 'egg', name: 'Mystery Egg', emoji: '🥚', desc: 'A pet egg to hatch', effect: { t: 'egg' },
     cost: (z) => ({ gold: 250, mats: { crystal: 5, herb: 5, [zm(z)]: 8 } }),
+  },
+  {
+    id: 'drill', name: 'Socket Drill', emoji: '🪛', desc: 'Add a gem socket to one item (up to 3; use it from the item)', effect: { t: 'socket' }, keep: true,
+    cost: (z) => ({ gold: 100 + z * 50, shards: 15, mats: { crystal: 4, [zm(z)]: 6 } }),
   },
   {
     id: 'forge', name: 'Forge Gear', emoji: '⚒️', desc: 'Smith a piece of gear of your choice (Uncommon or better) at your best tier', effect: { t: 'forge' },

@@ -174,7 +174,7 @@ export function Celebration() {
       <div className="celebrate-backdrop levelup" onClick={shift}>
         <Confetti count={90} />
         <div className="celebrate pop" onClick={(e) => e.stopPropagation()}>
-          <div className="small upper">Boss defeated</div>
+          <div className="small upper">{ev.refight ? 'Re-fight won' : 'Boss defeated'}</div>
           <div className="ach-icon">{ev.icon}</div>
           <div className="celebrate-title">{ev.name} has fallen!</div>
           <div className="celebrate-gains">
@@ -186,6 +186,11 @@ export function Celebration() {
             </div>
           </div>
           {ev.drop && <div className="celebrate-line legendary">🌟 Legendary drop: {ev.drop}</div>}
+          {ev.lines?.map((l, i) => (
+            <div key={i} className="celebrate-line">
+              {l}
+            </div>
+          ))}
           <button className="btn big primary" onClick={shift}>
             Claim
           </button>
