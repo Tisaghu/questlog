@@ -567,13 +567,47 @@ function wand(x: X, w: G, f: Fn, scepter: boolean): ReactNode {
   const H = (d: string) => xf(d, f);
   const len = scepter ? 54 : 46;
   const tip = f(0, -len - 4);
+  const st = w.style ?? 0;
+  const P = (cx: number, cy: number) => f(cx, cy);
+  const starD = (cx: number, cy: number, r1: number, r2: number, n: number) => {
+    let d = '';
+    for (let i = 0; i < n * 2; i++) {
+      const an = (i / (n * 2)) * Math.PI * 2 - Math.PI / 2;
+      const rr = i % 2 ? r2 : r1;
+      d += `${i ? 'L' : 'M'}${f1(cx + Math.cos(an) * rr)} ${f1(cy + Math.sin(an) * rr)} `;
+    }
+    return d + 'Z';
+  };
+  // named wands: star, crescent, forked, crystal, twisted; named scepters: orb & cross, sun, wings, crown
+  const named: ReactNode =
+    !st || st > 5
+      ? null
+      : !scepter
+        ? st === 1
+          ? <g><S a={a} d={H(starD(0, -len - 6, 9, 3.6, 5))} m={accent(w)} sw={0.7} />{gl(x, <circle cx={P(0, -len - 6)[0]} cy={P(0, -len - 6)[1]} r="2.6" fill={glow} filter={a.url('glow')} />)}</g>
+          : st === 2
+            ? <g><S a={a} d={H(`M-2 ${-len} Q-12 ${-len - 8} -4 ${-len - 20} Q-6 ${-len - 8} 2 ${-len - 2}Z`)} m={accent(w)} sw={0.7} />{gl(x, <circle cx={P(3, -len - 10)[0]} cy={P(3, -len - 10)[1]} r="3" fill={glow} filter={a.url('glow')} />)}</g>
+            : st === 3
+              ? <g><S a={a} d={H(`M-1.8 ${-len} L-7 ${-len - 14} L-4 ${-len - 14} L0 ${-len - 4} L4 ${-len - 14} L7 ${-len - 14} L1.8 ${-len}Z`)} m={w.m} sw={0.7} />{gl(x, <g filter={a.url('glow')}><circle cx={P(-6, -len - 16)[0]} cy={P(-6, -len - 16)[1]} r="2.2" fill={glow} /><circle cx={P(6, -len - 16)[0]} cy={P(6, -len - 16)[1]} r="2.2" fill={glow} /></g>)}</g>
+              : st === 4
+                ? gl(x, <path d={H(`M0 ${-len + 2} L5 ${-len - 8} L0 ${-len - 22} L-5 ${-len - 8}Z`)} fill={glow} opacity="0.85" stroke={BLK} strokeWidth="0.6" filter={a.url('glow')} />)
+                : <g>{[-36, -26, -16, -6].map((yy) => <path key={yy} d={H(`M-3 ${yy} Q0 ${yy - 6} 3 ${yy - 4}`)} stroke={accent(w).c[2]} strokeWidth="1.4" fill="none" />)}{gl(x, <circle cx={tip[0]} cy={tip[1]} r="4" fill={glow} filter={a.url('glow')} />)}</g>
+        : st === 1
+          ? <g><S a={a} d={H(ellipse(0, -len - 8, 7, 7))} m={accent(w)} /><S a={a} d={H(`M-1.4 ${-len - 14} L1.4 ${-len - 14} L1.4 ${-len - 18} L4 ${-len - 18} L4 ${-len - 20} L1.4 ${-len - 20} L1.4 ${-len - 24} L-1.4 ${-len - 24} L-1.4 ${-len - 20} L-4 ${-len - 20} L-4 ${-len - 18} L-1.4 ${-len - 18}Z`)} m={accent(w)} sw={0.6} />{gl(x, <circle cx={P(0, -len - 8)[0]} cy={P(0, -len - 8)[1]} r="3" fill={glow} filter={a.url('glow')} />)}</g>
+          : st === 2
+            ? <g><S a={a} d={H(starD(0, -len - 8, 13, 7, 8))} m={accent(w)} sw={0.7} />{gl(x, <circle cx={P(0, -len - 8)[0]} cy={P(0, -len - 8)[1]} r="4.4" fill={glow} filter={a.url('glow')} />)}</g>
+            : st === 3
+              ? <g>{[-1, 1].map((sd) => <S key={sd} a={a} d={H(`M0 ${-len - 2} Q${sd * 10} ${-len - 4} ${sd * 16} ${-len - 18} Q${sd * 8} ${-len - 12} ${sd * 2} ${-len - 10}Z`)} m={accent(w)} sw={0.6} />)}{gl(x, <circle cx={P(0, -len - 8)[0]} cy={P(0, -len - 8)[1]} r="3.4" fill={glow} filter={a.url('glow')} />)}</g>
+              : st === 4
+                ? <g><S a={a} d={H(`M-8 ${-len} L-9 ${-len - 14} L-4 ${-len - 9} L0 ${-len - 16} L4 ${-len - 9} L9 ${-len - 14} L8 ${-len}Z`)} m={accent(w)} /><S a={a} d={H(`M-9 ${-len + 1} L9 ${-len + 1} L9 ${-len - 3} L-9 ${-len - 3}Z`)} m={w.m} sw={0.6} />{[-5, 0, 5].map((dx) => gl(x, <circle key={dx} cx={P(dx, -len - 1)[0]} cy={P(dx, -len - 1)[1]} r="1.4" fill={glow} />))}</g>
+                : <g><S a={a} d={H(`M-6 ${-len} L0 ${-len - 22} L6 ${-len}Z`)} m={accent(w)} />{gl(x, <path d={H(`M0 ${-len - 4} L0 ${-len - 18}`)} stroke={glow} strokeWidth="1.4" filter={a.url('glow')} />)}</g>;
   return (
     <g>
       <S a={a} d={H(`M-2.4 10 L2.4 10 L1.8 ${-len} L-1.8 ${-len}Z`)} m={scepter ? accent(w) : t >= 8 ? w.m : tierMat(0)} />
       {[-30, -18, -6].map((yy) => (
         <path key={yy} d={H(`M-2.2 ${yy} L2.2 ${yy - 2}`)} stroke={BLK} strokeWidth="0.7" />
       ))}
-      {scepter ? (
+      {named ?? (scepter ? (
         <g>
           <S a={a} d={H(`M-8 ${-len} L-10 ${-len - 12} L-4 ${-len - 6} L0 ${-len - 18} L4 ${-len - 6} L10 ${-len - 12} L8 ${-len}Z`)} m={accent(w)} />
           {gl(x, <circle cx={f(0, -len - 6)[0]} cy={f(0, -len - 6)[1]} r={3.4 + Math.min(2, t * 0.15)} fill={glow} filter={a.url('glow')} />)}
@@ -584,7 +618,7 @@ function wand(x: X, w: G, f: Fn, scepter: boolean): ReactNode {
           {t >= 4 && <S a={a} d={H(`M-4 ${-len + 4} Q0 ${-len - 6} 4 ${-len + 4} Q0 ${-len} -4 ${-len + 4}Z`)} m={accent(w)} sw={0.6} />}
           {gl(x, <circle cx={tip[0]} cy={tip[1]} r={3 + Math.min(2.4, t * 0.18)} fill={glow} filter={a.url('glow')} />)}
         </g>
-      )}
+      ))}
       {t >= 9 &&
         x.fx.push(
           <g key="wandspark" className="av-twinkle">
@@ -602,10 +636,20 @@ function sickle(x: X, w: G, f: Fn): ReactNode {
   const glow = glowOf(x, w);
   const H = (d: string) => xf(d, f);
   const r = 22 + Math.min(8, t * 0.6);
+  const st = w.style ?? 0;
+  // named sickles: twin blades, a serrated edge, a long reaper's hook, a full moon ring
+  const blade =
+    st === 2
+      ? `M-2 -14 Q-${r * 0.2} ${-r * 1.6} ${r} ${-r * 1.4} L${r * 0.8} ${-r * 1.3} L${r * 0.7} ${-r * 1.36} L${r * 0.55} ${-r * 1.24} L${r * 0.45} ${-r * 1.3} L${r * 0.3} ${-r * 1.18} Q${r * 0.1} ${-r * 1.1} 2.4 -12Z`
+      : st === 3
+        ? `M-2 -14 Q-${r * 0.4} ${-r * 1.9} ${r * 1.4} ${-r * 1.5} Q${r * 0.2} ${-r * 1.4} 2.4 -12Z`
+        : `M-2 -14 Q-${r * 0.2} ${-r * 1.6} ${r} ${-r * 1.4} Q${r * 0.2} ${-r * 1.2} 2.4 -12Z`;
   return (
     <g>
       <S a={a} d={H('M-2.6 12 L2.6 12 L2.4 -14 L-2.4 -14Z')} m={tierMat(0)} fabric="bark" />
-      <S a={a} d={H(`M-2 -14 Q-${r * 0.2} ${-r * 1.6} ${r} ${-r * 1.4} Q${r * 0.2} ${-r * 1.2} 2.4 -12Z`)} m={w.m} />
+      {st === 1 && <S a={a} d={H(`M2 -14 Q${r * 0.2} ${-r * 1.6} ${-r} ${-r * 1.4} Q${-r * 0.2} ${-r * 1.2} -2.4 -12Z`)} m={w.m} />}
+      {st === 4 && <path d={H(`M0 -14 Q${-r * 0.9} ${-r * 0.9} 0 ${-r * 1.7}`)} stroke={accent(w).c[2]} strokeWidth="2.2" fill="none" />}
+      <S a={a} d={H(blade)} m={w.m} />
       <Edge a={a} d={H(`M${r * 0.2} ${-r * 1.42} Q${r * 0.6} ${-r * 1.5} ${r - 2} ${-r * 1.4}`)} w={1} />
       <S a={a} d={H('M-4 -16 L4 -16 L4 -10 L-4 -10Z')} m={accent(w)} sw={0.7} />
       {t >= 5 && gl(x, <path d={H(`M2 -16 Q${-r * 0.1} ${-r * 1.4} ${r * 0.7} ${-r * 1.35}`)} stroke={glow} strokeWidth="0.9" fill="none" filter={a.url('glow')} />)}
@@ -618,11 +662,16 @@ function claws(x: X, w: G, f: Fn): ReactNode {
   const t = w.t;
   const glow = glowOf(x, w);
   const H = (d: string) => xf(d, f);
-  const len = 26 + Math.min(12, t);
+  const st = w.style ?? 0;
+  const len = 26 + Math.min(12, t) + (st === 2 ? 8 : 0);
+  // named claws: four talons, long hooks, saw-backed, twin great blades
+  const xs = st === 1 ? [-6, -2, 2, 6] : st === 4 ? [-3, 3] : [-4, 0, 4];
+  const hook = st === 2 ? 12 : 6;
+  const bw = st === 4 ? 2.8 : 1.6;
   return (
     <g>
-      {[-4, 0, 4].map((dx, i) => (
-        <S key={i} a={a} d={H(`M${dx - 1.6} -4 L${dx + 1.6} -4 Q${dx + 3} ${-len * 0.6} ${dx + 6} ${-len} Q${dx} ${-len * 0.6} ${dx - 1.6} -4Z`)} m={w.m} sw={0.8} />
+      {xs.map((dx, i) => (
+        <S key={i} a={a} d={H(st === 3 ? `M${dx - 1.6} -4 L${dx + 1.6} -4 Q${dx + 3} ${-len * 0.6} ${dx + hook} ${-len} L${dx + 1} ${-len * 0.8} L${dx + 2} ${-len * 0.7} L${dx - 0.5} ${-len * 0.6} L${dx + 0.5} ${-len * 0.5} L${dx - 1.6} ${-len * 0.4}Z` : `M${dx - bw} -4 L${dx + bw} -4 Q${dx + 3} ${-len * 0.6} ${dx + hook} ${-len} Q${dx} ${-len * 0.6} ${dx - bw} -4Z`)} m={w.m} sw={0.8} />
       ))}
       <S a={a} d={H('M-7 -6 L7 -6 L7 2 L-7 2Z')} m={accent(w)} sw={0.8} />
       {t >= 7 && gl(x, <path d={H(`M4 -8 Q5 ${-len * 0.6} 9 ${-len + 2}`)} stroke={glow} strokeWidth="0.8" fill="none" filter={a.url('glow')} />)}
