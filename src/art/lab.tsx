@@ -55,6 +55,25 @@ function Lab() {
       </div>
     );
   }
+  if (view.startsWith('hstyles')) {
+    // hstyles-<cls>-<slot>-<wk>-<tier>: a hero wearing each named style of one slot
+    const [, c, slot, wk, tier] = view.split('-');
+    const pick = (n: number) => ALL_LOOT.find((l) => l.slot === slot && styleOf(l.name) === n);
+    return (
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
+          const h = hero(c as ClassId, Number(tier ?? 9), { wk: Number(wk ?? 0) });
+          if (n) h.inventory = h.inventory!.map((g) => (g.slot === slot ? { ...g, bd: pick(n)?.id } : g)) as typeof h.inventory;
+          return (
+            <div className="cell" key={n}>
+              <Avatar hero={h} size={size} />
+              <b>{n ? `${n} ${pick(n)?.name ?? '-'}` : 'plain'}</b>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
   if (view.startsWith('every')) {
     const c = view.split('-')[1] as ClassId | undefined;
     return (

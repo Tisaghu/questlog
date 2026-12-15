@@ -200,7 +200,15 @@ function spear(x: X, w: G, hx: number, hy: number): ReactNode {
   const t = w.t;
   const glow = glowOf(x, w);
   const top = hy - 150 - Math.min(12, t);
-  const halberd = t >= 4;
+  const st = w.style ?? 0;
+  // named polearms: trident, glaive, winged spear, wavy flame head, broad leaf head
+  const halberd = st ? st === 3 || st >= 6 : t >= 4;
+  const HEAD: Record<number, string> = {
+    1: `M${hx - 3.4} ${top + 28} L${hx - 3} ${top + 10} L${hx - 14} ${top + 12} L${hx - 15} ${top - 8} L${hx - 11} ${top + 4} L${hx - 3} ${top + 2} L${hx} ${top - 16} L${hx + 3} ${top + 2} L${hx + 11} ${top + 4} L${hx + 15} ${top - 8} L${hx + 14} ${top + 12} L${hx + 3} ${top + 10} L${hx + 3.4} ${top + 28}Z`,
+    2: `M${hx - 3.4} ${top + 28} L${hx - 3} ${top - 2} Q${hx + 2} ${top - 26} ${hx + 16} ${top - 30} Q${hx + 14} ${top - 6} ${hx + 3.4} ${top + 28}Z`,
+    4: `M${hx} ${top - 14} Q${hx + 8} ${top - 6} ${hx + 3} ${top} Q${hx + 9} ${top + 8} ${hx + 3} ${top + 14} Q${hx + 8} ${top + 22} ${hx + 3.4} ${top + 28} L${hx - 3.4} ${top + 28} Q${hx - 8} ${top + 22} ${hx - 3} ${top + 14} Q${hx - 9} ${top + 8} ${hx - 3} ${top} Q${hx - 8} ${top - 6} ${hx} ${top - 14}Z`,
+    5: `M${hx} ${top - 16} Q${hx + 16} ${top + 4} ${hx + 3.4} ${top + 28} L${hx - 3.4} ${top + 28} Q${hx - 16} ${top + 4} ${hx} ${top - 16}Z`,
+  };
   return (
     <g>
       {pole(x, w, hx, top + 34, shaftOf(w))}
@@ -208,7 +216,8 @@ function spear(x: X, w: G, hx: number, hy: number): ReactNode {
       <S a={a} d={`M${hx - 2} ${top + 40} Q${hx - 10} ${top + 52} ${hx - 6} ${top + 68} L${hx - 1} ${top + 58} L${hx + 2} ${top + 70} L${hx + 4} ${top + 52}Z`} m={x.g.cape.on ? x.g.cape.f : tierMat(0)} fabric />
       <S a={a} d={`M${hx - 4.4} ${top + 28} L${hx + 4.4} ${top + 28} L${hx + 4} ${top + 42} L${hx - 4} ${top + 42}Z`} m={accent(w)} sw={0.9} />
       {/* spear head */}
-      <S a={a} d={`M${hx} ${top - 12} Q${hx + 9} ${top + 8} ${hx + 3.4} ${top + 28} L${hx - 3.4} ${top + 28} Q${hx - 9} ${top + 8} ${hx} ${top - 12}Z`} m={w.m} />
+      <S a={a} d={HEAD[st] ?? `M${hx} ${top - 12} Q${hx + 9} ${top + 8} ${hx + 3.4} ${top + 28} L${hx - 3.4} ${top + 28} Q${hx - 9} ${top + 8} ${hx} ${top - 12}Z`} m={w.m} />
+      {st === 3 && [-1, 1].map((sd) => <S key={sd} a={a} d={`M${hx + sd * 3} ${top + 26} L${hx + sd * 14} ${top + 22} L${hx + sd * 4} ${top + 32}Z`} m={accent(w)} sw={0.8} />)}
       <Seam d={`M${hx} ${top - 8} L${hx} ${top + 26}`} w={0.8} />
       <Edge a={a} d={`M${hx + 1.6} ${top - 6} Q${hx + 7} ${top + 8} ${hx + 3} ${top + 24}`} w={1} />
       {halberd && (
@@ -377,7 +386,16 @@ function bow(x: X, w: G, hx: number, hy: number): ReactNode {
   const L = 86 + Math.min(12, t);
   const bend = 16 + Math.min(6, t * 0.4);
   const sh: Material = t >= 8 ? w.m : tierMat(0);
-  const limbD = `M${hx - 2} ${hy - L} Q${hx + bend + 4} ${hy - L / 2} ${hx + 3} ${hy} Q${hx + bend + 4} ${hy + L / 2} ${hx - 2} ${hy + L} L${hx - 4} ${hy + L - 2} Q${hx + bend - 2} ${hy + L / 2} ${hx - 1} ${hy} Q${hx + bend - 2} ${hy - L / 2} ${hx - 4} ${hy - L + 2}Z`;
+  const st = w.style ?? 0;
+  const deep = st === 4 ? 10 : 0;
+  /** the limb's outer x at fraction u of the way from grip to tip */
+  const limbX = (u: number) => {
+    const q = 1 - u;
+    return u * u * (hx - 2) + 2 * q * u * (hx + bend + 4 + deep) + q * q * (hx + 3 + deep / 2);
+  };
+  const limbD = st === 1
+    ? `M${hx + 8} ${hy - L - 4} Q${hx} ${hy - L + 6} ${hx + 6} ${hy - L * 0.7} Q${hx + bend + 6} ${hy - L / 2} ${hx + 3} ${hy} Q${hx + bend + 6} ${hy + L / 2} ${hx + 6} ${hy + L * 0.7} Q${hx} ${hy + L - 6} ${hx + 8} ${hy + L + 4} L${hx + 5} ${hy + L + 4} Q${hx - 4} ${hy + L - 6} ${hx + 2} ${hy + L * 0.7} Q${hx + bend} ${hy + L / 2} ${hx - 1} ${hy} Q${hx + bend} ${hy - L / 2} ${hx + 2} ${hy - L * 0.7} Q${hx - 4} ${hy - L + 6} ${hx + 5} ${hy - L - 4}Z`
+    : `M${hx - 2} ${hy - L} Q${hx + bend + 4 + deep} ${hy - L / 2} ${hx + 3 + deep / 2} ${hy} Q${hx + bend + 4 + deep} ${hy + L / 2} ${hx - 2} ${hy + L} L${hx - 4} ${hy + L - 2} Q${hx + bend - 2} ${hy + L / 2} ${hx - 1} ${hy} Q${hx + bend - 2} ${hy - L / 2} ${hx - 4} ${hy - L + 2}Z`;
   return (
     <g>
       <path d={`M${hx - 3} ${hy - L + 1} L${hx - 3} ${hy + L - 1}`} stroke="#d6cbb2" strokeWidth="0.7" opacity="0.8" />
@@ -385,6 +403,18 @@ function bow(x: X, w: G, hx: number, hy: number): ReactNode {
       {t >= 4 &&
         [-1, 1].map((s) => <S key={s} a={a} d={`M${hx - 4} ${hy + s * (L - 2)} L${hx - 10} ${hy + s * (L + 8)} L${hx} ${hy + s * (L - 6)}Z`} m={t >= 8 ? w.m : tierMat(9)} sw={0.6} />)}
       {t >= 6 && gl(x, <path d={`M${hx + bend - 2} ${hy - L / 2 + 6} Q${hx + bend + 1} ${hy - L / 4} ${hx + 5} ${hy - 10}`} stroke={glow} strokeWidth="1" fill="none" filter={a.url('glow')} />)}
+      {st === 2 &&
+        [-1, 1].flatMap((sd) => [0.3, 0.5, 0.7].map((u) => {
+          const y = hy + sd * L * u;
+          const xx = limbX(u);
+          return <S key={`${sd}${u}`} a={a} d={`M${f1(xx - 1)} ${f1(y)} Q${f1(xx + 9)} ${f1(y - sd * 2)} ${f1(xx + 13)} ${f1(y + sd * 6)} Q${f1(xx + 6)} ${f1(y + sd * 4)} ${f1(xx - 1)} ${f1(y + sd * 4)}Z`} m={x.g.cape.on ? x.g.cape.f : accent(w)} fabric />;
+        }))}
+      {st === 3 &&
+        [-1, 1].flatMap((sd) => [0.35, 0.65].map((u) => {
+          const y = hy + sd * L * u;
+          const xx = limbX(u);
+          return <S key={`${sd}${u}`} a={a} d={`M${f1(xx - 1)} ${f1(y - 3)} L${f1(xx + 9)} ${f1(y - sd * 7)} L${f1(xx - 1)} ${f1(y + 3)}Z`} m={w.m} sw={0.6} />;
+        }))}
       {/* leaves at the grip */}
       <path d={`M${hx + 4} ${hy - 12} Q${hx + 14} ${hy - 18} ${hx + 16} ${hy - 8} Q${hx + 8} ${hy - 6} ${hx + 4} ${hy - 12}Z`} fill="#4d7c0f" stroke={BLK} strokeWidth="0.5" />
     </g>
