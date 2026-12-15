@@ -735,8 +735,45 @@ function robe(x: X): ReactNode {
       {t >= 5 && (
         <S a={a} d={`M${nx - 18} ${ny - 2} L${nx - (t >= 9 ? 30 : 22)} ${ny - (t >= 9 ? 46 : 30)} Q${nx} ${ny - 24} ${nx + (t >= 9 ? 30 : 22)} ${ny - (t >= 9 ? 46 : 30)} L${nx + 18} ${ny - 2}Z`} m={ar.f} fabric />
       )}
+      {/* named robes: scalloped, tiered, flame-cut or rune-banded hems */}
+      {ar.on && ar.style === 7 && (
+        <S a={a} d={Array.from({ length: 9 }, (_, i) => {
+          const x0 = L + 4 + ((R - L - 8) * i) / 9;
+          const x1 = L + 4 + ((R - L - 8) * (i + 1)) / 9;
+          return `M${f1(x0)} ${hem - 2} Q${f1(x0 + (x1 - x0) * 0.2)} ${hem + 10 + (i % 2) * 6} ${f1((x0 + x1) / 2)} ${hem + 16 + (i % 3) * 4} Q${f1(x0 + (x1 - x0) * 0.8)} ${hem + 8} ${f1(x1)} ${hem - 2}Z`;
+        }).join(' ')} m={acc} sw={0.6} />
+      )}
       <S a={a} d={body} m={ar.f} fabric />
       <S a={a} d={panel} m={inner} fabric />
+      {ar.on && ar.style === 5 && (
+        <S a={a} d={Array.from({ length: 8 }, (_, i) => {
+          const x0 = L + 2 + ((R - L - 4) * i) / 8;
+          const x1 = L + 2 + ((R - L - 4) * (i + 1)) / 8;
+          return `M${f1(x0)} ${hem - 6} Q${f1((x0 + x1) / 2)} ${hem + 10} ${f1(x1)} ${hem - 6}Z`;
+        }).join(' ')} m={acc} sw={0.6} />
+      )}
+      {ar.on && ar.style === 6 && (
+        <S a={a} d={`M${L + 14} ${hem - 46} Q120 ${hem - 36} ${R - 14} ${hem - 46} L${R - 4} ${hem - 22} Q${(R + 120) / 2} ${hem - 14} 120 ${hem - 18} Q${(L + 120) / 2} ${hem - 14} ${L + 4} ${hem - 22}Z`} m={inner} fabric sw={0.8} />
+      )}
+      {ar.on && ar.style === 6 && <path d={`M${L + 6} ${hem - 24} Q120 ${hem - 14} ${R - 6} ${hem - 24}`} stroke={acc.c[2]} strokeWidth="1.6" fill="none" />}
+      {ar.on && ar.style === 8 && (
+        <g>
+          <path d={`M${L + 6} ${hem - 16} Q120 ${hem - 6} ${R - 6} ${hem - 16}`} stroke={BLK} strokeWidth="9" fill="none" opacity="0.6" />
+          {gl(
+            x,
+            <path
+              d={Array.from({ length: 10 }, (_, i) => {
+                const px = L + 14 + ((R - L - 28) * i) / 9;
+                const py = hem - 15 + Math.sin((i / 9) * Math.PI) * 4.5;
+                return i % 2 ? `M${f1(px - 2)} ${f1(py - 2)} L${f1(px + 2)} ${f1(py + 2)} M${f1(px + 2)} ${f1(py - 2)} L${f1(px - 2)} ${f1(py + 2)}` : `M${f1(px)} ${f1(py - 2.6)} L${f1(px)} ${f1(py + 2.6)} M${f1(px - 2)} ${f1(py - 1)} L${f1(px + 2)} ${f1(py - 1)}`;
+              }).join(' ')}
+              stroke={glow}
+              strokeWidth="1"
+              filter={a.url('glow')}
+            />,
+          )}
+        </g>
+      )}
       {/* folds */}
       {[-1, 1].map((s) => (
         <g key={s}>
