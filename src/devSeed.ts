@@ -459,6 +459,7 @@ export function devHash() {
     }, 50);
   }
   if (p.has('someach')) useStore.setState({ achievements: Object.fromEntries(['first', 'ten-hours', 'boss-1', 'lv-5', 'lv-10', 'task-1', 'adv-10'].map((k) => [k, Date.now()])) });
+  if (p.has('eggs')) useStore.setState({ hero: { ...useStore.getState().hero, eggs: [{ uid: 'e1', rarity: 'common', prog: 40 }, { uid: 'e2', rarity: 'rare', prog: 0 }, { uid: 'e3', rarity: 'mythic', prog: 0 }] } });
   if (p.has('newzone')) useStore.setState({ events: [{ kind: 'zone', zone: 13 }] });
   if (p.has('elite')) {
     useStore.setState({ events: [{ kind: 'adventure', title: '60 Wreck Ghouls slain!', emoji: '🧟', xp: 5400, gold: 2100, loot: 'Abyssal Greaves · 🔷 +7', lootColor: '#a855f7', elite: 'Saltjaw, Wreck Ghoul Warlord', eliteLoot: 'Tidewrought Visor · 🔷 +7', eliteColor: '#f59e0b', mob: 'Wreck Ghouls' }] });

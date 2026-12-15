@@ -13,6 +13,7 @@ import { MATS, RECIPES, STAT_MAT, canAfford, type Recipe } from '../crafting';
 import { MatArt, CostView } from '../art/MatArt';
 import { RecipeArt } from '../art/RecipeArt';
 import { Avatar } from '../art/Avatar';
+import { EggArt } from '../art/EggArt';
 import { EGG, PET_MAX, petBonusText, petForm, petStage, petXpToNext, speciesById, type Pet } from '../pets';
 import { FLOOR_TEXT, bossHp, dungeonOf, floorNeed } from '../dungeons';
 import { darkBase, darkPerMin, newShadow, shadowName, weekScore } from '../shadow';
@@ -427,7 +428,7 @@ export function PetsCard() {
         ))}
       {eggs.map((e, i) => (
         <div key={e.uid} className="egg-row">
-          <span className={`egg ${i === 0 ? 'warm' : ''}`}>{EGG[e.rarity].emoji}</span>
+          <span className={`egg ${i === 0 ? 'warm' : ''}`}><EggArt rarity={e.rarity} size={34} /></span>
           <div className="grow">
             <b>{EGG[e.rarity].name}</b>
             {i === 0 ? (
