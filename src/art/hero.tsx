@@ -1062,6 +1062,79 @@ function gloveStyle(x: X, f: Fn, st: number): ReactNode {
   }
 }
 
+const BONE: Material = { name: 'bone', c: ['#3b3226', '#a8a08a', '#ece4cf', '#ffffff'], tex: 'hammer', band: 0 };
+/** named belt buckles: round, twin, emblem plate, winged, skull, sunburst, diamond, chained */
+function buckleStyle(x: X, st: number, hy: number, acc: Material, glow: string): ReactNode {
+  const { a } = x;
+  const cx = 120;
+  const cy = hy + 1.5;
+  const gem = x.g.belt.t >= 6 && gl(x, <circle cx={cx} cy={cy} r="2.2" fill={glow} filter={a.url('glow')} />);
+  if (st === 1)
+    return (
+      <g>
+        <S a={a} d={`${ellipse(cx, cy, 9, 9)} ${ellipse(cx, cy, 5, 5)}`} m={acc} sw={0.9} />
+        <path d={`M${cx - 6} ${cy} L${cx + 6} ${cy}`} stroke={BLK} strokeWidth="1.6" />
+      </g>
+    );
+  if (st === 2)
+    return (
+      <g>
+        {[-7, 7].map((dx) => (
+          <S key={dx} a={a} d={`M${cx + dx - 5} ${cy - 6} L${cx + dx + 5} ${cy - 6} L${cx + dx + 5} ${cy + 6} L${cx + dx - 5} ${cy + 6}Z M${cx + dx - 2.6} ${cy - 3.4} L${cx + dx - 2.6} ${cy + 3.4} L${cx + dx + 2.6} ${cy + 3.4} L${cx + dx + 2.6} ${cy - 3.4}Z`} m={acc} sw={0.8} />
+        ))}
+      </g>
+    );
+  if (st === 3 || st === 7) {
+    const d = st === 7 ? `M${cx} ${cy - 11} L${cx + 11} ${cy} L${cx} ${cy + 11} L${cx - 11} ${cy}Z` : `M${cx - 11} ${cy - 8} L${cx + 11} ${cy - 8} L${cx + 11} ${cy + 6} Q${cx} ${cy + 12} ${cx - 11} ${cy + 6}Z`;
+    return (
+      <g>
+        <S a={a} d={d} m={acc} sw={0.9} />
+        <path d={emblemD(x.g.belt.t % 8 + 1, cx, cy, 6)} fill={BLK} opacity="0.7" />
+        {gem}
+      </g>
+    );
+  }
+  if (st === 4)
+    return (
+      <g>
+        {[-1, 1].map((s) => (
+          <S key={s} a={a} d={`M${cx + s * 6} ${cy - 4} Q${cx + s * 16} ${cy - 12} ${cx + s * 22} ${cy - 8} Q${cx + s * 18} ${cy - 4} ${cx + s * 20} ${cy} Q${cx + s * 14} ${cy + 1} ${cx + s * 16} ${cy + 5} Q${cx + s * 10} ${cy + 5} ${cx + s * 6} ${cy + 4}Z`} m={acc} sw={0.8} />
+        ))}
+        <S a={a} d={ellipse(cx, cy, 6.5, 7)} m={acc} sw={0.9} />
+        {gem}
+      </g>
+    );
+  if (st === 5)
+    return (
+      <g>
+        <S a={a} d={`M${cx - 8} ${cy - 2} Q${cx - 8} ${cy - 11} ${cx} ${cy - 11} Q${cx + 8} ${cy - 11} ${cx + 8} ${cy - 2} L${cx + 5} ${cy + 3} L${cx + 5} ${cy + 8} L${cx - 5} ${cy + 8} L${cx - 5} ${cy + 3}Z`} m={BONE} sw={0.9} />
+        <path d={`${ellipse(cx - 3.4, cy - 3, 2.2, 2.4)} ${ellipse(cx + 3.4, cy - 3, 2.2, 2.4)} M${cx} ${cy + 0.5} L${cx - 1.2} ${cy + 2.6} L${cx + 1.2} ${cy + 2.6}Z`} fill={BLK} />
+        <path d={`M${cx - 3} ${cy + 5} L${cx - 3} ${cy + 8} M${cx} ${cy + 5} L${cx} ${cy + 8} M${cx + 3} ${cy + 5} L${cx + 3} ${cy + 8}`} stroke={BLK} strokeWidth="0.7" />
+        {x.g.belt.t >= 6 && gl(x, <path d={`${ellipse(cx - 3.4, cy - 3, 1.2, 1.2)} ${ellipse(cx + 3.4, cy - 3, 1.2, 1.2)}`} fill={glow} filter={a.url('glow')} />)}
+      </g>
+    );
+  if (st === 6)
+    return (
+      <g>
+        <S a={a} d={Array.from({ length: 12 }, (_, i) => {
+          const an = (i * Math.PI) / 6;
+          return `M${f1(cx + Math.cos(an - 0.2) * 6)} ${f1(cy + Math.sin(an - 0.2) * 6)} L${f1(cx + Math.cos(an) * (i % 2 ? 9 : 12))} ${f1(cy + Math.sin(an) * (i % 2 ? 9 : 12))} L${f1(cx + Math.cos(an + 0.2) * 6)} ${f1(cy + Math.sin(an + 0.2) * 6)}Z`;
+        }).join(' ')} m={acc} sw={0.6} />
+        <S a={a} d={ellipse(cx, cy, 6.5, 6.5)} m={acc} sw={0.9} />
+        {gem}
+      </g>
+    );
+  // 8: a buckle with hanging chains
+  return (
+    <g>
+      <path d={`M${cx - 26} ${cy + 4} Q${cx - 13} ${cy + 16} ${cx} ${cy + 6} M${cx + 26} ${cy + 4} Q${cx + 13} ${cy + 16} ${cx} ${cy + 6}`} stroke={acc.c[3]} strokeWidth="1.6" strokeDasharray="2 1" fill="none" />
+      <S a={a} d={`M${cx - 8} ${cy - 7} L${cx + 8} ${cy - 7} L${cx + 6} ${cy + 8} L${cx - 6} ${cy + 8}Z`} m={acc} sw={0.9} />
+      <path d={`M${cx - 4} ${cy - 3} L${cx + 4} ${cy - 3} L${cx + 3} ${cy + 4} L${cx - 3} ${cy + 4}Z`} fill="none" stroke={BLK} strokeWidth="1" />
+      {gem}
+    </g>
+  );
+}
+
 export function belt(x: X): ReactNode {
   const { a, j, k } = x;
   const b = x.g.belt;
@@ -1086,6 +1159,8 @@ export function belt(x: X): ReactNode {
         <S a={a} d={band} m={b.f} fabric />
         <Seam d={`M${hl} ${hy} Q120 ${hy + 5} ${hr} ${hy}`} w={0.6} op={0.6} />
         <S a={a} d={ellipse(120, hy + 3, 5, 5.4)} m={accent(b)} sw={0.8} />
+        {b.style ? <S a={a} d={ellipse(120, hy + 3, 8.5, 8.5)} m={accent(b)} sw={0.8} /> : null}
+        {b.style ? <path d={emblemD(b.style, 120, hy + 3, 6)} fill={BLK} opacity="0.75" /> : null}
         {t >= 6 && gl(x, <circle cx="120" cy={hy + 3} r="2.6" fill={glow} filter={a.url('glow')} />)}
         {t >= 3 && <path d={`M108 ${hy + 50 + t} L118 ${hy + 46 + t} M123 ${hy + 46 + t} L132 ${hy + 50 + t}`} stroke={accent(b).c[2]} strokeWidth="1.4" />}
       </g>
@@ -1103,6 +1178,13 @@ export function belt(x: X): ReactNode {
           <path key={i} d={`M${hl + 6 + i * 16} ${hy + 2} Q${hl + 10 + i * 16} ${hy - 6} ${hl + 15 + i * 16} ${hy + 1} Q${hl + 10 + i * 16} ${hy + 4} ${hl + 6 + i * 16} ${hy + 2}Z`} fill="#65a30d" stroke={BLK} strokeWidth="0.5" />
         ))}
         {t >= 5 && gl(x, <circle cx={hl + 22} cy={hy + 2} r="2.2" fill={t >= 9 ? glow : '#f9a8d4'} filter={t >= 9 ? a.url('glow') : undefined} />)}
+        {b.style ? (
+          <g>
+            <path d={`M120 ${hy + 3} L120 ${hy + 12}`} stroke="#3f2a17" strokeWidth="1" />
+            <S a={a} d={b.style % 2 ? ellipse(120, hy + 17, 6, 6) : `M114 ${hy + 12} L126 ${hy + 12} L120 ${hy + 24}Z`} m={b.style % 4 < 2 ? tierMat(0) : BONE} sw={0.8} />
+            <path d={emblemD(b.style, 120, hy + (b.style % 2 ? 17 : 15.5), 4.2)} fill={BLK} opacity="0.7" />
+          </g>
+        ) : null}
       </g>
     );
   }
@@ -1118,10 +1200,16 @@ export function belt(x: X): ReactNode {
       {(k === 'warrior' || k === 'none') && t >= 3 && <S a={a} d={`M${hr - 16} ${hy + 3} L${hr - 4} ${hy + 3} L${hr - 3} ${hy + 17} Q${hr - 10} ${hy + 20} ${hr - 17} ${hy + 17}Z`} m="leather" fabric="leather" />}
       <S a={a} d={band} m={k === 'rogue' ? b.f : 'leather'} fabric="leather" />
       <Stitch d={`M${hl + 2} ${hy - 1} Q120 ${hy + 4} ${hr - 2} ${hy - 1}`} />
-      <S a={a} d={`M${120 - buckleW} ${hy - 6} L${120 + buckleW} ${hy - 6} L${120 + buckleW} ${hy + 9} L${120 - buckleW} ${hy + 9}Z`} m={acc} sw={1} />
-      <path d={`M${120 - buckleW + 3} ${hy - 3} L${120 + buckleW - 3} ${hy - 3} L${120 + buckleW - 3} ${hy + 6} L${120 - buckleW + 3} ${hy + 6}Z`} fill="none" stroke={BLK} strokeWidth="1" />
-      {t >= 6 && <S a={a} d={ellipse(120, hy + 1.5, 2.6, 2.6)} m={acc} sw={0.6} />}
-      {t >= 7 && gl(x, <circle cx="120" cy={hy + 1.5} r="2" fill={glow} filter={a.url('glow')} />)}
+      {b.style ? (
+        buckleStyle(x, b.style, hy, acc, glow)
+      ) : (
+        <g>
+          <S a={a} d={`M${120 - buckleW} ${hy - 6} L${120 + buckleW} ${hy - 6} L${120 + buckleW} ${hy + 9} L${120 - buckleW} ${hy + 9}Z`} m={acc} sw={1} />
+          <path d={`M${120 - buckleW + 3} ${hy - 3} L${120 + buckleW - 3} ${hy - 3} L${120 + buckleW - 3} ${hy + 6} L${120 - buckleW + 3} ${hy + 6}Z`} fill="none" stroke={BLK} strokeWidth="1" />
+          {t >= 6 && <S a={a} d={ellipse(120, hy + 1.5, 2.6, 2.6)} m={acc} sw={0.6} />}
+          {t >= 7 && gl(x, <circle cx="120" cy={hy + 1.5} r="2" fill={glow} filter={a.url('glow')} />)}
+        </g>
+      )}
       {t >= 1 && <Rivets a={a} pts={[P(hl + 8, hy + 1), P(hr - 8, hy + 1), P(hl + 24, hy + 3), P(hr - 24, hy + 3)]} r={0.9} />}
       {t >= 10 && (k === 'warrior' || k === 'none') && <S a={a} d={`M${120 - 10} ${hy + 8} L120 ${hy + 24} L${120 + 10} ${hy + 8}Z`} m={b.m} />}
     </g>
@@ -1141,6 +1229,44 @@ export function amulet(x: X): ReactNode {
   const jewel = am.jewel ?? glowOf(x, am);
   const r = 3.2 + Math.min(3.6, t * 0.26);
   const setting = am.m;
+  const st = am.style ?? 0;
+  const chains = (
+    <g>
+      <path d={`M${nx - 13} ${ny - 4} Q${nx - 8} ${cy - 2} ${nx} ${cy - r - 2}`} stroke={setting.c[2]} strokeWidth="1.1" fill="none" strokeDasharray="1.4 0.8" />
+      <path d={`M${nx + 13} ${ny - 4} Q${nx + 8} ${cy - 2} ${nx} ${cy - r - 2}`} stroke={setting.c[3]} strokeWidth="1.1" fill="none" strokeDasharray="1.4 0.8" />
+    </g>
+  );
+  if (st) {
+    // named pendants: crescent, teardrop, star, eye, heart, fang, locket, rune disc
+    const R = r * 1.3 + 4;
+    const P = (px: number, py: number) => `${f1(nx + px * R)} ${f1(cy + py * R)}`;
+    const SH: Record<number, string> = {
+      1: `M${P(0.3, -1)} Q${P(-1.3, -0.8)} ${P(-0.9, 0.5)} Q${P(-0.2, 1.3)} ${P(0.9, 0.7)} Q${P(-0.3, 0.6)} ${P(-0.4, -0.1)} Q${P(-0.3, -0.8)} ${P(0.3, -1)}Z`,
+      2: `M${P(0, -1.2)} Q${P(0.9, 0.1)} ${P(0.7, 0.6)} Q${P(0, 1.4)} ${P(-0.7, 0.6)} Q${P(-0.9, 0.1)} ${P(0, -1.2)}Z`,
+      3: Array.from({ length: 10 }, (_, i) => {
+        const an = -Math.PI / 2 + (i * Math.PI) / 5;
+        const rr = i % 2 ? 0.45 : 1.15;
+        return `${i ? 'L' : 'M'}${P(Math.cos(an) * rr, Math.sin(an) * rr)}`;
+      }).join(' ') + 'Z',
+      4: `M${P(-1.3, 0)} Q${P(0, -1)} ${P(1.3, 0)} Q${P(0, 1)} ${P(-1.3, 0)}Z`,
+      5: `M${P(0, 1.1)} Q${P(-1.2, 0.2)} ${P(-1, -0.5)} Q${P(-0.6, -1.1)} ${P(0, -0.5)} Q${P(0.6, -1.1)} ${P(1, -0.5)} Q${P(1.2, 0.2)} ${P(0, 1.1)}Z`,
+      6: `M${P(-0.5, -1)} L${P(0.5, -1)} Q${P(0.5, 0.4)} ${P(-0.2, 1.6)} Q${P(-0.1, 0.4)} ${P(-0.5, -1)}Z`,
+      7: ellipse(nx, cy + 1, R * 0.85, R * 1.05),
+      8: ellipse(nx, cy, R * 1.05, R * 1.05),
+    };
+    const inner = st === 4 || st === 7 || st === 8 || st === 2;
+    return (
+      <g>
+        {chains}
+        <S a={a} d={SH[st] ?? SH[8]} m={st === 6 ? { ...setting, c: ['#3b3226', '#a8a08a', '#ece4cf', '#ffffff'] } : setting} sw={0.8} />
+        {st === 7 && <path d={`M${nx - R * 0.85} ${cy + 1} L${nx + R * 0.85} ${cy + 1}`} stroke={BLK} strokeWidth="0.6" opacity="0.6" />}
+        {st === 8 && <path d={emblemD(3 + (t % 5), nx, cy, R * 0.6)} fill={jewel} opacity="0.85" />}
+        {inner && st !== 8 && <path d={ellipse(nx, cy + (st === 2 ? R * 0.25 : st === 7 ? 1 : 0), r * 0.6, r * 0.6)} fill={jewel} stroke={BLK} strokeWidth="0.6" />}
+        {(st === 1 || st === 3 || st === 5) && <path d={ellipse(nx + (st === 1 ? -R * 0.55 : 0), cy, r * 0.42, r * 0.42)} fill={jewel} stroke={BLK} strokeWidth="0.5" />}
+        {gl(x, <circle cx={nx} cy={cy} r={r * 0.7} fill={jewel} opacity={t >= 6 ? 0.8 : 0.4} filter={a.url('glow')} />)}
+      </g>
+    );
+  }
   return (
     <g>
       <path d={`M${nx - 13} ${ny - 4} Q${nx - 8} ${cy - 2} ${nx} ${cy - r}`} stroke={t >= 3 ? setting.c[2] : '#3a2616'} strokeWidth="1.1" fill="none" strokeDasharray={t >= 3 ? '1.4 0.8' : undefined} />

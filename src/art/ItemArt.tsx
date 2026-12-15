@@ -150,11 +150,84 @@ function crop(x: X, slot: VSlot): Box {
   }
 }
 
+/** named ring tops: twin stones, serpent, signet, thorns, crowned, heart, halo, knot */
+function ringTop(st: number, metal: string, gem: string): ReactNode {
+  const K = '#020203';
+  switch (st) {
+    case 1:
+      return (
+        <g>
+          <path d="M34 40 L40 30 L60 30 L66 40 L50 44Z" fill={metal} stroke={K} strokeWidth="1.2" />
+          <path d="M36 30 L42 18 L48 30 L42 36Z M52 30 L58 18 L64 30 L58 36Z" fill={gem} stroke={K} strokeWidth="1.2" />
+        </g>
+      );
+    case 2:
+      return (
+        <g>
+          <path d="M34 42 Q36 28 50 26 Q66 24 70 34 Q72 42 64 44 Q58 44 58 38 Q56 34 50 36 Q42 38 40 44Z" fill={metal} stroke={K} strokeWidth="1.2" />
+          <circle cx="64" cy="35" r="2.6" fill={gem} stroke={K} strokeWidth="0.8" />
+          <path d="M70 34 L76 32 M76 32 L79 29 M76 32 L79 35" stroke="#dc2626" strokeWidth="1" fill="none" />
+        </g>
+      );
+    case 3:
+      return (
+        <g>
+          <path d="M34 44 L36 24 L64 24 L66 44 Q50 48 34 44Z" fill={metal} stroke={K} strokeWidth="1.3" />
+          <path d="M40 28 L60 28 L59 40 L41 40Z" fill={gem} stroke={K} strokeWidth="1" />
+          <path d="M45 34 L50 30 L55 34 L50 38Z" fill="none" stroke={K} strokeWidth="1.2" />
+        </g>
+      );
+    case 4:
+      return (
+        <g>
+          <path d="M28 44 L24 36 L32 40 L34 30 L40 38 L44 26 L48 36 L52 26 L56 36 L60 26 L64 38 L68 30 L70 40 L78 36 L74 44Z" fill={metal} stroke={K} strokeWidth="1.1" />
+          <circle cx="50" cy="38" r="4.4" fill={gem} stroke={K} strokeWidth="1" />
+        </g>
+      );
+    case 5:
+      return (
+        <g>
+          <path d="M38 42 L36 22 L43 30 L50 16 L57 30 L64 22 L62 42Z" fill={metal} stroke={K} strokeWidth="1.2" />
+          <circle cx="50" cy="32" r="6" fill={gem} stroke={K} strokeWidth="1.1" />
+          <circle cx="48" cy="30" r="1.6" fill="#fff" opacity="0.7" />
+        </g>
+      );
+    case 6:
+      return (
+        <g>
+          <path d="M40 42 L44 34 L56 34 L60 42 L50 46Z" fill={metal} stroke={K} strokeWidth="1.2" />
+          <path d="M50 40 Q38 30 40 22 Q44 16 50 22 Q56 16 60 22 Q62 30 50 40Z" fill={gem} stroke={K} strokeWidth="1.2" />
+          <path d="M44 23 Q46 21 48 23" stroke="#fff" strokeWidth="1" fill="none" opacity="0.7" />
+        </g>
+      );
+    case 7:
+      return (
+        <g>
+          {Array.from({ length: 8 }, (_, i) => {
+            const an = (i * Math.PI) / 4;
+            return <circle key={i} cx={(50 + Math.cos(an) * 11).toFixed(1)} cy={(30 + Math.sin(an) * 11).toFixed(1)} r="2.6" fill={metal} stroke={K} strokeWidth="0.7" />;
+          })}
+          <circle cx="50" cy="30" r="8" fill={gem} stroke={K} strokeWidth="1.2" />
+          <circle cx="47" cy="27" r="2" fill="#fff" opacity="0.7" />
+        </g>
+      );
+    default:
+      return (
+        <g>
+          <path d="M34 40 Q34 24 44 28 Q50 32 56 28 Q66 24 66 40 Q58 36 50 42 Q42 36 34 40Z" fill={metal} stroke={K} strokeWidth="1.2" />
+          <path d="M40 30 Q50 22 60 30" stroke={K} strokeWidth="1" fill="none" />
+          <path d="M45 30 L50 22 L55 30 L50 35Z" fill={gem} stroke={K} strokeWidth="1.1" />
+        </g>
+      );
+  }
+}
+
 function Ring({ sp }: { sp: IconSpec }) {
   const a = useArt();
   const m = sp.tint ? tintMat(tierMat(sp.tier), sp.tint, 0.4) : tierMat(sp.tier);
   const gem: Material = { name: 'gem' + sp.color.slice(1), c: ['#05040a', sp.color, sp.color, '#ffffff'], tex: 'crystal', band: 0 };
   const t = sp.tier;
+  const st = sp.style ?? 0;
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
       <MatDefs a={a} mats={[m, gem]} rim={sp.rim} w={100} h={100} />
@@ -172,9 +245,15 @@ function Ring({ sp }: { sp: IconSpec }) {
           <path d={`${ellipse(50, 60, 30, 26)} ${ellipse(50, 60, 21, 17)}`} fill={a.url('m-' + m.name)} fillRule="evenodd" stroke="#020203" strokeWidth="1.4" />
           {t >= 3 && <path d="M30 48 L36 44 M64 44 L70 48 M24 64 L28 72 M76 64 L72 72" stroke={m.c[3]} strokeWidth="1.2" opacity="0.7" />}
           {t >= 9 && <path d="M38 40 L32 30 L42 36Z M62 40 L68 30 L58 36Z" fill={a.url('m-' + m.name)} stroke="#020203" strokeWidth="1" />}
-          <path d="M40 40 L44 30 L56 30 L60 40 L50 44Z" fill={a.url('m-' + m.name)} stroke="#020203" strokeWidth="1.2" />
-          <path d={t >= 6 ? 'M41 28 L50 14 L59 28 L50 36Z' : 'M43 30 L50 20 L57 30 L50 35Z'} fill={a.url('m-' + gem.name)} stroke="#020203" strokeWidth="1.2" />
-          <path d="M50 20 L54 28" stroke="#fff" strokeWidth="1" opacity="0.7" />
+          {st ? (
+            ringTop(st, a.url('m-' + m.name), a.url('m-' + gem.name))
+          ) : (
+            <g>
+              <path d="M40 40 L44 30 L56 30 L60 40 L50 44Z" fill={a.url('m-' + m.name)} stroke="#020203" strokeWidth="1.2" />
+              <path d={t >= 6 ? 'M41 28 L50 14 L59 28 L50 36Z' : 'M43 30 L50 20 L57 30 L50 35Z'} fill={a.url('m-' + gem.name)} stroke="#020203" strokeWidth="1.2" />
+              <path d="M50 20 L54 28" stroke="#fff" strokeWidth="1" opacity="0.7" />
+            </g>
+          )}
         </g>
       </Lit>
     </svg>
