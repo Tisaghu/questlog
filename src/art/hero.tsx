@@ -996,8 +996,90 @@ function arm(x: X, side: -1 | 1, k: Cls): ReactNode {
       if (gv.t >= 8) out.push(<S key="bl" a={a} d={`M${f1(along(el, hd, 0.3, side * 7)[0])} ${f1(along(el, hd, 0.3)[1])} L${f1(along(el, hd, 0.5, side * 14)[0])} ${f1(along(el, hd, 0.5)[1] - 2)} L${f1(along(el, hd, 0.7, side * 7)[0])} ${f1(along(el, hd, 0.7)[1])}Z`} m={gv.m} sw={0.7} />);
     }
   }
+  if (ar.on && ar.style) out.push(<g key="pd">{pauldron(x, side, sh, el, ar.style, k)}</g>);
   out.push(<g key="h">{hand(x, hd, side, el)}</g>);
   return out;
+}
+
+/** named shoulder pieces: their silhouette is what makes a named armor read from afar */
+function pauldron(x: X, side: -1 | 1, sh: Pt, el: Pt, st: number, k: Cls): ReactNode {
+  const { a } = x;
+  const ar = x.g.armor;
+  const glow = glowOf(x, ar);
+  const metal = k === 'warrior' || k === 'none';
+  const m = metal ? ar.m : k === 'rogue' ? ar.f : st % 2 ? ar.m : ar.f;
+  const fab = metal ? undefined : k === 'rogue' ? ('leather' as const) : st % 2 ? undefined : true;
+  // local frame: origin at the shoulder joint, +x outward (away from the body), +y down the arm
+  const out = (px: number, py: number): Pt => [sh[0] + side * px * 1.3, sh[1] + py * 1.3 - 2];
+  const D = (d: string) => xf(d, (px, py) => out(px, py));
+  const cap = 'M-6 -10 Q8 -16 16 -4 Q18 6 12 12 Q2 10 -4 4Z';
+  switch (st) {
+    case 1: // three stacked lames
+      return (
+        <g>
+          {[8, 3, -2].map((dy, i) => (
+            <S key={i} a={a} d={D(`M-4 ${dy - 8} Q10 ${dy - 12} 17 ${dy} Q16 ${dy + 6} 12 ${dy + 8} Q4 ${dy + 2} -4 ${dy}Z`)} m={m} fabric={fab} sw={0.8} />
+          ))}
+        </g>
+      );
+    case 2: // spiked
+      return (
+        <g>
+          <S a={a} d={D('M2 -12 L4 -28 L8 -13Z M9 -10 L16 -24 L14 -8Z')} m={metal ? accent(ar) : m} sw={0.7} />
+          <S a={a} d={D(cap)} m={m} fabric={fab} />
+        </g>
+      );
+    case 3: // a tall flared guard rising past the neck
+      return (
+        <g>
+          <S a={a} d={D('M-6 -10 Q-2 -26 8 -30 Q6 -20 12 -12 Q18 -2 16 8 Q6 8 -4 4Z')} m={m} fabric={fab} />
+          <Edge a={a} d={D('M8 -28 Q8 -18 14 -10')} w={1} />
+        </g>
+      );
+    case 4: // feathered / winged
+      return (
+        <g>
+          {[0, 1, 2, 3].map((i) => (
+            <S key={i} a={a} d={D(`M${2 + i * 3} -4 Q${8 + i * 5} ${-22 + i * 4} ${14 + i * 4} ${-18 + i * 6} Q${12 + i * 3} ${-8 + i * 3} ${6 + i * 3} ${2 + i}Z`)} m={i % 2 ? accent(ar) : m} fabric={i % 2 ? undefined : fab} sw={0.6} />
+          ))}
+          <S a={a} d={D('M-6 -8 Q6 -12 12 -2 Q10 8 2 8 Q-4 4 -6 -8Z')} m={m} fabric={fab} sw={0.8} />
+        </g>
+      );
+    case 5: // a beast skull
+      return (
+        <g>
+          <S a={a} d={D(cap)} m={m} fabric={fab} />
+          <S a={a} d={D('M0 -14 Q10 -20 18 -10 Q20 -2 16 2 L12 0 L10 4 L6 0 Q0 -4 0 -14Z')} m={{ name: 'bonep', c: ['#3b3226', '#a8a08a', '#ece4cf', '#ffffff'], tex: 'hammer', band: 0 }} sw={0.8} />
+          <path d={`${ellipse(out(9, -10)[0], out(9, -10)[1], 2, 2.2)}`} fill={BLK} />
+          {gl(x, <circle cx={out(9, -10)[0]} cy={out(9, -10)[1]} r="1" fill={glow} filter={a.url('glow')} />)}
+          <S a={a} d={D('M4 -16 Q0 -26 6 -32 Q8 -24 10 -18Z')} m={{ name: 'bonep', c: ['#3b3226', '#a8a08a', '#ece4cf', '#ffffff'], tex: 'hammer', band: 0 }} sw={0.6} />
+        </g>
+      );
+    case 6: // a round dome with a boss and emblem
+      return (
+        <g>
+          <S a={a} d={D('M-6 -8 Q-4 -18 8 -18 Q20 -16 20 -2 Q18 10 8 12 Q-2 10 -6 -8Z')} m={m} fabric={fab} />
+          <path d={emblemD(6, out(8, -3)[0], out(8, -3)[1], 5)} fill={BLK} opacity="0.55" />
+        </g>
+      );
+    case 7: // crystal shards
+      return (
+        <g>
+          <S a={a} d={D(cap)} m={m} fabric={fab} />
+          {gl(
+            x,
+            <path d={D('M2 -10 L0 -26 L6 -12Z M7 -10 L10 -30 L12 -10Z M12 -8 L20 -20 L16 -4Z')} fill={glow} opacity="0.85" stroke={BLK} strokeWidth="0.6" />,
+          )}
+        </g>
+      );
+    default: // 8: a draped fur / cloth mantle over the shoulder
+      return (
+        <g>
+          <S a={a} d={D('M-8 -10 Q8 -18 18 -6 Q22 8 16 18 L12 14 L10 20 L6 14 L2 18 L0 10 Q-6 4 -8 -10Z')} m={ar.f} fabric sw={0.8} />
+          <path d={D('M2 -8 Q10 -4 12 8 M8 -12 Q16 -6 18 4')} stroke={BLK} strokeWidth="0.8" fill="none" opacity="0.5" />
+        </g>
+      );
+  }
 }
 
 function Couter({ x, el, side }: { x: X; el: Pt; side: -1 | 1 }) {
