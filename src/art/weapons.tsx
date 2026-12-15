@@ -101,9 +101,16 @@ function axe(x: X, w: G, hy: number): ReactNode {
   const t = w.t;
   const glow = glowOf(x, w);
   const top = 278 - Math.min(14, t);
+  const st = w.style ?? 0;
   const R = 158 + Math.min(10, t * 0.8);
-  const bit = `M123 ${top + 6} Q${R} ${top - 6} ${R} ${top + 28} Q${R} ${top + 66} 123 ${top + 54}Z`;
-  const back = t >= 4 ? `M117 ${top + 10} Q${240 - R} ${top} ${240 - R} ${top + 28} Q${240 - R} ${top + 58} 117 ${top + 50}Z` : `M117 ${top + 14} Q100 ${top + 20} 104 ${top + 30} Q100 ${top + 44} 117 ${top + 46}Z`;
+  // named axes: a bearded blade, a double crescent, a spiked top or a notched edge
+  const bit =
+    st === 1
+      ? `M123 ${top + 6} Q${R} ${top - 6} ${R} ${top + 22} Q${R - 4} ${top + 44} ${R - 12} ${top + 80} Q${R - 22} ${top + 60} 123 ${top + 44}Z`
+      : st === 4
+        ? `M123 ${top + 6} Q${R} ${top - 6} ${R} ${top + 14} L${R - 6} ${top + 20} L${R} ${top + 28} L${R - 6} ${top + 36} L${R} ${top + 42} Q${R} ${top + 66} 123 ${top + 54}Z`
+        : `M123 ${top + 6} Q${R} ${top - 6} ${R} ${top + 28} Q${R} ${top + 66} 123 ${top + 54}Z`;
+  const back = t >= 4 || st === 2 ? `M117 ${top + 10} Q${240 - R} ${top} ${240 - R} ${top + 28} Q${240 - R} ${top + 58} 117 ${top + 50}Z` : `M117 ${top + 14} Q100 ${top + 20} 104 ${top + 30} Q100 ${top + 44} 117 ${top + 46}Z`;
   return (
     <g>
       {plantedHaft(x, hy, w)}
@@ -113,7 +120,7 @@ function axe(x: X, w: G, hy: number): ReactNode {
       <path d={`M${R - 4} ${top + 4} Q${R + 1} ${top + 28} ${R - 3} ${top + 56}`} stroke={light(w.m.c[3], 0.3)} strokeWidth="0.8" fill="none" opacity="0.6" />
       <S a={a} d={`M114 ${top + 8} L126 ${top + 8} L126 ${top + 52} L114 ${top + 52}Z`} m={accent(w)} sw={0.9} />
       <Rivets a={a} pts={[[120, top + 16], [120, top + 30], [120, top + 44]]} r={1.3} />
-      {t >= 8 && <S a={a} d={`M117 ${top + 8} L120 ${top - 18} L123 ${top + 8}Z`} m={w.m} sw={0.8} />}
+      {(t >= 8 || st === 3) && <S a={a} d={`M117 ${top + 8} L120 ${top - (st === 3 ? 34 : 18)} L123 ${top + 8}Z`} m={w.m} sw={0.8} />}
       {t >= 7 && gl(x, <path d={`M${R - 10} ${top + 10} Q${R - 4} ${top + 28} ${R - 9} ${top + 48}`} stroke={glow} strokeWidth="1.2" fill="none" filter={a.url('glow')} />)}
       {t >= 10 && gl(x, <path d={`M134 ${top + 22} L140 ${top + 28} L134 ${top + 34} M144 ${top + 20} L144 ${top + 36}`} stroke={glow} strokeWidth="1" fill="none" filter={a.url('glow')} />)}
     </g>
@@ -124,9 +131,31 @@ function hammer(x: X, w: G, hy: number): ReactNode {
   const { a } = x;
   const t = w.t;
   const glow = glowOf(x, w);
+  const st = w.style ?? 0;
   const hw = 22 + Math.min(8, t * 0.6);
   const top = 300 - Math.min(10, t * 0.8);
   const bot = 342;
+  if (st === 1 || st === 2) {
+    // named maces: a flanged round head, or a star of spikes
+    const cy = (top + bot) / 2;
+    const r = 20 + Math.min(6, t * 0.4);
+    const n = st === 1 ? 8 : 10;
+    let d = '';
+    for (let i = 0; i < n * 2; i++) {
+      const an = (i / (n * 2)) * Math.PI * 2;
+      const rr = i % 2 ? r * (st === 1 ? 0.82 : 0.7) : r * (st === 1 ? 1.08 : 1.35);
+      d += `${i ? 'L' : 'M'}${f1(120 + Math.cos(an) * rr)} ${f1(cy + Math.sin(an) * rr)} `;
+    }
+    return (
+      <g>
+        {plantedHaft(x, hy, w, cy)}
+        <S a={a} d={d + 'Z'} m={w.m} />
+        <S a={a} d={ellipse(120, cy, r * 0.6, r * 0.6)} m={w.m} sw={0.8} />
+        <S a={a} d={ellipse(120, cy, 6, 6)} m={accent(w)} sw={0.8} />
+        {t >= 7 && gl(x, <circle cx="120" cy={cy} r="3.6" fill={glow} filter={a.url('glow')} />)}
+      </g>
+    );
+  }
   return (
     <g>
       {plantedHaft(x, hy, w, top + 4)}

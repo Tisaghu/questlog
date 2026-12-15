@@ -70,7 +70,7 @@ function Lab() {
   }
   if (view.startsWith('named')) {
     const cls = (view.split('-')[1] || 'warrior') as ClassId;
-    const list = ALL_LOOT.filter((l) => ['weapon', 'shield', 'helmet'].includes(l.slot)).slice(0, 60);
+    const list = ALL_LOOT.filter((l) => (view.includes('wk') ? ['weapon'] : ['weapon', 'shield', 'helmet']).includes(l.slot)).slice(0, 60);
     return (
       <div className="row" style={{ flexWrap: 'wrap' }}>
         {list.map((l) => {
@@ -78,7 +78,7 @@ function Lab() {
           const z = l.from.kind === 'story' ? Math.floor(l.from.i / 3) : l.from.i;
           return (
             <div className="cell" key={l.id} style={{ width: size + 8 }}>
-              <ItemIcon spec={{ slot: l.slot, cls, tier: Math.min(20, z + 2), color: c, tint: c, glow: z >= 6 ? c : undefined, wk: 0, rim: l.rare ? '#f59e0b' : '#a855f7', style: styleOf(l.name) }} size={size} />
+              <ItemIcon spec={{ slot: l.slot, cls, tier: Math.min(20, z + 2), color: c, tint: c, glow: z >= 6 ? c : undefined, wk: view.includes('wk') ? Number(view.split('wk')[1]) : 0, rim: l.rare ? '#f59e0b' : '#a855f7', style: styleOf(l.name) }} size={size} />
               <b>{l.name}</b>
             </div>
           );
