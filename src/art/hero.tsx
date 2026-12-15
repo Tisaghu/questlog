@@ -1600,18 +1600,38 @@ function headgear(x: X, H: (d: string) => string, pt: Fn, greatHelm: boolean): R
         <Seam d={H('M0 -30 L0 24')} w={1.3} />
         <Edge a={a} d={H('M1.6 -28 L1.6 22')} w={1.1} />
         <Edge a={a} d={H('M8 -27 Q17 -20 17 -6')} w={1.6} />
-        {/* visor slit */}
-        <path d={H('M-16 -4 L16 -4 L15.4 3 L-15.4 3Z')} fill="#000" />
-        {gl(x, <path d={H('M-12 -0.4 L12 -0.4')} stroke={visor} strokeWidth="2.2" strokeLinecap="round" filter={a.url('glow')} opacity={t >= 7 ? 1 : 0.55} />)}
+        {/* visor: a plain slit, or a named face: a T-slit, round eyeholes, a barred grille */}
+        {st === 6 ? (
+          <g>
+            <path d={H('M-15 -5 L15 -5 L14.6 1 L2.4 1 L2.4 18 L-2.4 18 L-2.4 1 L-14.6 1Z')} fill="#000" />
+            {gl(x, <path d={H('M-11 -2 L11 -2')} stroke={visor} strokeWidth="2" strokeLinecap="round" filter={a.url('glow')} opacity={t >= 7 ? 1 : 0.55} />)}
+          </g>
+        ) : st === 7 ? (
+          <g>
+            <path d={H('M-12 -4 Q-6 -8 -3 -2 Q-6 4 -12 2Z M12 -4 Q6 -8 3 -2 Q6 4 12 2Z')} fill="#000" />
+            {gl(x, <g filter={a.url('glow')}><circle cx={pt(-7.4, -1)[0]} cy={pt(-7.4, -1)[1]} r="1.8" fill={visor} opacity={t >= 7 ? 1 : 0.6} /><circle cx={pt(7.4, -1)[0]} cy={pt(7.4, -1)[1]} r="1.8" fill={visor} opacity={t >= 7 ? 1 : 0.6} /></g>)}
+          </g>
+        ) : st === 8 ? (
+          <g>
+            <path d={H('M-14 -6 L14 -6 L13 14 Q0 18 -13 14Z')} fill="#000" />
+            {gl(x, <path d={H('M-10 -2 L10 -2')} stroke={visor} strokeWidth="1.6" strokeLinecap="round" filter={a.url('glow')} opacity={t >= 7 ? 0.9 : 0.4} />)}
+            {[-9, -4.5, 0, 4.5, 9].map((dx) => <S key={dx} a={a} d={H(`M${dx - 1.1} -6 L${dx + 1.1} -6 L${dx + 1.1} 15 L${dx - 1.1} 15Z`)} m={hm.m} sw={0.5} />)}
+          </g>
+        ) : (
+          <g>
+            <path d={H('M-16 -4 L16 -4 L15.4 3 L-15.4 3Z')} fill="#000" />
+            {gl(x, <path d={H('M-12 -0.4 L12 -0.4')} stroke={visor} strokeWidth="2.2" strokeLinecap="round" filter={a.url('glow')} opacity={t >= 7 ? 1 : 0.55} />)}
+          </g>
+        )}
         {/* breaths */}
-        <g fill="#000">
+        <g fill="#000" opacity={st === 6 || st === 8 ? 0 : 1}>
           {[-10, -6, -2, 2, 6, 10].map((dx) => (
             <path key={dx} d={H(`M${dx - 0.8} 8 L${dx + 0.8} 8 L${dx + 0.8} ${Math.abs(dx) >= 10 ? 15 : 19} L${dx - 0.8} ${Math.abs(dx) >= 10 ? 15 : 19}Z`)} />
           ))}
         </g>
         <Rivets a={a} pts={[pt(-14, -12), pt(14, -12), pt(-14, 14), pt(14, 14)]} r={1.05} />
         {t >= 6 && <path d={H('M-17.6 -10 Q0 -16 17.6 -10')} stroke={a.url('m-' + accent(hm).name)} strokeWidth="2" fill="none" />}
-        {st === 7 && <S a={a} d={H('M-11 -30 Q0 -48 11 -30 Q0 -39 -11 -30Z')} m={accent(hm)} sw={0.9} />}
+        {st === 7 && <S a={a} d={H('M-3 -29 Q-2 -50 14 -58 Q6 -44 3 -29Z M-16 -14 Q-28 -16 -30 -26 Q-22 -20 -16 -20Z M16 -14 Q28 -16 30 -26 Q22 -20 16 -20Z')} m={accent(hm)} sw={0.9} />}
         {spikes && !crown && (
           // crest of spikes
           <S a={a} d={H('M-6 -29 L-4 -40 L-1.6 -30 L0 -46 L1.6 -30 L4 -40 L6 -29Z')} m={hm.m} sw={0.8} />
