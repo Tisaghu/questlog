@@ -800,8 +800,44 @@ function flail(x: X, w: G, f: Fn): ReactNode {
         const pxx = px + Math.sin(u * Math.PI) * 5;
         return <ellipse key={i} cx={f1(pxx)} cy={f1(py)} rx="1.5" ry="2.4" fill="none" stroke={tierMat(9).c[2]} strokeWidth="1.3" transform={`rotate(${i % 2 ? 30 : -30} ${f1(pxx)} ${f1(py)})`} />;
       })}
-      <S a={a} d={spikes + 'Z'} m={w.m} />
-      <S a={a} d={ellipse(ball[0], ball[1], r * 0.8, r * 0.8)} m={w.m} sw={0.8} />
+      {st === 3 ? (
+        // a caged lantern head
+        <g>
+          <S a={a} d={ellipse(ball[0], ball[1], r * 0.7, r * 0.9)} m={accent(w)} sw={0.8} />
+          {gl(x, <ellipse cx={ball[0]} cy={ball[1]} rx={r * 0.45} ry={r * 0.6} fill={glow} filter={a.url('glow')} />)}
+          <path d={`M${ball[0]} ${ball[1] - r} L${ball[0]} ${ball[1] + r} M${ball[0] - r * 0.7} ${ball[1]} Q${ball[0]} ${ball[1] - r * 0.3} ${ball[0] + r * 0.7} ${ball[1]} M${ball[0] - r * 0.6} ${ball[1] + r * 0.5} Q${ball[0]} ${ball[1] + r * 0.2} ${ball[0] + r * 0.6} ${ball[1] + r * 0.5}`} stroke={w.m.c[1]} strokeWidth="1.6" fill="none" />
+        </g>
+      ) : st === 4 ? (
+        // a skull head
+        <g>
+          <S a={a} d={`M${ball[0] - r} ${ball[1]} Q${ball[0] - r} ${ball[1] - r * 1.1} ${ball[0]} ${ball[1] - r * 1.1} Q${ball[0] + r} ${ball[1] - r * 1.1} ${ball[0] + r} ${ball[1]} L${ball[0] + r * 0.6} ${ball[1] + r * 0.5} L${ball[0] + r * 0.6} ${ball[1] + r} L${ball[0] - r * 0.6} ${ball[1] + r} L${ball[0] - r * 0.6} ${ball[1] + r * 0.5}Z`} m={{ name: 'bonef', c: ['#3b3226', '#a8a08a', '#ece4cf', '#ffffff'], tex: 'hammer', band: 0 }} />
+          <path d={`${ellipse(ball[0] - r * 0.4, ball[1] - r * 0.1, r * 0.25, r * 0.3)} ${ellipse(ball[0] + r * 0.4, ball[1] - r * 0.1, r * 0.25, r * 0.3)}`} fill={BLK} />
+          {gl(x, <path d={`${ellipse(ball[0] - r * 0.4, ball[1] - r * 0.1, r * 0.12, r * 0.12)} ${ellipse(ball[0] + r * 0.4, ball[1] - r * 0.1, r * 0.12, r * 0.12)}`} fill={glow} filter={a.url('glow')} />)}
+          <path d={`M${ball[0] - r * 0.3} ${ball[1] + r * 0.6} L${ball[0] - r * 0.3} ${ball[1] + r} M${ball[0]} ${ball[1] + r * 0.6} L${ball[0]} ${ball[1] + r} M${ball[0] + r * 0.3} ${ball[1] + r * 0.6} L${ball[0] + r * 0.3} ${ball[1] + r}`} stroke={BLK} strokeWidth="0.8" />
+        </g>
+      ) : st === 5 ? (
+        // twin balls on forked chains
+        <g>
+          <S a={a} d={spikes + 'Z'} m={w.m} />
+          <S a={a} d={ellipse(ball[0], ball[1], r * 0.8, r * 0.8)} m={w.m} sw={0.8} />
+          <path d={`M${end[0]} ${end[1]} Q${end[0] - 10} ${end[1] + 16} ${ball[0] - 16} ${ball[1] + 4}`} stroke={tierMat(9).c[2]} strokeWidth="1.3" strokeDasharray="2 1.4" fill="none" />
+          <S a={a} d={ellipse(ball[0] - 18, ball[1] + 6, r * 0.6, r * 0.6)} m={w.m} sw={0.8} />
+        </g>
+      ) : st === 6 ? (
+        // a star-shaped head
+        <S a={a} d={Array.from({ length: 10 }, (_, i) => {
+          const an = (i / 10) * Math.PI * 2 - Math.PI / 2;
+          const rr = i % 2 ? r * 0.6 : r * 1.5;
+          return `${i ? 'L' : 'M'}${f1(ball[0] + Math.cos(an) * rr)} ${f1(ball[1] + Math.sin(an) * rr)}`;
+        }).join(' ') + 'Z'} m={w.m} />
+      ) : (
+        <g>
+          <S a={a} d={spikes + 'Z'} m={w.m} />
+          <S a={a} d={ellipse(ball[0], ball[1], r * 0.8, r * 0.8)} m={st === 7 ? accent(w) : w.m} sw={0.8} />
+          {st === 7 && <path d={emblemD(7, ball[0], ball[1], r * 0.55)} fill={BLK} opacity="0.6" />}
+          {st === 8 && [0, 1, 2].map((i) => <path key={i} d={`M${ball[0] - r * 0.8} ${ball[1] - r * 0.4 + i * r * 0.4} L${ball[0] + r * 0.8} ${ball[1] - r * 0.4 + i * r * 0.4}`} stroke={accent(w).c[2]} strokeWidth="1.4" />)}
+        </g>
+      )}
       {t >= 7 && gl(x, <circle cx={ball[0]} cy={ball[1]} r="2.6" fill={glow} filter={a.url('glow')} />)}
     </g>
   );
@@ -877,6 +913,16 @@ function chakram(x: X, w: G, hx: number, hy: number): ReactNode {
     <g>
       <path d={`${outer}Z M${cx + hole} ${cy} A${hole} ${hole} 0 1 0 ${cx - hole} ${cy} A${hole} ${hole} 0 1 0 ${cx + hole} ${cy}Z`} fill={a.url('m-' + w.m.name)} fillRule="evenodd" stroke={BLK} strokeWidth="1" />
       <path d={`M${cx + hole} ${cy} A${hole} ${hole} 0 1 0 ${cx - hole} ${cy} A${hole} ${hole} 0 1 0 ${cx + hole} ${cy}Z`} fill="none" stroke={accent(w).c[2]} strokeWidth="1.6" />
+      {/* named rings: crescent hooks, a sunburst, an inner ring, a spoked hub, a star */}
+      {st === 1 && [0, 1].map((i) => <S key={'cr' + i} a={a} d={`M${cx + (i ? -1 : 1) * (R + 2)} ${cy} Q${cx + (i ? -1 : 1) * (R + 14)} ${cy + (i ? 1 : -1) * 4} ${cx + (i ? -1 : 1) * (R + 10)} ${cy + (i ? 1 : -1) * 16} Q${cx + (i ? -1 : 1) * (R + 8)} ${cy + (i ? 1 : -1) * 6} ${cx + (i ? -1 : 1) * (R - 1)} ${cy + (i ? -1 : 1) * 3}Z`} m={w.m} sw={0.8} />)}
+      {st === 4 && Array.from({ length: 12 }, (_, i) => {
+        const an = (i / 12) * Math.PI * 2;
+        return gl(x, <path key={'ray' + i} d={`M${f1(cx + Math.cos(an) * (R + 6))} ${f1(cy + Math.sin(an) * (R + 6))} L${f1(cx + Math.cos(an) * (R + 11))} ${f1(cy + Math.sin(an) * (R + 11))}`} stroke={glow} strokeWidth="1.4" filter={a.url('glow')} />);
+      })}
+      {st === 5 && <path d={`M${cx + hole * 0.6} ${cy} A${hole * 0.6} ${hole * 0.6} 0 1 0 ${cx - hole * 0.6} ${cy} A${hole * 0.6} ${hole * 0.6} 0 1 0 ${cx + hole * 0.6} ${cy}Z`} fill="none" stroke={w.m.c[2]} strokeWidth="2.6" />}
+      {st === 6 && <path d={[0, 1, 2, 3].map((i) => { const an = (i / 4) * Math.PI * 2 + 0.4; return `M${f1(cx + Math.cos(an) * hole)} ${f1(cy + Math.sin(an) * hole)} L${f1(cx - Math.cos(an) * hole)} ${f1(cy - Math.sin(an) * hole)}`; }).join(' ')} stroke={w.m.c[1]} strokeWidth="1.6" />}
+      {st === 6 && <S a={a} d={ellipse(cx, cy, 3.4, 3.4)} m={accent(w)} sw={0.7} />}
+      {st >= 7 && <path d={emblemD(st, cx, cy, hole * 0.7)} fill={accent(w).c[2]} stroke={BLK} strokeWidth="0.5" />}
       <S a={a} d={`M${cx - hole - 1} ${cy - 3} L${cx - hole + 4} ${cy - 3} L${cx - hole + 4} ${cy + 3} L${cx - hole - 1} ${cy + 3}Z`} m="leather" fabric="leather" sw={0.6} />
       {t >= 7 && gl(x, <path d={`M${cx + R} ${cy} A${R} ${R} 0 0 1 ${cx} ${cy + R}`} stroke={glow} strokeWidth="1.2" fill="none" filter={a.url('glow')} />)}
     </g>
@@ -940,11 +986,25 @@ function crossbow(x: X, w: G): ReactNode {
   const H = (d: string) => xf(d, f);
   const sh: Material = t >= 8 ? w.m : tierMat(0);
   const span = 34 + Math.min(10, t);
+  const st = w.style ?? 0;
+  // named crossbows: recurve prod, double prod, a beast-head stock, a repeating magazine, a bladed prod
+  const prod =
+    st === 1
+      ? `M-2 -50 Q${-span * 0.5} -42 ${-span * 0.85} -46 Q${-span} -50 ${-span} -40 L${-span - 3} -42 Q${-span - 2} -54 ${-span * 0.8} -52 Q${-span * 0.5} -52 -2 -56Z M2 -50 Q${span * 0.5} -42 ${span * 0.85} -46 Q${span} -50 ${span} -40 L${span + 3} -42 Q${span + 2} -54 ${span * 0.8} -52 Q${span * 0.5} -52 2 -56Z`
+      : st === 5
+        ? `M-2 -50 Q${-span * 0.5} -44 ${-span} -36 L${-span - 6} -30 L${-span - 2} -40 Q${-span * 0.5} -50 -2 -56Z M2 -50 Q${span * 0.5} -44 ${span} -36 L${span + 6} -30 L${span + 2} -40 Q${span * 0.5} -50 2 -56Z`
+        : `M-2 -50 Q${-span * 0.5} -44 ${-span} -36 L${-span} -40 Q${-span * 0.5} -50 -2 -56Z M2 -50 Q${span * 0.5} -44 ${span} -36 L${span} -40 Q${span * 0.5} -50 2 -56Z`;
   return (
     <g>
       {/* stock along the forearm, prod at the front (pointing left/down) */}
       <S a={a} d={H('M-4 14 L4 14 L4 -56 L-4 -56Z')} m={sh} fabric={t >= 8 ? undefined : 'bark'} />
-      <S a={a} d={H(`M-2 -50 Q${-span * 0.5} -44 ${-span} -36 L${-span} -40 Q${-span * 0.5} -50 -2 -56Z M2 -50 Q${span * 0.5} -44 ${span} -36 L${span} -40 Q${span * 0.5} -50 2 -56Z`)} m={w.m} />
+      {st === 2 && <S a={a} d={H(`M-2 -38 Q${-span * 0.4} -34 ${-span * 0.8} -26 L${-span * 0.8} -30 Q${-span * 0.4} -38 -2 -42Z M2 -38 Q${span * 0.4} -34 ${span * 0.8} -26 L${span * 0.8} -30 Q${span * 0.4} -38 2 -42Z`)} m={w.m} sw={0.8} />}
+      {st === 4 && <S a={a} d={H('M-7 -44 L7 -44 L7 -22 L-7 -22Z')} m={accent(w)} sw={0.8} />}
+      {st === 4 && <path d={H('M-5 -40 L5 -40 M-5 -35 L5 -35 M-5 -30 L5 -30 M-5 -25 L5 -25')} stroke={BLK} strokeWidth="0.8" />}
+      <S a={a} d={H(prod)} m={w.m} />
+      {st === 3 && <S a={a} d={H('M-5 -56 Q-8 -64 -4 -70 L0 -66 L4 -70 Q8 -64 5 -56Z')} m={accent(w)} sw={0.8} />}
+      {st === 3 && gl(x, <path d={H('M-3 -64 L-1 -63 M3 -64 L1 -63')} stroke={glow} strokeWidth="1.2" filter={a.url('glow')} />)}
+      {st >= 6 && <path d={emblemD(st, f(0, -8)[0], f(0, -8)[1], 5)} fill={accent(w).c[2]} stroke={BLK} strokeWidth="0.5" />}
       <path d={H(`M${-span} -38 L0 -20 L${span} -38`)} stroke="#d6cbb2" strokeWidth="0.7" fill="none" />
       <S a={a} d={H('M-1.4 -20 L1.4 -20 L1 -62 L0 -66 L-1 -62Z')} m={tierMat(3)} sw={0.6} />
       <S a={a} d={H('M-5 -6 L5 -6 L5 2 L-5 2Z')} m={accent(w)} sw={0.7} />
