@@ -13,7 +13,7 @@ import type { ChestTier } from './bounties';
 
 const DAY = 86_400_000;
 
-export function runPlaytest(opts: { days: number; deeds: number; tasks: number; cls: ClassId }) {
+export function runPlaytest(opts: { days: number; deeds: number; tasks: number; cls: ClassId; upgrade?: boolean }) {
   const RealDate = Date;
   let off = 0;
   class FakeDate extends RealDate {
@@ -71,7 +71,15 @@ export function runPlaytest(opts: { days: number; deeds: number; tasks: number; 
     const bySlot: Record<string, GearInst> = {};
     for (const it of inv) if (!bySlot[it.slot] || gearScore(it, g().hero.cls) > gearScore(bySlot[it.slot], g().hero.cls)) bySlot[it.slot] = it;
     for (const [slot, it] of Object.entries(bySlot)) if (g().hero.equipped[slot as keyof typeof h.equipped] !== it.uid) g().equip(slot as never, it.uid);
-    // newest land
+    // upgrade what you wear while you can afford it
+    if (opts.upgrade) {
+      for (let pass = 0; pass < 3; pass++)
+        for (const u of Object.values(g().hero.equipped)) {
+          const it = (g().hero.inventory ?? []).find((x) => x.uid === u);
+          if (it && it.plus < 10) g().upgradeGear(it.uid);
+        }
+    }
+        // newest land
     const open = ZONES.filter((z) => g().hero.level >= z.level);
     const target = Math.min(open.length - 1, Math.floor(g().hero.bossIndex / 3));
     if (currentZone(g().hero).id !== target) g().travel(target);
@@ -95,6 +103,8 @@ export function runPlaytest(opts: { days: number; deeds: number; tasks: number; 
       const k = e.kind === 'reward' ? `reward:${(e as { title?: string }).title?.replace(/[^A-Za-z ]/g, '').trim().split(' ').slice(0, 2).join(' ')}` : e.kind;
       kinds[k] = (kinds[k] ?? 0) + 1;
     }
+    for (const n of [1, 2, 3, 6]) if (g().hero.bossIndex >= n) mark(`boss${n}`, day);
+    if (g().hero.level >= 5) mark('lv5', day);
     if (g().hero.level >= 10) mark('lv10', day);
     if (g().hero.level >= 25) mark('lv25', day);
     if (g().hero.level >= 50) mark('lv50', day);
@@ -110,7 +120,7 @@ export function runPlaytest(opts: { days: number; deeds: number; tasks: number; 
       const leg = (hh.inventory ?? []).filter((x) => x.rarity === 'legendary').length;
       const epic = (hh.inventory ?? []).filter((x) => x.rarity === 'epic').length;
       log(
-        `day ${day + 1}: lv ${hh.level} · bosses ${hh.bossIndex} · zone ${zz.id} ${zz.name} (lv ${zz.level}) · power ${heroPower(hh)} vs ${zonePower(zz)} · gold ${hh.gold} · bag ${(hh.inventory ?? []).length} (epic ${epic}, leg ${leg}) · pets ${(hh.pets ?? []).length} · uniques ${(hh.inventory ?? []).filter((x) => x.uq).length} · dungeons ${Object.values(hh.dungeonClears ?? {}).reduce((a, b) => a + b, 0)} · story ${JSON.stringify(hh.story ?? {})}`,
+        `day ${day + 1}: lv ${hh.level} · bosses ${hh.bossIndex} · zone ${zz.id} ${zz.name} (lv ${zz.level}) · power ${heroPower(hh)} vs ${zonePower(zz)} · gold ${hh.gold} · shards ${hh.shards ?? 0} · plus ${(hh.inventory ?? []).filter((x) => Object.values(hh.equipped).includes(x.uid)).reduce((a, x) => a + x.plus, 0)} · bag ${(hh.inventory ?? []).length} (epic ${epic}, leg ${leg}) · pets ${(hh.pets ?? []).length} · uniques ${(hh.inventory ?? []).filter((x) => x.uq).length} · dungeons ${Object.values(hh.dungeonClears ?? {}).reduce((a, b) => a + b, 0)} · story ${JSON.stringify(hh.story ?? {})}`,
       );
     }
   }

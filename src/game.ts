@@ -309,7 +309,8 @@ export const BOSSES: Boss[] = BOSS_DEFS.map(([name, icon, color, slot, dropName]
   icon,
   color,
   zone: ZONE_NAMES[Math.floor(i / 3)],
-  hp: Math.round(325 * Math.pow(i + 1, 1.45)),
+  // the first bosses are lighter so a new hero can win their first fight on day one
+  hp: Math.round(325 * Math.pow(i + 1, 1.45) * ([0.4, 0.65, 0.85][i] ?? 1)),
   attack: 1 + i * 0.05,
   drop: { slot, name: dropName },
 }));
