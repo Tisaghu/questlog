@@ -81,6 +81,78 @@ export function footD(ank: Pt, dir: number, w = 7, len = 12): string {
 }
 
 function boots(x: X, side: -1 | 1): ReactNode {
+  const base = bootsBase(x, side);
+  const st = x.g.boots.on ? x.g.boots.style ?? 0 : 0;
+  if (!st) return base;
+  return (
+    <g>
+      {base}
+      {bootStyle(x, side, st)}
+    </g>
+  );
+}
+
+/** named boots: ankle wings, spiked tops, fur cuffs, buckles, a shin device, flared tops, chains */
+function bootStyle(x: X, side: -1 | 1, st: number): ReactNode {
+  const { a, j, k } = x;
+  const b = x.g.boots;
+  const glow = glowOf(x, b);
+  const knee = side < 0 ? j.kL : j.kR;
+  const ank = side < 0 ? j.aL : j.aR;
+  const [ax, ay] = ank;
+  const o = side; // outward
+  const acc = accent(b);
+  const mage = k === 'mage';
+  const top = mage ? ([ax, ay - 2] as Pt) : along(knee, ank, k === 'rogue' ? 0.08 : k === 'druid' ? 0.3 : 0.14);
+  switch (st) {
+    case 1:
+    case 5: // little wings at the ankle
+      return (
+        <g>
+          <S a={a} d={`M${ax + o * 7} ${ay - 2} Q${ax + o * 18} ${ay - 18} ${ax + o * 26} ${ay - 22} Q${ax + o * 20} ${ay - 12} ${ax + o * 22} ${ay - 8} Q${ax + o * 16} ${ay - 6} ${ax + o * 18} ${ay - 1} Q${ax + o * 12} ${ay} ${ax + o * 7} ${ay + 4}Z`} m={st === 5 ? tierMat(14) : acc} sw={0.7} />
+          {st === 5 && gl(x, <path d={`M${ax + o * 9} ${ay - 2} Q${ax + o * 18} ${ay - 14} ${ax + o * 24} ${ay - 19}`} stroke={glow} strokeWidth="0.8" fill="none" filter={a.url('glow')} />)}
+        </g>
+      );
+    case 2: // spiked top
+      return mage ? null : (
+        <g>
+          {[-1, 0, 1].map((i) => {
+            const p = along(top, ank, 0.04 + Math.abs(i) * 0.05, i * 6);
+            return <S key={i} a={a} d={`M${f1(p[0] - 2.4)} ${f1(p[1] + 2)} L${f1(p[0] + i * 3)} ${f1(p[1] - 9)} L${f1(p[0] + 2.4)} ${f1(p[1] + 2)}Z`} m={b.m} sw={0.6} />;
+          })}
+        </g>
+      );
+    case 3: // fur cuff
+      return <S a={a} d={limb(along(top, ank, mage ? 0 : -0.02), along(top, ank, mage ? 0.2 : 0.12), 12, 11, 0)} m={tierMat(0)} fabric="fur" sw={0.8} />;
+    case 4: // buckled straps
+      return mage ? null : (
+        <g>
+          {[0.35, 0.6].map((u) => (
+            <g key={u}>
+              <S a={a} d={limb(along(top, ank, u), along(top, ank, u + 0.07), 10, 9.6, 0)} m="leather" fabric="leather" sw={0.6} />
+              <S a={a} d={ellipse(along(top, ank, u + 0.035, o * 6)[0], along(top, ank, u + 0.035)[1], 2.2, 2.2)} m={acc} sw={0.5} />
+            </g>
+          ))}
+        </g>
+      );
+    case 6: { // a device on the shin
+      const c = mage ? ([ax, ay + 6] as Pt) : along(top, ank, 0.38);
+      return <S a={a} d={emblemD(3 + (side > 0 ? 1 : 0), c[0], c[1], mage ? 3.4 : 5.5)} m={acc} sw={0.5} />;
+    }
+    case 7: // flared top
+      return mage ? null : <S a={a} d={`M${f1(top[0] - 10)} ${f1(top[1] + 8)} L${f1(top[0] - 13)} ${f1(top[1] - 6)} Q${f1(top[0])} ${f1(top[1] - 2)} ${f1(top[0] + 13)} ${f1(top[1] - 6)} L${f1(top[0] + 10)} ${f1(top[1] + 8)}Z`} m={k === 'warrior' || k === 'none' ? b.m : b.f} fabric={k === 'warrior' || k === 'none' ? undefined : 'leather'} sw={0.7} />;
+    default: // chains around the shin
+      return mage ? null : (
+        <g>
+          {[0.3, 0.5].map((u) => (
+            <path key={u} d={across(top, ank, u, 9.6, 3)} stroke={tierMat(9).c[2]} strokeWidth="1.6" strokeDasharray="2.4 1.2" fill="none" />
+          ))}
+        </g>
+      );
+  }
+}
+
+function bootsBase(x: X, side: -1 | 1): ReactNode {
   const { a, j, k } = x;
   const b = x.g.boots;
   const knee = side < 0 ? j.kL : j.kR;
@@ -909,6 +981,7 @@ function hand(x: X, p: Pt, side: -1 | 1, el: Pt): ReactNode {
       {plate && gv.t >= 8 && <S a={a} d={xf('M-4 8 L-2.6 13 L-1.2 8Z M1.2 8 L2.6 13 L4 8Z', f)} m={gv.m} sw={0.5} />}
       {k === 'mage' && gv.on && gv.t >= 7 && gl(x, <path d={xf('M0 0 L2 3 L0 6 L-2 3Z', f)} fill={glowOf(x, gv)} filter={a.url('glow')} />)}
       {k === 'rogue' && gv.on && <path d={xf('M-5 6.5 L5 6.5', f)} stroke={x.skin} strokeWidth="2.2" />}
+      {gv.on && gloveStyle(x, f, gv.style ?? 0)}
     </g>
   );
 }
@@ -916,6 +989,27 @@ function hand(x: X, p: Pt, side: -1 | 1, el: Pt): ReactNode {
 // ============================================================================================
 // belt
 // ============================================================================================
+/** named gloves: talon tips, knuckle spikes, fur cuffs, a glowing sigil, a jewel */
+function gloveStyle(x: X, f: Fn, st: number): ReactNode {
+  if (!st) return null;
+  const { a } = x;
+  const gv = x.g.gloves;
+  const glow = glowOf(x, gv);
+  const acc = accent(gv);
+  switch ((st - 1) % 5) {
+    case 0:
+      return <S a={a} d={xf('M-5 8 L-4 13.5 L-2.6 8.6Z M-1.4 9 L0 14.5 L1.4 9Z M2.6 8.6 L4 13.5 L5 8Z', f)} m={tierMat(9)} sw={0.4} />;
+    case 1:
+      return <S a={a} d={xf('M-5 2 L-6.5 -1.5 L-3 1Z M-1.2 1.6 L-1 -2.4 L1.2 1.6Z M3 1 L6.5 -1.5 L5 2Z', f)} m={gv.m} sw={0.4} />;
+    case 2:
+      return <S a={a} d={xf('M-7.4 -8 Q0 -11 7.4 -8 L7 -3 Q0 -6 -7 -3Z', f)} m={tierMat(0)} fabric="fur" sw={0.5} />;
+    case 3:
+      return gl(x, <path d={xf('M-2.4 -1 L0 -3.4 L2.4 -1 L0 1.4Z', f)} fill={glow} filter={a.url('glow')} />);
+    default:
+      return <S a={a} d={xf('M-2 -2 L0 -4 L2 -2 L0 0Z', f)} m={acc} sw={0.4} />;
+  }
+}
+
 export function belt(x: X): ReactNode {
   const { a, j, k } = x;
   const b = x.g.belt;
