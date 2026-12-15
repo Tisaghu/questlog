@@ -80,6 +80,7 @@ export const WEAPON_KINDS: Record<'none' | ClassId, WeaponKind[]> = {
     ['Hammer', '🔨', 'hammer', { k: 'boss', v: 6 }],
     ['Spear', '🔱', 'spear', { k: 'mobs', v: 8 }],
     ['Flail', '⛓️', 'flail', { k: 'loot', v: 6 }],
+    ['Falchion', '🗡️', 'falchion', { k: 'dungeon', v: 8 }],
   ]),
   warrior: wk([
     ['Greatsword', '🗡️', 'greatsword', { k: 'xp', v: 3, src: 'timer' }],
@@ -87,6 +88,7 @@ export const WEAPON_KINDS: Record<'none' | ClassId, WeaponKind[]> = {
     ['Warhammer', '🔨', 'hammer', { k: 'boss', v: 6 }],
     ['Halberd', '🔱', 'spear', { k: 'mobs', v: 8 }],
     ['Flail', '⛓️', 'flail', { k: 'loot', v: 6 }],
+    ['Falchion', '🗡️', 'falchion', { k: 'dungeon', v: 8 }],
   ]),
   mage: wk([
     ['Staff', '🪄', 'staff', { k: 'xp', v: 3, src: 'task' }],
@@ -94,6 +96,7 @@ export const WEAPON_KINDS: Record<'none' | ClassId, WeaponKind[]> = {
     ['Scepter', '⚜️', 'scepter', { k: 'gold', v: 5 }],
     ['Crystal Staff', '🔮', 'crystalstaff', { k: 'xp', v: 2 }],
     ['Orb', '🔵', 'orb', { k: 'mobs', v: 8 }],
+    ['Runeblade', '🗡️', 'runeblade', { k: 'dungeon', v: 8 }],
   ]),
   druid: wk([
     ['Living Staff', '🌿', 'livingstaff', { k: 'xp', v: 3, src: 'habit' }],
@@ -101,6 +104,7 @@ export const WEAPON_KINDS: Record<'none' | ClassId, WeaponKind[]> = {
     ['Totem', '🗿', 'totem', { k: 'armor', v: 2 }],
     ['Longbow', '🏹', 'bow', { k: 'mobs', v: 8 }],
     ['Scythe', '🌾', 'scythe', { k: 'boss', v: 6 }],
+    ['Thorn Whip', '🌿', 'thornwhip', { k: 'mats', v: 8 }],
   ]),
   rogue: wk([
     ['Dagger', '🔪', 'dagger', { k: 'gold', v: 5 }],
@@ -108,6 +112,7 @@ export const WEAPON_KINDS: Record<'none' | ClassId, WeaponKind[]> = {
     ['Claws', '🐾', 'claws', { k: 'crit', v: 1.5 }],
     ['Crossbow', '🎯', 'crossbow', { k: 'loot', v: 6 }],
     ['Chakram', '💿', 'chakram', { k: 'mobs', v: 8 }],
+    ['Rapier', '🤺', 'rapier', { k: 'light', v: 8 }],
   ]),
 };
 export const weaponKind = (cls: ClassId | undefined, i = 0) => {

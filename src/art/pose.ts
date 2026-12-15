@@ -29,7 +29,7 @@ export interface Joints {
 export function gripFor(art: string): Grip {
   if (['greatsword', 'axe', 'hammer'].includes(art)) return 'planted';
   if (['spear', 'staff', 'crystalstaff', 'livingstaff', 'totem', 'scythe'].includes(art)) return 'side';
-  if (['wand', 'scepter', 'sickle', 'flail', 'orb', 'chakram'].includes(art)) return 'short';
+  if (['wand', 'scepter', 'sickle', 'flail', 'orb', 'chakram', 'falchion', 'runeblade', 'thornwhip'].includes(art)) return 'short';
   if (art === 'bow') return 'bow';
   if (art === 'claws') return 'claws';
   if (art === 'crossbow') return 'crossbow';

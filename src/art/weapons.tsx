@@ -631,6 +631,147 @@ function wand(x: X, w: G, f: Fn, scepter: boolean): ReactNode {
 }
 
 /** a short haft, a chain, and a spiked ball swinging out to the side */
+/** a one-handed curved broad blade, held up in the sword hand */
+function falchion(x: X, w: G, f: Fn): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const st = w.style ?? 0;
+  const H = (d: string) => xf(d, f);
+  const L = 54 + Math.min(10, t * 0.7);
+  // spine runs straight on the left; the edge bellies out to the right and sweeps to a clipped point
+  const blade =
+    st === 1
+      ? `M-3.4 -8 L-3.4 ${-L * 0.8} L4 ${-L} L12 ${-L * 0.7} Q14 ${-L * 0.4} 4.4 -8Z` // cleaver
+      : st === 2
+        ? `M-3.4 -8 Q-6 ${-L * 0.6} 6 ${-L} Q14 ${-L * 0.6} 4.4 -8Z` // scimitar curve
+        : st === 3
+          ? `M-3.4 -8 L-3.4 ${-L * 0.86} L2 ${-L} L6 ${-L * 0.9} L6 ${-L * 0.82} L10 ${-L * 0.7} L8 ${-L * 0.6} L11 ${-L * 0.5} Q10 ${-L * 0.3} 4.4 -8Z` // notched
+          : `M-3.4 -8 L-3.4 ${-L * 0.84} Q2 ${-L * 1.02} 8 ${-L * 0.86} Q12 ${-L * 0.5} 4.4 -8Z`;
+  return (
+    <g>
+      <S a={a} d={H('M-2.4 -4 L2.4 -4 L2.4 10 L-2.4 10Z')} m="leather" fabric="leather" />
+      <S a={a} d={H(blade)} m={w.m} />
+      <Seam d={H(`M-1 -10 L-1 ${-L * 0.8}`)} w={0.6} op={0.7} />
+      <Edge a={a} d={H(`M5 -10 Q10 ${-L * 0.5} 7 ${-L * 0.84}`)} w={0.9} />
+      <S a={a} d={H(st === 4 ? 'M-9 -12 Q-12 -6 -8 -4 L8 -4 Q12 -6 9 -12 L6 -7 L-6 -7Z' : 'M-8 -8 L8 -8 L8 -4 L-8 -4Z')} m={t >= 3 ? accent(w) : w.m} sw={0.8} />
+      <S a={a} d={ellipse(f(0, 12)[0], f(0, 12)[1], 2.8, 2.8)} m={t >= 3 ? accent(w) : w.m} sw={0.7} />
+      {st >= 5 && <path d={emblemD(st, f(2, -L * 0.4)[0], f(2, -L * 0.4)[1], 3.4)} fill={BLK} opacity="0.6" />}
+      {t >= 7 && gl(x, <path d={H(`M6 -12 Q10 ${-L * 0.5} 7 ${-L * 0.82}`)} stroke={glow} strokeWidth="1" fill="none" filter={a.url('glow')} />)}
+    </g>
+  );
+}
+
+/** a slim sword with glowing runes down the blade */
+function runeblade(x: X, w: G, f: Fn): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = w.on ? glowOf(x, w) : x.cc;
+  const st = w.style ?? 0;
+  const H = (d: string) => xf(d, f);
+  const L = 58 + Math.min(10, t * 0.7);
+  const wd = st === 2 ? 4.6 : 3;
+  const blade = st === 3 ? `M${-wd} -8 L${-wd} ${-L * 0.7} L${-wd - 3} ${-L * 0.78} L0 ${-L} L${wd + 3} ${-L * 0.78} L${wd} ${-L * 0.7} L${wd} -8Z` : `M${-wd} -8 L${-wd * 0.8} ${-L * 0.85} L0 ${-L} L${wd * 0.8} ${-L * 0.85} L${wd} -8Z`;
+  const runes = Array.from({ length: 4 }, (_, i) => {
+    const y = -14 - i * (L * 0.17);
+    return `M-1.2 ${f1(y)} L1.2 ${f1(y - 2.4)} M1.2 ${f1(y)} L-1.2 ${f1(y - 2.4)}`;
+  }).join(' ');
+  const guard = st === 1 ? 'M-12 -12 Q-6 -6 0 -9 Q6 -6 12 -12 L8 -5 L-8 -5Z' : st === 4 ? 'M-6 -4 L-10 -14 L-4 -8 L0 -16 L4 -8 L10 -14 L6 -4Z' : 'M-8 -9 L8 -9 L6 -4 L-6 -4Z';
+  return (
+    <g>
+      <S a={a} d={H('M-2.2 -4 L2.2 -4 L2.2 10 L-2.2 10Z')} m={x.g.weapon.f} fabric />
+      <S a={a} d={H(blade)} m={w.m} />
+      <path d={H(runes)} stroke={BLK} strokeWidth="1.6" />
+      {gl(x, <path d={H(runes)} stroke={glow} strokeWidth="1" filter={a.url('glow')} opacity={t >= 4 ? 1 : 0.6} />)}
+      <S a={a} d={H(guard)} m={accent(w)} sw={0.8} />
+      <S a={a} d={ellipse(f(0, 12)[0], f(0, 12)[1], 3, 3)} m={accent(w)} sw={0.7} />
+      {gl(x, <circle cx={f(0, -6.5)[0]} cy={f(0, -6.5)[1]} r="1.8" fill={glow} filter={a.url('glow')} />)}
+      {st >= 5 && gl(x, <path d={emblemD(st, f(0, -L - 8)[0], f(0, -L - 8)[1], 5)} fill={glow} opacity="0.85" filter={a.url('glow')} />)}
+    </g>
+  );
+}
+
+/** a thorny vine lash on a wooden grip */
+function thornwhip(x: X, w: G, f: Fn): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const st = w.style ?? 0;
+  const H = (d: string) => xf(d, f);
+  const [hx, hy] = f(0, -20);
+  const reach = 46 + Math.min(14, t);
+  // the lash curls out and down in an S
+  const pts: Pt[] = [
+    [hx, hy],
+    [hx + reach * 0.35, hy - 14],
+    [hx + reach * 0.75, hy + 4],
+    [hx + reach * 0.6, hy + 36],
+    [hx + reach * 0.9, hy + 58],
+  ];
+  const lash = `M${pts[0][0]} ${pts[0][1]} C${pts[1][0]} ${pts[1][1]} ${pts[2][0]} ${pts[2][1]} ${f1((pts[2][0] + pts[3][0]) / 2)} ${f1((pts[2][1] + pts[3][1]) / 2)} S${pts[4][0] - 10} ${pts[4][1] - 10} ${pts[4][0]} ${pts[4][1]}`;
+  const thornAt = [
+    [hx + reach * 0.28, hy - 10],
+    [hx + reach * 0.6, hy - 6],
+    [hx + reach * 0.72, hy + 12],
+    [hx + reach * 0.66, hy + 30],
+    [hx + reach * 0.74, hy + 46],
+  ];
+  const vine = st % 2 ? '#7c2d12' : '#3f6212';
+  return (
+    <g>
+      <path d={lash} stroke={BLK} strokeWidth="5" fill="none" strokeLinecap="round" />
+      <path d={lash} stroke={vine} strokeWidth="3" fill="none" strokeLinecap="round" />
+      <path d={lash} stroke="#fff" strokeWidth="0.7" fill="none" opacity="0.25" mask={a.url('lit')} />
+      {thornAt.map(([px, py], i) => (
+        <path key={i} d={`M${f1(px - 1.6)} ${f1(py)} L${f1(px + (i % 2 ? 4 : -4))} ${f1(py - 4)} L${f1(px + 1.6)} ${f1(py)}Z`} fill={vine} stroke={BLK} strokeWidth="0.6" />
+      ))}
+      {[1, 3].map((i) => (
+        <path key={'lf' + i} d={`M${f1(thornAt[i][0])} ${f1(thornAt[i][1])} Q${f1(thornAt[i][0] + 6)} ${f1(thornAt[i][1] - 8)} ${f1(thornAt[i][0] + 10)} ${f1(thornAt[i][1] - 2)} Q${f1(thornAt[i][0] + 4)} ${f1(thornAt[i][1] + 2)} ${f1(thornAt[i][0])} ${f1(thornAt[i][1])}Z`} fill="#65a30d" stroke={BLK} strokeWidth="0.5" />
+      ))}
+      {/* the tip: a bud, a flower or a glowing seed */}
+      {st === 2 || st === 6 ? (
+        [0, 72, 144, 216, 288].map((d) => <ellipse key={d} cx={pts[4][0]} cy={pts[4][1] - 4} rx="2.2" ry="4" fill="#f9a8d4" stroke={BLK} strokeWidth="0.5" transform={`rotate(${d} ${pts[4][0]} ${pts[4][1]})`} />)
+      ) : (
+        <path d={`M${pts[4][0] - 3} ${pts[4][1]} Q${pts[4][0]} ${pts[4][1] - 8} ${pts[4][0] + 3} ${pts[4][1]} Q${pts[4][0]} ${pts[4][1] + 4} ${pts[4][0] - 3} ${pts[4][1]}Z`} fill={vine} stroke={BLK} strokeWidth="0.6" />
+      )}
+      {t >= 6 && gl(x, <circle cx={pts[4][0]} cy={pts[4][1]} r="2.4" fill={glow} filter={a.url('glow')} />)}
+      {/* grip */}
+      <S a={a} d={H('M-3 10 L3 10 L2.6 -22 L-2.6 -22Z')} m={tierMat(0)} fabric="bark" />
+      <path d={H('M-3 -2 L3 -6 M-3 4 L3 0 M-3 -8 L3 -12')} stroke="#3f6212" strokeWidth="1.4" />
+      <S a={a} d={H('M-4.4 -20 L4.4 -20 L3.6 -25 L-3.6 -25Z')} m={accent(w)} sw={0.6} />
+    </g>
+  );
+}
+
+/** a long thin thrusting blade with a swept guard */
+function rapier(x: X, w: G, f: Fn): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const st = w.style ?? 0;
+  const H = (d: string) => xf(d, f);
+  const L = 70 + Math.min(12, t * 0.8);
+  const acc = t >= 3 ? accent(w) : w.m;
+  // swept hilt: a knuckle bow and rings; a cup hilt for some named ones
+  const hilt =
+    st === 1 || st === 5
+      ? 'M-8 -6 Q-9 4 0 6 Q9 4 8 -6 Q0 -10 -8 -6Z'
+      : 'M-9 -6 L9 -6 L9 -4 L-9 -4Z M7 -5 Q12 4 2 12 L1 10 Q9 3 5 -4Z M-6 -5 Q-12 -10 -8 -14 Q-4 -10 -4 -5Z';
+  return (
+    <g>
+      <S a={a} d={H('M-2 -4 L2 -4 L2 10 L-2 10Z')} m="leather" fabric="leather" />
+      <S a={a} d={H(`M-1.8 -6 L-1.2 ${-L * 0.9} L0 ${-L} L1.2 ${-L * 0.9} L1.8 -6Z`)} m={w.m} sw={0.9} />
+      <Edge a={a} d={H(`M1 -10 L0.6 ${-L * 0.85}`)} w={0.6} />
+      <S a={a} d={H(hilt)} m={acc} sw={0.8} />
+      {st === 3 || st === 7 ? <S a={a} d={H('M-12 -5 Q-14 -12 -9 -14 L-7 -12 Q-10 -10 -9 -5Z M12 -5 Q14 -12 9 -14 L7 -12 Q10 -10 9 -5Z')} m={acc} sw={0.6} /> : null}
+      <S a={a} d={ellipse(f(0, 12)[0], f(0, 12)[1], 2.6, 2.6)} m={acc} sw={0.7} />
+      {(st === 1 || st === 5) && <path d={emblemD(st, f(0, 0)[0], f(0, 0)[1], 3.6)} fill={BLK} opacity="0.6" />}
+      {t >= 7 && gl(x, <path d={H(`M0 -10 L0 ${-L * 0.9}`)} stroke={glow} strokeWidth="0.9" filter={a.url('glow')} />)}
+      {t >= 10 && gl(x, <path d={H(spark(0, -L - 2, 3.4))} fill={glow} filter={a.url('glow')} />)}
+    </g>
+  );
+}
+
 function flail(x: X, w: G, f: Fn): ReactNode {
   const { a } = x;
   const t = w.t;
@@ -861,6 +1002,14 @@ export function weapon(x: X): ReactNode {
       return scythe(x, w, j.hR[0], hy);
     case 'chakram':
       return chakram(x, w, j.hR[0], hy);
+    case 'falchion':
+      return falchion(x, w, frame(j.hR[0], hy, 1, 58));
+    case 'runeblade':
+      return runeblade(x, w, frame(j.hR[0], hy, 1, 20));
+    case 'thornwhip':
+      return thornwhip(x, w, frame(j.hR[0], hy, 1, 30));
+    case 'rapier':
+      return rapier(x, w, frame(j.hR[0], hy, 1, 34));
   }
   return null;
 }

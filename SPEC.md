@@ -470,7 +470,10 @@ Hero tab has 3 sub-tabs: 🛡️ Hero · 🗺️ World · 🎒 Items. The nav ba
 
 ## More shapes, a playtest and fixes (v1.13)
 - **Named shapes for every weapon type:** spears (trident, glaive, winged, flame, leaf), bows (recurve, feathered, spiked, deep), crystal staves, living staves, totems, wands, scepters, sickles and claws all have named variants, like swords, axes and maces already did.
-- **A fifth weapon type for each class:** Flail (warrior), Orb (mage), Scythe (druid), Chakram (rogue).
+- **Two new weapon types for each class:** Flail and Falchion (warrior), Orb and Runeblade (mage), Scythe and Thorn Whip (druid), Chakram and Rapier (rogue).
+- **Named accessories:** amulets get pendant shapes (crescent, teardrop, star, eye, heart, fang, locket, rune disc), rings get settings (twin stones, serpent, signet, thorns, crown, heart, halo, knot), and belts get buckles (round, twin, emblem plate, winged, skull, sunburst, diamond, chained).
+- **More named headgear:** slouch and kinked wizard hats, mushroom and thorn crowns, a face scarf and a wide-brimmed rogue hat; druid off-hand charms come as a crescent, blossom, acorn, caged geode, lantern or feather fetish.
+- **New creature bodies:** the clockwork foes are now spindly clock-faced automatons, and the Comfort foes are a sleepy heap of blankets.
 - **Named armor:** body armor gets a device on the chest and a feature for its kind (sashes, stoles, high collars, scale mail, fur mantles, bone necklaces, bandoliers…); half of named armors are also scale, quilted, bark-plated or wrapped. Capes (swallowtail, feathered, flame-cut, fur-mantled, starry, tattered, tasselled, banded), boots (wings, spikes, fur cuffs, buckles, chains) and gloves get named shapes too.
 - **Sets look like sets:** every piece of a set shares one look; upgrading an item (+N) no longer changes its shape.
 - **More drawings in place of emoji:** crafting materials, recipes, pet eggs, chests in reward lines, homestead buildings in the build grid, achievement medals, and your hero facing its Shadow.
