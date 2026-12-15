@@ -25,6 +25,7 @@ import { BountiesCard, ChestsCard, CraftingCard, DungeonCard, MasteryCard, PetBu
 import { GearIcon } from '../art/ItemArt';
 import { nextLevelGift } from '../game';
 import { ChronicleCard } from '../components/Chronicle';
+import { Medal } from '../art/Medal';
 import { JourneyCard } from '../components/Journey';
 
 function AvatarGallery() {
@@ -217,7 +218,7 @@ export function TrophiesScreen() {
         <div className="ach-grid">
           {ACHIEVEMENTS.map((a) => (
             <div key={a.id} className={`ach ${achievements[a.id] ? 'on' : ''}`} title={a.desc}>
-              <span>{achievements[a.id] ? a.icon : '🔒'}</span>
+              <Medal icon={a.icon} on={!!achievements[a.id]} size={34} />
               <b>{a.name}</b>
               <small>{a.desc}</small>
             </div>
