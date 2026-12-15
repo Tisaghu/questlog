@@ -860,7 +860,18 @@ function orbFocus(x: X, w: G, hx: number, hy: number): ReactNode {
       {/* the ring that holds it */}
       <path d={ellipse(cx, cy, r + 5, (r + 5) * 0.32)} fill="none" stroke={accent(w).c[2]} strokeWidth={t >= 6 ? 1.8 : 1.2} transform={`rotate(-18 ${cx} ${cy})`} />
       {(t >= 4 || st) && [0, 2.1, 4.2].map((an) => gl(x, <circle key={an} cx={f1(cx + Math.cos(an + (st ?? 0)) * (r + 5))} cy={f1(cy + Math.sin(an + (st ?? 0)) * (r + 5) * 0.32)} r="1.8" fill={glow} filter={a.url('glow')} />))}
-      {st && <path d={emblemD(st, cx, cy, r * 0.55)} fill="#fff" opacity="0.55" />}
+      {/* named orbs: caged, crescent cradle, twin moons, a faceted gem, an eye, double ring, talons, a galaxy */}
+      {st === 1 && <path d={`M${cx} ${cy - r} Q${cx + r * 0.9} ${cy} ${cx} ${cy + r} M${cx} ${cy - r} Q${cx - r * 0.9} ${cy} ${cx} ${cy + r} M${cx - r} ${cy} L${cx + r} ${cy}`} stroke={accent(w).c[2]} strokeWidth="1.6" fill="none" />}
+      {st === 2 && <S a={a} d={`M${cx - r - 4} ${cy - 2} Q${cx - r - 2} ${cy + r + 8} ${cx + 4} ${cy + r + 5} Q${cx + r + 6} ${cy + r} ${cx + r + 5} ${cy + 2} Q${cx + r - 2} ${cy + r - 2} ${cx} ${cy + r + 1} Q${cx - r} ${cy + r} ${cx - r - 4} ${cy - 2}Z`} m={accent(w)} sw={0.8} />}
+      {st === 3 && [0, 1].map((i) => <circle key={i} cx={cx + (i ? 1 : -1) * (r + 8)} cy={cy + (i ? 4 : -6)} r="3.4" fill={glow} stroke={BLK} strokeWidth="0.6" />)}
+      {st === 4 && <S a={a} d={`M${cx} ${cy - r - 4} L${cx + r} ${cy - 3} L${cx + r * 0.6} ${cy + r} L${cx - r * 0.6} ${cy + r} L${cx - r} ${cy - 3}Z`} m={{ name: 'orbgem' + glow.slice(1), c: ['#05040a', glow, glow, '#ffffff'], tex: 'crystal', band: 0 }} sw={0.8} />}
+      {st === 4 && <path d={`M${cx} ${cy - r - 4} L${cx} ${cy + r} M${cx - r} ${cy - 3} L${cx + r} ${cy - 3}`} stroke="#fff" strokeWidth="0.6" opacity="0.5" />}
+      {st === 5 && <path d={`M${cx - r * 0.8} ${cy} Q${cx} ${cy - r * 0.6} ${cx + r * 0.8} ${cy} Q${cx} ${cy + r * 0.6} ${cx - r * 0.8} ${cy}Z`} fill="#fff" stroke={BLK} strokeWidth="0.7" />}
+      {st === 5 && <circle cx={cx} cy={cy} r={r * 0.28} fill={BLK} />}
+      {st === 6 && <path d={ellipse(cx, cy, r + 9, (r + 9) * 0.3)} fill="none" stroke={accent(w).c[2]} strokeWidth="1.2" transform={`rotate(24 ${cx} ${cy})`} />}
+      {st === 7 && [-1, 0, 1].map((i) => <S key={i} a={a} d={`M${cx + i * 6} ${cy + r + 8} Q${cx + i * 10} ${cy + r * 0.6} ${cx + i * 10} ${cy - 2} Q${cx + i * 7} ${cy + r * 0.6} ${cx + i * 4} ${cy + r + 6}Z`} m={accent(w)} sw={0.6} />)}
+      {st === 8 && <path d={`M${cx} ${cy} Q${cx + r * 0.6} ${cy - r * 0.2} ${cx + r * 0.4} ${cy + r * 0.5} Q${cx - r * 0.2} ${cy + r * 0.9} ${cx - r * 0.7} ${cy + r * 0.2} M${cx} ${cy} Q${cx - r * 0.6} ${cy + r * 0.2} ${cx - r * 0.4} ${cy - r * 0.5} Q${cx + r * 0.2} ${cy - r * 0.9} ${cx + r * 0.7} ${cy - r * 0.2}`} stroke="#fff" strokeWidth="1.2" fill="none" opacity="0.7" />}
+      {st && st !== 5 && st !== 8 && st !== 4 && <path d={emblemD(st, cx, cy, r * 0.5)} fill="#fff" opacity="0.5" />}
       {t >= 9 && gl(x, <path d={spark(cx + r + 8, cy - r, 3)} fill={glow} className="av-twinkle" />)}
     </g>
   );
