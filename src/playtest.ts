@@ -6,6 +6,7 @@ import { contractsFor } from './town';
 import { currentZone, ZONES, zonePower } from './world';
 import { gearScore, heroPower } from './game';
 import { specsFor } from './talents';
+import { bonusesFor, stat } from './effects';
 import { dayKey } from './time';
 import type { ClassId } from './classes';
 import type { GearInst } from './gear';
@@ -13,7 +14,7 @@ import type { ChestTier } from './bounties';
 
 const DAY = 86_400_000;
 
-export function runPlaytest(opts: { days: number; deeds: number; tasks: number; cls: ClassId; upgrade?: boolean }) {
+export function runPlaytest(opts: { days: number; deeds: number; tasks: number; cls: ClassId; upgrade?: boolean; habits?: boolean }) {
   const RealDate = Date;
   let off = 0;
   class FakeDate extends RealDate {
@@ -33,6 +34,10 @@ export function runPlaytest(opts: { days: number; deeds: number; tasks: number; 
   window.alert = () => {};
 
   const deeds = g().deeds.slice(0, 12);
+  if (opts.habits) {
+    g().saveHabit({ id: 'pt-h1', name: 'Morning walk', emoji: '🚶', days: [], completions: {}, createdAt: Date.now(), bestStreak: 0, stat: 'VIT' });
+    g().saveHabit({ id: 'pt-h2', name: 'Read 10 pages', emoji: '📖', days: [], completions: {}, createdAt: Date.now(), bestStreak: 0, stat: 'INT' });
+  }
   const start = RealDate.now();
   let firstAt: Record<string, number> = {};
   const mark = (k: string, d: number) => (firstAt[k] ??= d);
@@ -53,6 +58,7 @@ export function runPlaytest(opts: { days: number; deeds: number; tasks: number; 
       const d = deeds[(day * 3 + i) % deeds.length];
       g().quickLog({ text: d.text, emoji: d.emoji });
     }
+    if (opts.habits) for (const id of ['pt-h1', 'pt-h2']) g().toggleHabit(id);
     for (let i = 0; i < opts.tasks; i++) {
       const id = g().addTask(`Task ${day}-${i}`, null, { difficulty: i === 0 ? 'hard' : 'medium' });
       g().toggleTask(id);
@@ -65,7 +71,13 @@ export function runPlaytest(opts: { days: number; deeds: number; tasks: number; 
     if (b) for (const x of b.list) if (!b.claimed.includes(x.id)) g().claimBounty(x.id);
     if (b && !b.weeklyClaimed) g().claimBounty(b.weekly.id);
     while (g().hero.statPoints > 0) g().allocate(day % 3 ? 'STR' : 'VIT');
-    for (const sp of specsFor(g().hero.cls)) for (const t of sp.talents) for (let r = 0; r < t.max; r++) g().learnTalent(t.id);
+    {
+      // a sensible player: XP and damage talents first, utility last
+      const pri: Record<string, number> = { xp: 0, crit: 1, boss: 2, mobs: 3, gold: 4, loot: 5 };
+      const all = specsFor(g().hero.cls).flatMap((sp) => sp.talents);
+      const order = [...all].sort((x, y) => (pri[x.per[0]?.k ?? ''] ?? 9) - (pri[y.per[0]?.k ?? ''] ?? 9));
+      for (let pass = 0; pass < 3; pass++) for (const t of order) for (let r = 0; r < t.max; r++) g().learnTalent(t.id);
+    }
     // best gear on
     const inv = g().hero.inventory ?? [];
     const bySlot: Record<string, GearInst> = {};
@@ -130,6 +142,12 @@ export function runPlaytest(opts: { days: number; deeds: number; tasks: number; 
     log('equipped', JSON.stringify(Object.values(hh.equipped).map((u) => { const x = (hh.inventory ?? []).find((i) => i.uid === u); return x && [x.slot, x.tier, x.rarity, x.plus]; })));
     log('quests', JSON.stringify((hh.quests ?? []).map((q) => [q.id, q.goal, q.prog])));
     log('keys', hh.keys, 'stats', JSON.stringify(hh.stats), 'chests', JSON.stringify(hh.chests));
+  }
+  {
+    const hh = g().hero;
+    log('bonuses', JSON.stringify(Object.fromEntries((['task', 'deed', 'habit', 'timer'] as const).map((src) => [src, bonusesFor(hh, src)]))), 'boss', stat(hh, 'boss'), 'mobs', stat(hh, 'mobs'), 'talents', JSON.stringify(hh.talents));
+    const tot = Object.values(g().xpByDay).reduce((a, b) => a + b, 0);
+    log('total xp', tot);
   }
   log('milestones (day reached):', JSON.stringify(firstAt));
   log('events per day', (evCount / opts.days).toFixed(1), 'quiet days', quietDays);

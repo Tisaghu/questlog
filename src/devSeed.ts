@@ -25,7 +25,7 @@ export function devHash() {
   }
   if (p.has('playtest')) {
     const n = (k: string, d: number) => Number(p.get(k) ?? d);
-    setTimeout(() => import('./playtest').then((m) => m.runPlaytest({ days: n('days', 120), deeds: n('deeds', 6), tasks: n('tasks', 3), cls: (p.get('cls') as never) ?? 'warrior', upgrade: p.has('upgrade') })), 100);
+    setTimeout(() => import('./playtest').then((m) => m.runPlaytest({ days: n('days', 120), deeds: n('deeds', 6), tasks: n('tasks', 3), cls: (p.get('cls') as never) ?? 'warrior', upgrade: p.has('upgrade'), habits: p.has('habits') })), 100);
     return;
   }
   const s = useStore.getState();
