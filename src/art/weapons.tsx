@@ -515,6 +515,27 @@ function bow(x: X, w: G, hx: number, hy: number): ReactNode {
         }))}
       {/* leaves at the grip */}
       <path d={`M${hx + 4} ${hy - 12} Q${hx + 14} ${hy - 18} ${hx + 16} ${hy - 8} Q${hx + 8} ${hy - 6} ${hx + 4} ${hy - 12}Z`} fill="#4d7c0f" stroke={BLK} strokeWidth="0.5" />
+      {/* more named bows: antler tips, a moon grip with a glowing string, bone bands, feathered tips */}
+      {st === 5 &&
+        [-1, 1].map((sd) => (
+          <path key={'an' + sd} d={`M${hx - 2} ${hy + sd * (L - 4)} Q${hx - 14} ${hy + sd * (L + 4)} ${hx - 16} ${hy + sd * (L + 16)} M${hx - 8} ${hy + sd * (L + 2)} Q${hx - 2} ${hy + sd * (L + 10)} ${hx + 2} ${hy + sd * (L + 18)} M${hx - 12} ${hy + sd * (L + 7)} L${hx - 22} ${hy + sd * (L + 7)}`} stroke="#d6c4a0" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+        ))}
+      {st === 6 && (
+        <g>
+          <S a={a} d={`M${hx + 6} ${hy - 14} Q${hx + 22} ${hy} ${hx + 6} ${hy + 14} Q${hx + 14} ${hy} ${hx + 6} ${hy - 14}Z`} m={accent(w)} sw={0.7} />
+          {gl(x, <path d={`M${hx - 3} ${hy - L + 1} L${hx - 3} ${hy + L - 1}`} stroke={glow} strokeWidth="1.2" filter={a.url('glow')} />)}
+        </g>
+      )}
+      {st === 7 &&
+        [-1, 1].flatMap((sd) => [0.25, 0.45, 0.65, 0.85].map((u) => {
+          const y = hy + sd * L * u;
+          const xx = limbX(u);
+          return <path key={`b${sd}${u}`} d={`M${f1(xx - 7)} ${f1(y)} L${f1(xx + 2)} ${f1(y)}`} stroke="#ece4cf" strokeWidth="2.6" />;
+        }))}
+      {st === 8 &&
+        [-1, 1].flatMap((sd) => [0, 1, 2].map((i) => (
+          <path key={`f${sd}${i}`} d={`M${hx - 2} ${hy + sd * (L - 6 - i * 6)} Q${hx - 16 - i * 2} ${hy + sd * (L + 2 - i * 6)} ${hx - 20 - i * 3} ${hy + sd * (L + 10 - i * 8)} Q${hx - 10} ${hy + sd * (L - 2 - i * 6)} ${hx - 2} ${hy + sd * (L - 2 - i * 6)}Z`} fill={i === 1 ? glow : '#e7e5e4'} stroke={BLK} strokeWidth="0.5" />
+        )))}
     </g>
   );
 }
