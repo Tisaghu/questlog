@@ -109,13 +109,22 @@ function axe(x: X, w: G, hy: number): ReactNode {
       ? `M123 ${top + 6} Q${R} ${top - 6} ${R} ${top + 22} Q${R - 4} ${top + 44} ${R - 12} ${top + 80} Q${R - 22} ${top + 60} 123 ${top + 44}Z`
       : st === 4
         ? `M123 ${top + 6} Q${R} ${top - 6} ${R} ${top + 14} L${R - 6} ${top + 20} L${R} ${top + 28} L${R - 6} ${top + 36} L${R} ${top + 42} Q${R} ${top + 66} 123 ${top + 54}Z`
-        : `M123 ${top + 6} Q${R} ${top - 6} ${R} ${top + 28} Q${R} ${top + 66} 123 ${top + 54}Z`;
+        : st === 5 // a long, thin dane-axe blade that sweeps down
+          ? `M123 ${top + 4} Q${R - 6} ${top - 14} ${R + 4} ${top - 4} Q${R + 2} ${top + 40} ${R - 4} ${top + 92} Q${R - 16} ${top + 70} 123 ${top + 40}Z`
+          : st === 6 // a wing-shaped blade with feather cuts
+            ? `M123 ${top + 6} L${R + 4} ${top - 10} L${R - 4} ${top + 8} L${R + 2} ${top + 14} L${R - 6} ${top + 28} L${R} ${top + 34} L${R - 10} ${top + 46} Q${R - 30} ${top + 58} 123 ${top + 52}Z`
+            : st === 7 // a moon blade with a hole
+              ? `M123 ${top + 6} Q${R + 8} ${top - 8} ${R + 4} ${top + 28} Q${R + 8} ${top + 64} 123 ${top + 52}Z`
+              : st === 8 // a squared executioner's blade
+                ? `M123 ${top + 2} L${R + 2} ${top - 2} L${R + 6} ${top + 58} L123 ${top + 50}Z`
+                : `M123 ${top + 6} Q${R} ${top - 6} ${R} ${top + 28} Q${R} ${top + 66} 123 ${top + 54}Z`;
   const back = t >= 4 || st === 2 ? `M117 ${top + 10} Q${240 - R} ${top} ${240 - R} ${top + 28} Q${240 - R} ${top + 58} 117 ${top + 50}Z` : `M117 ${top + 14} Q100 ${top + 20} 104 ${top + 30} Q100 ${top + 44} 117 ${top + 46}Z`;
   return (
     <g>
       {plantedHaft(x, hy, w)}
       <S a={a} d={back} m={w.m} />
       <S a={a} d={bit} m={w.m} />
+      {st === 7 && <path d={ellipse(R - 14, top + 28, 6, 6)} fill="#05040a" stroke={BLK} strokeWidth="0.8" />}
       <Edge a={a} d={`M${R - 8} ${top + 2} Q${R + 2} ${top + 28} ${R - 4} ${top + 56}`} w={1.8} />
       <path d={`M${R - 4} ${top + 4} Q${R + 1} ${top + 28} ${R - 3} ${top + 56}`} stroke={light(w.m.c[3], 0.3)} strokeWidth="0.8" fill="none" opacity="0.6" />
       <S a={a} d={`M114 ${top + 8} L126 ${top + 8} L126 ${top + 52} L114 ${top + 52}Z`} m={accent(w)} sw={0.9} />
@@ -160,9 +169,26 @@ function hammer(x: X, w: G, hy: number): ReactNode {
     <g>
       {plantedHaft(x, hy, w, top + 4)}
       {t >= 4 && <S a={a} d={`M117 ${top + 2} L120 ${top - 16 - Math.min(10, t)} L123 ${top + 2}Z`} m={w.m} sw={0.8} />}
-      <S a={a} d={`M${120 - hw} ${top} L${120 + hw} ${top} L${120 + hw + 2} ${bot} L${120 - hw - 2} ${bot}Z`} m={w.m} />
-      <S a={a} d={`M${120 - hw - 4} ${top + 4} L${120 - hw} ${top} L${120 - hw - 2} ${bot} L${120 - hw - 6} ${bot - 4}Z`} m={w.m} sw={0.8} />
-      <S a={a} d={`M${120 + hw + 4} ${top + 4} L${120 + hw} ${top} L${120 + hw + 2} ${bot} L${120 + hw + 6} ${bot - 4}Z`} m={w.m} sw={0.8} />
+      {/* named hammer heads: a barrel, an anvil, a hammer-and-pick, a hexagon, a stepped head, bell-flared faces */}
+      {st === 3 ? (
+        <S a={a} d={`M${120 - hw} ${top} Q120 ${top - 10} ${120 + hw} ${top} Q${120 + hw + 8} ${(top + bot) / 2} ${120 + hw} ${bot} Q120 ${bot + 10} ${120 - hw} ${bot} Q${120 - hw - 8} ${(top + bot) / 2} ${120 - hw} ${top}Z`} m={w.m} />
+      ) : st === 4 ? (
+        <S a={a} d={`M${120 - hw - 10} ${top} L${120 + hw + 10} ${top} L${120 + hw + 4} ${top + 10} L${120 + hw - 4} ${top + 16} L${120 + hw} ${bot} L${120 - hw} ${bot} L${120 - hw + 4} ${top + 16} L${120 - hw - 4} ${top + 10}Z`} m={w.m} />
+      ) : st === 5 ? (
+        <S a={a} d={`M${120 - hw - 26} ${(top + bot) / 2} L${120 - hw + 4} ${top + 8} L${120 + hw} ${top} L${120 + hw + 2} ${bot} L${120 - hw + 4} ${bot - 8}Z`} m={w.m} />
+      ) : st === 6 ? (
+        <S a={a} d={`M${120 - hw + 6} ${top - 4} L${120 + hw - 6} ${top - 4} L${120 + hw + 4} ${(top + bot) / 2} L${120 + hw - 6} ${bot + 4} L${120 - hw + 6} ${bot + 4} L${120 - hw - 4} ${(top + bot) / 2}Z`} m={w.m} />
+      ) : st === 7 ? (
+        <S a={a} d={`M${120 - hw + 8} ${top - 8} L${120 + hw - 8} ${top - 8} L${120 + hw - 8} ${top} L${120 + hw} ${top} L${120 + hw} ${bot} L${120 + hw - 8} ${bot} L${120 + hw - 8} ${bot + 8} L${120 - hw + 8} ${bot + 8} L${120 - hw + 8} ${bot} L${120 - hw} ${bot} L${120 - hw} ${top} L${120 - hw + 8} ${top}Z`} m={w.m} />
+      ) : st === 8 ? (
+        <S a={a} d={`M${120 - hw - 8} ${top - 6} Q${120 - hw + 2} ${(top + bot) / 2} ${120 - hw - 8} ${bot + 6} L${120 - hw + 4} ${bot} Q120 ${bot - 4} ${120 + hw - 4} ${bot} L${120 + hw + 8} ${bot + 6} Q${120 + hw - 2} ${(top + bot) / 2} ${120 + hw + 8} ${top - 6} L${120 + hw - 4} ${top} Q120 ${top + 4} ${120 - hw + 4} ${top}Z`} m={w.m} />
+      ) : (
+        <g>
+          <S a={a} d={`M${120 - hw} ${top} L${120 + hw} ${top} L${120 + hw + 2} ${bot} L${120 - hw - 2} ${bot}Z`} m={w.m} />
+          <S a={a} d={`M${120 - hw - 4} ${top + 4} L${120 - hw} ${top} L${120 - hw - 2} ${bot} L${120 - hw - 6} ${bot - 4}Z`} m={w.m} sw={0.8} />
+          <S a={a} d={`M${120 + hw + 4} ${top + 4} L${120 + hw} ${top} L${120 + hw + 2} ${bot} L${120 + hw + 6} ${bot - 4}Z`} m={w.m} sw={0.8} />
+        </g>
+      )}
       <Edge a={a} d={`M${120 + hw + 1} ${top + 4} L${120 + hw + 2} ${bot - 4}`} w={1.6} />
       {[0.33, 0.66].map((u) => (
         <S key={u} a={a} d={`M${120 - hw - 1} ${top + (bot - top) * u - 3} L${120 + hw + 1} ${top + (bot - top) * u - 3} L${120 + hw + 1} ${top + (bot - top) * u + 3} L${120 - hw - 1} ${top + (bot - top) * u + 3}Z`} m={accent(w)} sw={0.8} />
