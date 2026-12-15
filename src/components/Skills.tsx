@@ -8,6 +8,7 @@ import {
 import type { Hero } from '../types';
 import { haptic } from '../native';
 import { useNow, Sheet } from './ui';
+import { Avatar } from '../art/Avatar';
 
 function fmtLeft(ms: number) {
   const m = Math.ceil(ms / 60000);
@@ -26,7 +27,13 @@ export function ClassSkillsCard() {
     return (
       <>
       <div className="card class-cta" onClick={() => setPicking(true)}>
-        <div className="class-cta-icons">⚔️🔮🌿🗡️</div>
+        <div className="class-cta-icons">
+          {CLASSES.map((x) => (
+            <span key={x.id} className="class-mini">
+              <Avatar hero={{ ...hero, cls: x.id }} size={44} />
+            </span>
+          ))}
+        </div>
         <div className="grow">
           <b>Choose your class</b>
           <div className="small muted">Unlock skills that grow stronger and evolve as you level up.</div>
@@ -142,7 +149,9 @@ function ClassPicker({ onClose }: { onClose: () => void }) {
       <div className="class-grid">
         {CLASSES.map((x) => (
           <button key={x.id} className={`class-opt ${sel === x.id ? 'on' : ''}`} style={{ ['--c' as string]: x.color }} onClick={() => setSel(x.id)}>
-            <span className="class-icon">{x.icon}</span>
+            <span className="class-icon">
+              <Avatar hero={{ ...hero, cls: x.id }} size={72} />
+            </span>
             <b>{x.name}</b>
             <span className="small muted">{x.stat}</span>
           </button>

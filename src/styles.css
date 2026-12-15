@@ -437,9 +437,11 @@ main { padding: 0 12px; }
 
 /* ---------- classes & skills ---------- */
 .class-cta { display: flex; align-items: center; gap: 12px; border: 1.5px solid #8b5cf680; background: linear-gradient(135deg, #2a1f4a, var(--bg2)); cursor: pointer; }
-.class-cta-icons { font-size: 22px; letter-spacing: -4px; }
+.class-cta-icons { display: flex; padding-right: 18px; }
+.class-mini { display: block; width: 26px; overflow: visible; }
+.class-mini svg, .class-icon svg { display: block; }
 .class-card { border: 1.5px solid color-mix(in srgb, var(--c) 45%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, var(--bg2)), var(--bg2) 60%); }
-.class-icon { font-size: 30px; }
+.class-icon { display: block; line-height: 0; }
 .class-name { margin: 0; text-transform: none; letter-spacing: 0; color: var(--text); font-size: 18px; }
 .buff-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .buff-pill { padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: color-mix(in srgb, var(--c) 30%, transparent); border: 1px solid var(--c); animation: buffglow 2s ease-in-out infinite; }
