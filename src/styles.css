@@ -989,3 +989,5 @@ main[data-dir='prev'] .screen { animation: slideFromLeft 0.22s ease; }
 .duelist.dark { transform: scaleX(-1); filter: brightness(0.12) saturate(0) drop-shadow(0 0 6px #a855f7) drop-shadow(0 0 2px #7c3aed); }
 .duelist.dark.ahead { transform: scaleX(-1) scale(1.08); }
 .duel-vs { font-weight: 900; font-size: 13px; color: #a78bfa; letter-spacing: 1px; margin-bottom: 34px; }
+.chest-inline { display: inline-block; vertical-align: -3px; }
+.chest-inline svg { display: inline-block; }

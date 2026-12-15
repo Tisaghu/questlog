@@ -1,4 +1,5 @@
 // Equipment, bag, item details, loadouts, transmog and the collection book.
+import { ChestArt } from '../art/ChestArt';
 import { useState } from 'react';
 import { useStore } from '../store';
 import type { EquipSlot, Hero, Slot } from '../types';
@@ -548,7 +549,7 @@ function CodexSheet({ onClose }: { onClose: () => void }) {
                     <b>{g.label}</b>
                     <Bar value={g.have} max={g.need} color={can ? '#4ade80' : '#a78bfa'} height={5} />
                     <div className="small muted">
-                      {g.have}/{g.need} · {CHESTS[g.chest].emoji} {CHESTS[g.chest].name} + {g.gold} 🪙
+                      {g.have}/{g.need} · <span className="chest-inline"><ChestArt tier={g.chest} size={16} /></span> {CHESTS[g.chest].name} + {g.gold} 🪙
                     </div>
                   </div>
                   {done ? (

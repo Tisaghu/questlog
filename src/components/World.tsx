@@ -72,7 +72,7 @@ export function BountiesCard() {
           <div className="bounty-text">{t.text}</div>
           <Bar value={p} max={bt.target} color={done ? '#22c55e' : ready ? '#fbbf24' : '#8b5cf6'} height={5} />
           <div className="small muted">
-            {done ? 'Claimed' : `${p} / ${bt.target}`} · {CHESTS[bt.chest].emoji} {CHESTS[bt.chest].name}
+            {done ? 'Claimed' : `${p} / ${bt.target}`} · <span className="chest-inline"><ChestArt tier={bt.chest} size={16} /></span> {CHESTS[bt.chest].name}
           </div>
         </div>
         {ready ? (
@@ -98,7 +98,7 @@ export function BountiesCard() {
         <span className="small muted">new in {hm(left)}</span>
       </div>
       {b.list.map((x) => row(x, false))}
-      <div className="small muted bounty-sweep">{b.sweep ? '🌟 All done today! Bonus chest earned.' : `Finish all 3 for a bonus ${CHESTS[2].emoji} ${CHESTS[2].name}`}</div>
+      <div className="small muted bounty-sweep">{b.sweep ? '🌟 All done today! Bonus chest earned.' : <>Finish all 3 for a bonus <span className="chest-inline"><ChestArt tier={2} size={16} /></span> {CHESTS[2].name}</>}</div>
       <div className="small upper muted" style={{ marginTop: 8 }}>
         Weekly · resets in {hm(startOfWeek(now) + 7 * DAY - now)}
       </div>
