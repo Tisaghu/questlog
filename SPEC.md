@@ -463,3 +463,7 @@ Hero tab has 3 sub-tabs: 🛡️ Hero · 🗺️ World · 🎒 Items. The nav ba
 - **Collection book:** each land's original uniques page keeps its size; the new uniques get their own "Arms of …" page; collection milestones go up to 400.
 - **Homestead decor** for Act II: wreck anchor, giant hourglass, heart-tree sapling, storyteller's lectern, elite trophy and sunstone.
 - **Epic Quest bosses and trophies** are drawn creatures (behemoth, hydra, colossus, leviathan, wyrm, golem, titan, chimera, kraken).
+- **Heroic dungeons:** after clearing a dungeon once, a key can open it on Heroic: every floor asks 50% more; the clear gives 1.5× XP and gold, an Epic Chest instead of a Gold one, 4 gems, double materials, and better odds of a legendary (25%) or unique (50%). Achievements and titles for Heroic clears.
+- **Your Journey** (Hero → Trophies): progress bars for lands, story bosses, Chronicle pages, town quests, uniques, boss loot, pet species, bestiary and achievements.
+- **Town contracts** speak in more voices, naming the land's own monsters and the town.
+- **Named axes and maces:** bearded, double, spiked and notched axes; flanged and spiked maces.

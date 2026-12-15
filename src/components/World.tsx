@@ -280,6 +280,11 @@ export function DungeonCard() {
             <button className="btn primary" disabled={!keys} onClick={() => (haptic.good(), enterDungeon())}>
               🗝️ Enter ({keys})
             </button>
+            {(hero.dungeonClears?.[z.id] ?? 0) > 0 && (
+              <button className="btn heroic" disabled={!keys} onClick={() => confirm('Heroic: every floor asks 50% more, but the rewards are much better (more XP and gold, an Epic Chest, 4 gems, double materials, better odds of a unique or legendary). Use a key?') && (haptic.good(), enterDungeon(true))}>
+                🔥 Heroic
+              </button>
+            )}
             <button className="btn tiny" onClick={() => setLoot(true)}>
               📜 Loot table
             </button>
@@ -297,6 +302,7 @@ export function DungeonCard() {
     <div className={`card dungeon-card active ${boss ? 'boss' : ''}`}>
       <div className="row between">
         <div className="small upper muted">
+          {dg.heroic && <span style={{ color: '#f97316' }}>🔥 Heroic · </span>}
           {def.emoji} {def.name}
         </div>
         <span className="small muted">⏳ {hm(dg.expires - now)} left</span>
@@ -629,6 +635,8 @@ export function useTitles(): string[] {
   if (pages >= CHRONICLE_TOTAL) out.add('Keeper of the Chronicle');
   if (Object.values(h.story ?? {}).filter((n) => n >= 12).length >= 3) out.add('Beloved of the Realm');
   if (h.bossIndex >= 54) out.add('Reborn');
+  if ((h.heroicClears ?? 0) >= 1) out.add('the Heroic');
+  if ((h.heroicClears ?? 0) >= 10) out.add('Unbreakable');
   return [...out];
 }
 

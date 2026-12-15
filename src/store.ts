@@ -364,7 +364,7 @@ interface Actions {
   combineGems: (gem: string) => void;
   drillSocket: (uid: string) => void;
   travel: (zone: number) => void;
-  enterDungeon: () => void;
+  enterDungeon: (heroic?: boolean) => void;
   abandonDungeon: () => void;
   setActivePet: (uid: string) => void;
   renamePet: (uid: string, name: string) => void;
@@ -759,8 +759,9 @@ function dungeonStep(d: Draft, ctx: ActionCtx) {
     return;
   }
   // boss down: dungeon cleared
-  const xp = Math.round((150 + z.id * 90) * (1 + h.level / 40));
-  const gold = Math.round((120 + z.id * 70) * (1 + h.level / 40));
+  const hero = !!dg.heroic;
+  const xp = Math.round((150 + z.id * 90) * (1 + h.level / 40) * (hero ? 1.5 : 1));
+  const gold = Math.round((120 + z.id * 70) * (1 + h.level / 40) * (hero ? 1.5 : 1));
   h.xp += xp;
   h.totalXp += xp;
   h.gold += gold;
@@ -769,18 +770,19 @@ function dungeonStep(d: Draft, ctx: ActionCtx) {
   const lines: string[] = rollTable(d, dungeonTable(z.id), dungeonLootTier(z.id), tableKey('dungeon', z.id), def.boss);
   giveMarks(d, z.id, MARKS.dungeon, lines);
   const roll = Math.random();
-  if (roll < 0.1) lines.push(`👑 ${addGear(d, rollDrop(h, { leg: Math.min(z.id * 3 + Math.floor(Math.random() * 3), h.bossIndex + 2) }), false).name}`);
-  else if (roll < 0.35) lines.push(`★ ${addGear(d, rollDrop(h, { floor: 'epic', luck: stat(h, 'loot'), uq: true }), false).name}`);
-  for (let i = 0; i < 2; i++) {
+  if (roll < (hero ? 0.25 : 0.1)) lines.push(`👑 ${addGear(d, rollDrop(h, { leg: Math.min(z.id * 3 + Math.floor(Math.random() * 3), h.bossIndex + 2) }), false).name}`);
+  else if (roll < (hero ? 0.75 : 0.35)) lines.push(`★ ${addGear(d, rollDrop(h, { floor: 'epic', luck: stat(h, 'loot'), uq: true }), false).name}`);
+  for (let i = 0; i < (hero ? 4 : 2); i++) {
     const gid = randomGem(gemBase(z.id) + 1, 0.4);
     giveGem(h, gid);
     lines.push(`${gemEmoji(gid)} ${gemName(gid)}`);
   }
-  const zm = 8 + z.id * 2;
+  const zm = (8 + z.id * 2) * (hero ? 2 : 1);
   addMats(h, z.mat, zm);
   lines.push(`${MATS[z.mat].emoji} +${zm} ${MATS[z.mat].name}`);
-  h.chests = addChest(h.chests, 2);
-  lines.push(`${CHESTS[2].emoji} ${CHESTS[2].name}`);
+  h.chests = addChest(h.chests, hero ? 3 : 2);
+  lines.push(`${CHESTS[hero ? 3 : 2].emoji} ${CHESTS[hero ? 3 : 2].name}`);
+  if (hero) h.heroicClears = (h.heroicClears ?? 0) + 1;
   if (Math.random() < 0.3) {
     (h.eggs ??= []).push({ uid: uid(), rarity: Math.random() < 0.25 ? 'mythic' : 'rare', prog: 0 });
     lines.push(`🥚 A ${EGG[h.eggs[h.eggs.length - 1].rarity].name}!`);
@@ -789,7 +791,7 @@ function dungeonStep(d: Draft, ctx: ActionCtx) {
   addRep(d, z.id, REP.dungeon);
   lines.push(`🏅 +${REP.dungeon} ${townOf(z.id).name} reputation`);
   h.dungeon = undefined;
-  d.events.push({ kind: 'reward', tone: 'good', title: `${def.bossEmoji} ${def.boss} defeated!`, subtitle: `${def.name} cleared`, xp, gold, lines });
+  d.events.push({ kind: 'reward', tone: 'good', title: `${def.bossEmoji} ${def.boss} defeated!`, subtitle: `${hero ? 'Heroic ' : ''}${def.name} cleared`, xp, gold, lines });
 }
 
 const addChest = (c: number[] | undefined, tier: number) => {
@@ -1150,6 +1152,7 @@ function achCtx(s: Data): AchCtx {
     longestSession: longest,
     elites: s.hero.elites ?? 0,
     adventures: s.hero.adventuresDone ?? 0,
+    heroics: s.hero.heroicClears ?? 0,
   };
 }
 
@@ -1806,15 +1809,16 @@ export const useStore = create<State>()(
           set({ hero: { ...s.hero, zone } });
           get().toast(`${z.emoji} You travel to ${z.name}`, 'info');
         },
-        enterDungeon: () => {
+        enterDungeon: (heroic) => {
           const s = get();
           if (s.hero.dungeon) return;
+          if (heroic && !(s.hero.dungeonClears?.[currentZone(s.hero).id] ?? 0)) return get().toast('Clear this dungeon once to unlock Heroic', 'bad');
           if (!(s.hero.keys ?? 0)) return get().toast('You need a 🗝️ Dungeon Key (craft one, or find one in chests)', 'bad');
           const z = currentZone(s.hero);
           const now = Date.now();
-          const floors = makeFloors(z.id, `${now}`, { habits: s.habits.some((h) => !h.archived) });
-          set({ hero: { ...s.hero, keys: (s.hero.keys ?? 0) - 1, dungeon: { zone: z.id, floors, at: 0, prog: 0, startedAt: now, expires: now + DUNGEON_DAYS * DAY, lastHit: now } } });
-          get().toast(`${z.dungeon.emoji} You enter ${z.dungeon.name}…`, 'good');
+          const floors = makeFloors(z.id, `${now}`, { habits: s.habits.some((h) => !h.archived) }).map((f) => (heroic ? { ...f, need: Math.ceil(f.need * 1.5) } : f));
+          set({ hero: { ...s.hero, keys: (s.hero.keys ?? 0) - 1, dungeon: { zone: z.id, floors, at: 0, prog: 0, startedAt: now, expires: now + DUNGEON_DAYS * DAY, lastHit: now, heroic: heroic || undefined } } });
+          get().toast(`${z.dungeon.emoji} You enter ${heroic ? 'Heroic ' : ''}${z.dungeon.name}…`, 'good');
         },
         abandonDungeon: () => set((s) => ({ hero: { ...s.hero, dungeon: undefined } })),
         setActivePet: (u) => set((s) => ({ hero: { ...s.hero, pet: u } })),

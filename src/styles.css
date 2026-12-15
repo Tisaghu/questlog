@@ -975,3 +975,5 @@ main[data-dir='prev'] .screen { animation: slideFromLeft 0.22s ease; }
 .journey-rows { display: grid; gap: 8px; margin-top: 6px; }
 .journey-row { display: flex; gap: 10px; align-items: center; }
 .journey-ico { width: 24px; text-align: center; font-size: 16px; }
+
+.btn.heroic { background: linear-gradient(135deg, #7c2d12, #f97316); color: #fff; border-color: #f9731688; }

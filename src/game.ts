@@ -492,6 +492,7 @@ export interface AchCtx {
   longestSession: number;
   elites?: number;
   adventures?: number;
+  heroics?: number;
 }
 
 export const ACHIEVEMENTS: { id: string; name: string; desc: string; icon: string; test: (c: AchCtx) => boolean }[] = [
@@ -528,6 +529,8 @@ export const ACHIEVEMENTS: { id: string; name: string; desc: string; icon: strin
   { id: 'adv-50', name: 'Seasoned Adventurer', desc: 'Finish 50 adventures', icon: '🧭', test: (c) => (c.adventures ?? 0) >= 50 },
   { id: 'elite-1', name: 'Elite Slayer', desc: 'Defeat a rare elite at the end of an adventure', icon: '⚠️', test: (c) => (c.elites ?? 0) >= 1 },
   { id: 'elite-10', name: 'Elite Hunter', desc: 'Defeat 10 rare elites', icon: '🎯', test: (c) => (c.elites ?? 0) >= 10 },
+  { id: 'heroic-1', name: 'Heroic', desc: 'Clear a dungeon on Heroic', icon: '🔥', test: (c) => (c.heroics ?? 0) >= 1 },
+  { id: 'heroic-10', name: 'Unbreakable', desc: 'Clear 10 Heroic dungeons', icon: '🌋', test: (c) => (c.heroics ?? 0) >= 10 },
   { id: 'elite-50', name: 'Bane of Champions', desc: 'Defeat 50 rare elites', icon: '💀', test: (c) => (c.elites ?? 0) >= 50 },
   { id: 'boss-1', name: 'Boss Slayer', desc: 'Defeat your first boss', icon: '⚔️', test: (c) => c.bosses >= 1 },
   { id: 'boss-6', name: 'Zone Clearer', desc: 'Defeat 6 bosses', icon: '🗺️', test: (c) => c.bosses >= 6 },

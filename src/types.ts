@@ -223,6 +223,8 @@ export interface Hero {
   dungeon?: import('./dungeons').ActiveDungeon;
   /** zones whose dungeon you've cleared (repeats count) */
   dungeonClears?: Record<number, number>;
+  /** heroic dungeon clears */
+  heroicClears?: number;
   shadow?: import('./shadow').ShadowState;
   /** today's / this week's kills and boss damage (for bounties) */
   counters?: import('./bounties').Counters;

@@ -22,6 +22,8 @@ export interface ActiveDungeon {
   /** last time the boss was hit (for regen) */
   lastHit?: number;
   enraged?: boolean;
+  /** heroic run: harder floors, better rewards (after a normal clear) */
+  heroic?: boolean;
 }
 
 export const DUNGEON_DAYS = 7;
