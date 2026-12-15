@@ -606,6 +606,23 @@ const LINES: Record<StatKey, string[]> = {
   VIT: ['Look after yourself for me, will you?', 'Health first, then heroics.', 'Rest and good food win wars too.'],
   WIS: ['Clear your head and help me out.', 'A calm mind is what I need.', 'Be kind to someone today, for me.'],
 };
+const MORE: Record<StatKey, string[]> = {
+  STR: ['The fences in {town} won’t mend themselves.', 'Carry something heavy. Your future self will thank you.', 'Strong backs built {town}. Lend yours.'],
+  INT: ['Read something that makes your head hurt a little.', 'I’ve got a puzzle, and you’ve got a brain.', 'Learn one new thing and tell me about it.'],
+  VIT: ['Drink some water, eat a proper meal, sleep. Hero stuff.', 'You can’t pour from an empty flask.', 'Go for a walk. {town} will still be here.'],
+  WIS: ['Plan tomorrow tonight. It’s a kind of magic.', 'Sit quietly for a bit. The world can wait.', 'Call someone you’ve been meaning to call.'],
+};
+/** lines for the other kinds of contract, with this land's own details filled in */
+const KIND_LINES: Record<string, string[]> = {
+  task: ['Got a list? Knock a couple off it.', 'Finish something you started. Anything.', 'Small quests still count. Clear a couple for me.'],
+  deed: ['Little good things add up. Log a few.', 'Do some small kindnesses around {town}.', 'Every good deed lights a lantern somewhere.'],
+  timer: ['Give an hour or so to something that matters.', 'Track your good time today. Every minute is a brick in the wall.', 'Focus. That’s all I ask.'],
+  kills: ['The {mob} are getting bold again. Thin them out.', 'Too many {mob} on the roads to {town}.', 'A hunt in {zone} would help us all.'],
+  dmg: ['Whatever’s behind all this trouble, hit it hard.', 'Give the boss a bruise from {town}.', 'Show the big one we’re not scared.'],
+  xp: ['Just keep at it today. That’s all.', 'A good day of work is the best help there is.', 'Grow a little stronger, for {town}.'],
+  morning: ['Early hours are golden. Use a couple.', 'Beat the sun up for me.', 'The morning belongs to the bold.'],
+  habit: ['Keep your streaks alive. Habits hold {town} together.', 'Do your dailies. Boring is powerful.', 'A habit kept is a wall built.'],
+};
 
 function mulberry(seed: number) {
   return () => {
@@ -630,7 +647,11 @@ export function contractsFor(zone: number, day: string, has: { habits: boolean }
     const code = free[Math.floor(rnd() * free.length)];
     used.add(code.split(':')[0]);
     const g = goal(code, zone);
-    const line = g.k === 'act' && g.stat ? LINES[g.stat][Math.floor(rnd() * 3)] : LINES[p.stat][Math.floor(rnd() * 3)];
+    const kind = code.split(':')[0];
+    const pick = (l: string[]) => l[Math.floor(rnd() * l.length)];
+    const z = ZONES[Math.min(ZONES.length - 1, zone)];
+    const raw = g.k === 'act' && g.stat ? pick([...LINES[g.stat], ...MORE[g.stat]]) : KIND_LINES[kind] ? pick(KIND_LINES[kind]) : pick([...LINES[p.stat], ...MORE[p.stat]]);
+    const line = raw.replace('{town}', t.name).replace('{zone}', z.name).replace('{mob}', z.mobs[Math.floor(rnd() * z.mobs.length)][0]);
     out.push({ id: `c:${day}:${zone}:${i}`, zone, npc, goal: g, line });
   }
   return out;
