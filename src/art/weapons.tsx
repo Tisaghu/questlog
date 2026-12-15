@@ -787,6 +787,133 @@ function rapier(x: X, w: G, f: Fn): ReactNode {
   );
 }
 
+/** a one-handed flanged mace; named ones: spiked ball, crowned knob, star head, bell head */
+function mace(x: X, w: G, f: Fn): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const st = w.style ?? 0;
+  const H = (d: string) => xf(d, f);
+  const acc = t >= 3 ? accent(w) : w.m;
+  const L = 44 + Math.min(8, t * 0.6);
+  const c = -L - 12;
+  const heads: Record<number, string> = {
+    // flanged (plain)
+    0: `M-4 ${-L + 2} L-10 ${-L - 2} L-6 ${-L - 6} L-12 ${c} L-6 ${c - 6} L-8 ${c - 12} L0 ${c - 16} L8 ${c - 12} L6 ${c - 6} L12 ${c} L6 ${-L - 6} L10 ${-L - 2} L4 ${-L + 2}Z`,
+    // spiked ball
+    1: Array.from({ length: 16 }, (_, i) => {
+      const an = (i / 16) * Math.PI * 2;
+      const r = i % 2 ? 15 : 9;
+      return `${i ? 'L' : 'M'}${f1(Math.cos(an) * r)} ${f1(c + Math.sin(an) * r)}`;
+    }).join(' ') + 'Z',
+    // crowned knob
+    2: `M-6 ${-L + 2} Q-12 ${c + 4} -8 ${c - 6} L-10 ${c - 14} L-4 ${c - 9} L0 ${c - 17} L4 ${c - 9} L10 ${c - 14} L8 ${c - 6} Q12 ${c + 4} 6 ${-L + 2}Z`,
+    // four-point star head
+    3: `M-3 ${-L + 2} L-14 ${c} L-3 ${c - 2} L0 ${c - 16} L3 ${c - 2} L14 ${c} L3 ${-L + 2}Z`,
+    // bell head
+    4: `M-4 ${-L + 2} Q-12 ${-L} -11 ${c} Q-9 ${c - 12} 0 ${c - 14} Q9 ${c - 12} 11 ${c} Q12 ${-L} 4 ${-L + 2}Z`,
+  };
+  const hd = heads[st % 5] ?? heads[0];
+  return (
+    <g>
+      <S a={a} d={H(`M-2 10 L2 10 L2.4 ${-L + 4} L-2.4 ${-L + 4}Z`)} m={st % 2 ? tierMat(0) : w.m} sw={0.8} />
+      <S a={a} d={H('M-2.6 -6 L2.6 -6 L2.6 8 L-2.6 8Z')} m="leather" fabric="leather" />
+      <S a={a} d={H(hd)} m={w.m} sw={0.9} />
+      {st % 5 === 0 && <Seam d={H(`M0 ${-L + 2} L0 ${c - 14}`)} w={0.8} />}
+      <S a={a} d={H(`M-4 ${-L + 4} L4 ${-L + 4} L4 ${-L} L-4 ${-L}Z`)} m={acc} sw={0.6} />
+      {st > 4 && <path d={emblemD(st, f(0, c)[0], f(0, c)[1], 5)} fill={BLK} opacity="0.55" />}
+      {t >= 6 && gl(x, <circle cx={f(0, c)[0]} cy={f(0, c)[1]} r="2.6" fill={glow} filter={a.url('glow')} />)}
+      {t >= 10 && gl(x, <path d={H(spark(10, c - 14, 3.2))} fill={glow} className="av-twinkle" />)}
+    </g>
+  );
+}
+
+/** a staff with a hook at the top and a lantern hanging from it */
+function lanternstaff(x: X, w: G, hx: number, hy: number): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = w.on ? glowOf(x, w) : x.cc;
+  const st = w.style ?? 0;
+  const top = hy - 150 - Math.min(10, t);
+  const lx = hx + 20;
+  const ly = top + 22;
+  const lw = 11 + Math.min(3, t * 0.25);
+  const cage = st % 4;
+  return (
+    <g>
+      {pole(x, w, hx, top, tierMat(0))}
+      <S a={a} d={`M${hx - 3} ${top + 2} Q${hx - 2} ${top - 16} ${hx + 12} ${top - 16} Q${lx + 4} ${top - 14} ${lx + 2} ${top - 2} L${lx - 1} ${top - 2} Q${lx} ${top - 11} ${hx + 12} ${top - 11} Q${hx + 2} ${top - 11} ${hx + 3} ${top + 2}Z`} m={w.m} sw={0.8} />
+      <path d={`M${lx} ${top - 2} L${lx} ${ly - lw - 4}`} stroke={BLK} strokeWidth="1" />
+      {gl(x, <circle cx={lx} cy={ly} r={lw + 8} fill={glow} opacity="0.2" filter={a.url('glow')} />)}
+      <S a={a} d={cage === 1 ? `M${lx - lw} ${ly - lw} L${lx + lw} ${ly - lw} L${lx + lw * 0.6} ${ly + lw} L${lx - lw * 0.6} ${ly + lw}Z` : cage === 2 ? `M${lx} ${ly - lw - 3} L${lx + lw} ${ly} L${lx} ${ly + lw + 3} L${lx - lw} ${ly}Z` : `M${lx - lw * 0.8} ${ly - lw} L${lx + lw * 0.8} ${ly - lw} L${lx + lw * 0.8} ${ly + lw} L${lx - lw * 0.8} ${ly + lw}Z`} m={w.m} sw={0.8} />
+      <path d={cage === 2 ? `M${lx} ${ly - lw + 1} L${lx + lw - 3} ${ly} L${lx} ${ly + lw - 1} L${lx - lw + 3} ${ly}Z` : `M${lx - lw * 0.55} ${ly - lw + 2} L${lx + lw * 0.55} ${ly - lw + 2} L${lx + lw * 0.45} ${ly + lw - 2} L${lx - lw * 0.45} ${ly + lw - 2}Z`} fill={glow} />
+      {gl(x, <path d={`M${lx} ${ly - 3} Q${lx + 2.4} ${ly} ${lx} ${ly + 3} Q${lx - 2.4} ${ly} ${lx} ${ly - 3}Z`} fill="#fff" className="av-flicker" filter={a.url('glow')} />)}
+      <S a={a} d={`M${lx - lw - 1} ${ly - lw - 4} L${lx + lw + 1} ${ly - lw - 4} L${lx + lw - 1} ${ly - lw} L${lx - lw + 1} ${ly - lw}Z`} m={accent(w)} sw={0.6} />
+      {cage === 3 && <path d={`M${lx} ${ly - lw - 4} L${lx} ${ly - lw - 9} M${lx - 4} ${ly + lw} L${lx} ${ly + lw + 6} L${lx + 4} ${ly + lw}`} stroke={accent(w).c[2]} strokeWidth="1.2" fill="none" />}
+      {st > 3 && <path d={emblemD(st, hx, top + 30, 5)} fill={glow} opacity="0.6" />}
+      {t >= 9 && gl(x, <path d={spark(lx + 14, ly - 10, 3)} fill={glow} className="av-twinkle" />)}
+    </g>
+  );
+}
+
+/** a heavy club studded with fangs */
+function fangclub(x: X, w: G, f: Fn): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const st = w.style ?? 0;
+  const H = (d: string) => xf(d, f);
+  const L = 58 + Math.min(10, t * 0.7);
+  const wood = st % 2 ? ({ name: 'bonec', c: ['#3b3226', '#a8a08a', '#ece4cf', '#ffffff'], tex: 'hammer', band: 0 } as Material) : tierMat(0);
+  const n = 3 + (st % 3);
+  return (
+    <g>
+      {Array.from({ length: n }, (_, i) => {
+        const y = -L * 0.5 - (i * L * 0.42) / n;
+        const w0 = 5 + (i / n) * 4;
+        return <S key={i} a={a} d={H(`M${-w0} ${f1(y)} L${-w0 - 7} ${f1(y - 3)} L${-w0} ${f1(y - 5)}Z M${w0} ${f1(y - 2)} L${w0 + 7} ${f1(y - 6)} L${w0} ${f1(y - 7)}Z`)} m={{ name: 'fang', c: ['#3b3226', '#cfc6ad', '#f5efdf', '#ffffff'], tex: 'hammer', band: 0 }} sw={0.5} />;
+      })}
+      <S a={a} d={H(`M-2.6 10 L2.6 10 L5 ${-L * 0.4} Q10 ${-L * 0.8} 8 ${-L} Q0 ${-L - 8} -8 ${-L} Q-10 ${-L * 0.8} -5 ${-L * 0.4}Z`)} m={wood} sw={0.9} />
+      <S a={a} d={H('M-2.8 -4 L2.8 -4 L2.8 8 L-2.8 8Z')} m="leather" fabric="leather" />
+      {st >= 4 && <path d={H(`M-5 ${-L * 0.45} L5 ${-L * 0.5} M-6 ${-L * 0.6} L6 ${-L * 0.65}`)} stroke="#3f2a17" strokeWidth="1.4" />}
+      {t >= 5 && <path d={emblemD((st || t) % 8 + 1, f(0, -L * 0.78)[0], f(0, -L * 0.78)[1], 4.4)} fill={BLK} opacity="0.5" />}
+      {t >= 7 && gl(x, <path d={H(`M0 ${-L * 0.5} L0 ${-L * 0.95}`)} stroke={glow} strokeWidth="1" filter={a.url('glow')} />)}
+    </g>
+  );
+}
+
+/** a throwing axe */
+function tomahawk(x: X, w: G, f: Fn): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const st = w.style ?? 0;
+  const H = (d: string) => xf(d, f);
+  const L = 46 + Math.min(8, t * 0.5);
+  const heads: Record<number, string> = {
+    0: `M1.6 ${-L + 12} L13 ${-L + 4} Q18 ${-L + 12} 15 ${-L + 22} L1.6 ${-L + 18}Z`,
+    1: `M1.6 ${-L + 10} Q10 ${-L + 2} 18 ${-L + 2} Q14 ${-L + 14} 18 ${-L + 26} Q10 ${-L + 24} 1.6 ${-L + 20}Z`,
+    2: `M1.6 ${-L + 12} L16 ${-L + 6} L12 ${-L + 15} L16 ${-L + 24} L1.6 ${-L + 18}Z`,
+    3: `M1.6 ${-L + 12} Q8 ${-L + 4} 14 ${-L + 8} Q20 ${-L + 15} 14 ${-L + 22} Q8 ${-L + 26} 1.6 ${-L + 18}Z`,
+  };
+  return (
+    <g>
+      <S a={a} d={H(`M-1.8 10 L1.8 10 L1.6 ${-L} L-1.6 ${-L}Z`)} m={tierMat(0)} sw={0.8} />
+      <S a={a} d={H(heads[st % 4])} m={w.m} sw={0.9} />
+      <Edge a={a} d={H(`M14 ${-L + 6} Q17 ${-L + 13} 15 ${-L + 20}`)} w={0.8} />
+      <S a={a} d={H(st % 2 ? `M-1.6 ${-L + 12} L-9 ${-L + 15} L-1.6 ${-L + 18}Z` : `M-1.6 ${-L + 12} Q-6 ${-L + 15} -1.6 ${-L + 18}Z`)} m={w.m} sw={0.7} />
+      <S a={a} d={H('M-2.2 -4 L2.2 -4 L2.2 8 L-2.2 8Z')} m="leather" fabric="leather" />
+      {st >= 2 && (
+        <g>
+          <path d={H(`M-1.6 ${-L + 22} Q-6 ${-L + 28} -5 ${-L + 36}`)} stroke="#3f2a17" strokeWidth="0.8" fill="none" />
+          <path d={H(`M-5 ${-L + 34} Q-9 ${-L + 40} -5 ${-L + 46} Q-3 ${-L + 40} -5 ${-L + 34}Z`)} fill={x.g.weapon.f.c[2]} stroke={BLK} strokeWidth="0.4" />
+        </g>
+      )}
+      {t >= 7 && gl(x, <path d={H(`M13 ${-L + 6} Q17 ${-L + 13} 14 ${-L + 20}`)} stroke={glow} strokeWidth="1" fill="none" filter={a.url('glow')} />)}
+    </g>
+  );
+}
+
 function flail(x: X, w: G, f: Fn): ReactNode {
   const { a } = x;
   const t = w.t;
@@ -1096,6 +1223,14 @@ export function weapon(x: X): ReactNode {
       return thornwhip(x, w, frame(j.hR[0], hy, 1, 30));
     case 'rapier':
       return rapier(x, w, frame(j.hR[0], hy, 1, 34));
+    case 'mace':
+      return mace(x, w, frame(j.hR[0], hy, 1, 30));
+    case 'lanternstaff':
+      return lanternstaff(x, w, j.hR[0], hy);
+    case 'fangclub':
+      return fangclub(x, w, frame(j.hR[0], hy, 1, 28));
+    case 'tomahawk':
+      return tomahawk(x, w, frame(j.hR[0], hy, 1, 32));
   }
   return null;
 }

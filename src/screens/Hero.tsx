@@ -35,9 +35,9 @@ function AvatarGallery() {
   const tiers = [-1, 4, 8, 13];
   if (location.hash.includes('weapons')) {
     return (
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 4 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
         {classes.flatMap((c) =>
-          [0, 1, 2, 3, 4, 5].map((wk) => {
+          [0, 1, 2, 3, 4, 5, 6].map((wk) => {
             const g = { uid: `w${wk}`, slot: 'weapon' as const, tier: 9, rarity: 'epic' as const, plus: 0, affixes: [], wk };
             return (
               <div key={`${c}${wk}`} style={{ textAlign: 'center', fontSize: 10 }}>

@@ -681,6 +681,7 @@ main { padding: 0 12px; }
 .wk { display: flex; flex-direction: column; align-items: center; padding: 8px; border-radius: 12px; background: var(--bg2); border: 1.5px solid transparent; color: var(--text); }
 .wk.on { border-color: #8b5cf6; background: #2e1f5e; }
 .wk span { font-size: 22px; }
+.wk .wk-icon { display: block; line-height: 0; }
 .wk small { color: var(--muted); font-size: 11px; text-align: center; }
 .btn.wide { width: 100%; }
 .affix.implicit { color: #fde68a; }

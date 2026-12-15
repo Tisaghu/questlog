@@ -5,7 +5,8 @@ import { ChestArt } from '../art/ChestArt';
 import { Fragment, useState } from 'react';
 import { snapshot, useStore } from '../store';
 import type { Slot } from '../types';
-import { bossAt, heroPower, slotsFor, titleFor } from '../game';
+import { bossAt, gearItem, heroPower, slotsFor, titleFor } from '../game';
+import { GearIcon } from '../art/ItemArt';
 import { WEAPON_KINDS, affixText, weaponKind } from '../gear';
 import { ZONES, currentZone, dungeonBossPower, invasion, mechText, powerFactor, zonePower, zoneRating } from '../world';
 import { MATS, RECIPES, STAT_MAT, canAfford, type Recipe } from '../crafting';
@@ -504,7 +505,7 @@ export function PetBuddy() {
 export function CraftingCard() {
   const hero = useStore((s) => s.hero);
   const craft = useStore((s) => s.craft);
-  const [forge, setForge] = useState(false);
+  const [forge, setForge] = useState(() => import.meta.env.DEV && location.hash.includes('forge'));
   const z = currentZone(hero);
   const mats = hero.mats ?? {};
   const shown = Object.keys(MATS).filter((k) => (mats[k] ?? 0) > 0 || Object.values(STAT_MAT).includes(k) || k === z.mat);
@@ -572,7 +573,7 @@ function ForgeSheet({ recipe, onClose }: { recipe: Recipe; onClose: () => void }
         <div className="wk-list">
           {kinds.map((k, i) => (
             <button key={k.name} className={`wk ${wk === i ? 'on' : ''}`} onClick={() => setWk(i)}>
-              <span>{k.icon}</span>
+              <span className="wk-icon"><GearIcon it={gearItem('weapon', Math.max(2, z.id + 2), hero.cls, i)} cls={hero.cls} rim={wk === i ? '#a78bfa' : '#3f3f46'} size={46} fallback={k.icon} /></span>
               <b>{k.name}</b>
               <small>{affixText(k.implicit)}</small>
             </button>
