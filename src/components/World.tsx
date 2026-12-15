@@ -375,7 +375,7 @@ export function ShadowCard() {
         <span>
           ☀️ Light <b>{sc.light}</b>
         </span>
-        <span className={winning ? 'good-text' : 'danger-text'}>{winning ? 'You’re winning' : 'It’s winning'}</span>
+        <span className={winning ? 'good-text' : 'muted'}>{winning ? 'You’re winning' : `${sc.dark - sc.light} more light to win · ${Math.max(1, Math.ceil((from + 7 * DAY - now) / DAY))}d left`}</span>
         <span>
           Darkness <b>{sc.dark}</b> 🌑
         </span>
