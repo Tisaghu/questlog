@@ -274,7 +274,8 @@ interface Actions {
   toggleLock: (uid: string) => void;
   learnTalent: (id: string) => void;
   respecTalents: () => void;
-  startAdventure: (def: AdventureDef) => void;
+  startAdventure: (def: AdventureDef, focus?: boolean) => void;
+  setFocus: (f: 'boss' | 'adventure') => void;
   abandonAdventure: () => void;
   rerollAdventures: () => void;
   ascend: () => void;
@@ -537,6 +538,9 @@ function rollTable(d: Draft, table: BossLoot[], tier: number): string[] {
   return lines;
 }
 
+/** actions go to your adventure instead of the boss */
+export const advFocus = (h: Hero) => !!h.adventure && h.focus === 'adventure';
+
 /** the story boss you're hitting right now (a re-fight target, or the next story boss) */
 export function bossTarget(h: Hero) {
   const i = h.refight ? h.refight.i : h.bossIndex;
@@ -609,7 +613,7 @@ function actionExtras(d: Draft, baseXp: number, ctx: ActionCtx) {
   if (ctx.counts) dungeonStep(d, ctx);
   // adventure
   const a = h.adventure;
-  if (!a) return;
+  if (!a || !advFocus(h)) return;
   const z = zoneOf(a.def.zone);
   const before = Math.floor(a.kills);
   a.kills = Math.min(a.def.count, a.kills + killsFor(baseXp, stat(h, 'mobs')) * zoneSpeed(heroPower(h), z));
@@ -635,6 +639,7 @@ function actionExtras(d: Draft, baseXp: number, ctx: ActionCtx) {
     const bonusMats = { patrol: 3, hunt: 7, crusade: 16 }[a.def.size];
     addMats(h, z.mat, bonusMats);
     h.adventure = undefined;
+    h.focus = undefined;
     h.adventuresDone = (h.adventuresDone ?? 0) + 1;
     d.events.push({
       kind: 'adventure',
@@ -913,7 +918,8 @@ function grant(
   if (b.heal > 0) h.hp = Math.min(maxHp(h), h.hp + b.heal);
   if (opts.train) train(d, opts.train[0], opts.train[1]);
   let dmg = 0;
-  if (opts.boss !== false && xp > 0) {
+  // real actions go to your focus (boss or adventure); source-less bonuses always hit the boss
+  if (opts.boss !== false && xp > 0 && !(opts.src && advFocus(h))) {
     dmg = Math.round(xp * (1 + st.STR * 0.025 + stat(h, 'boss') / 100) * (crit ? 2 : 1) * bossFactor(h));
     hitBoss(d, dmg);
   }
@@ -2271,13 +2277,19 @@ export const useStore = create<State>()(
           set({ hero: { ...s.hero, gold: s.hero.gold - RESPEC_COST, talents: {} } });
           get().toast('🔄 Talents reset: spend your points again');
         },
-        startAdventure: (def) => {
+        startAdventure: (def, focus) => {
           const s = get();
           if (s.hero.adventure) return get().toast('Finish or abandon your current adventure first', 'bad');
-          set({ hero: { ...s.hero, adventure: { def, kills: 0, startedAt: Date.now() } } });
-          get().toast(`${def.emoji} Adventure started: slay ${def.count} ${def.mob}!`);
+          set({ hero: { ...s.hero, adventure: { def, kills: 0, startedAt: Date.now() }, focus: focus ? 'adventure' : 'boss' } });
+          get().toast(`${def.emoji} Adventure started: slay ${def.count} ${def.mob}!${focus ? ' Your actions now hunt monsters.' : ' Focus on it from the World tab when you’re ready.'}`);
         },
-        abandonAdventure: () => set((s) => ({ hero: { ...s.hero, adventure: undefined } })),
+        abandonAdventure: () => set((s) => ({ hero: { ...s.hero, adventure: undefined, focus: undefined } })),
+        setFocus: (f) => {
+          const s = get();
+          if (f === 'adventure' && !s.hero.adventure) return;
+          set({ hero: { ...s.hero, focus: f } });
+          get().toast(f === 'adventure' ? `🎯 Focus: your adventure. Actions slay ${s.hero.adventure!.def.mob}; the boss waits.` : `🎯 Focus: ${bossTarget(s.hero).boss.icon} ${bossTarget(s.hero).boss.name}. Your adventure waits.`, 'info');
+        },
         rerollAdventures: () => {
           const s = get();
           if (s.hero.gold < REROLL_COST) return get().toast(`Need ${REROLL_COST} 🪙`, 'bad');

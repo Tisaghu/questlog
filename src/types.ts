@@ -164,6 +164,8 @@ export interface Hero {
   talents?: Record<string, number>;
   /** times ascended at max level */
   ascensions?: number;
+  /** where your actions go: the boss (default) or your adventure. Not both. */
+  focus?: 'boss' | 'adventure';
   /** current adventure (mob hunt) */
   adventure?: import('./adventures').ActiveAdventure;
   adventuresDone?: number;

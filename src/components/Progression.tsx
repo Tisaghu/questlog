@@ -121,10 +121,13 @@ export function AdventureCard() {
   const hero = useStore((s) => s.hero);
   const [open, setOpen] = useState(() => import.meta.env.DEV && location.hash.includes('advboard'));
   const a = hero.adventure;
+  const focused = !!a && hero.focus === 'adventure';
+  const setFocus = useStore((s) => s.setFocus);
   return (
     <>
       {a ? (
-        <button className="card adv-card" onClick={() => setOpen(true)}>
+        <div className={`card adv-card ${focused ? 'focused' : 'paused'}`}>
+          <div onClick={() => setOpen(true)}>
           <div className="small upper muted">
             Adventure · {a.def.zoneName} · {ADV_SIZE[a.def.size].label}
           </div>
@@ -141,14 +144,29 @@ export function AdventureCard() {
               </div>
             </div>
           </div>
-          <div className="small muted">Every quest, habit, deed and good minute you track slays monsters.</div>
-        </button>
+          </div>
+          {focused ? (
+            <div className="row between">
+              <span className="focus-pill">🎯 Focus: your actions slay monsters</span>
+              <button className="btn tiny" onClick={() => (haptic.tap(), setFocus('boss'))}>
+                Switch to boss
+              </button>
+            </div>
+          ) : (
+            <div className="row between">
+              <span className="small muted">⏸️ Waiting: your actions are hitting the boss</span>
+              <button className="btn tiny primary" onClick={() => (haptic.tap(), setFocus('adventure'))}>
+                🎯 Focus here
+              </button>
+            </div>
+          )}
+        </div>
       ) : (
         <button className="card adv-card empty" onClick={() => setOpen(true)}>
           <span className="adv-cta-icon">🗺️</span>
           <div className="grow">
             <b>Choose an adventure</b>
-            <div className="small muted">Hunt monsters alongside the boss for XP, gold and guaranteed loot.</div>
+            <div className="small muted">Hunt monsters for XP, gold and guaranteed loot (your actions go to either the hunt or the boss).</div>
           </div>
           <span className="btn tiny primary">Go</span>
         </button>
@@ -182,7 +200,7 @@ function AdventureBoard({ onClose }: { onClose: () => void }) {
         </div>
       )}
       <p className="small muted">
-        One adventure at a time. Monsters fall as you do good stuff: bigger actions slay more. New offers every day; zones unlock as you beat bosses.
+        One adventure at a time. While it’s your focus, monsters fall as you do good stuff (bigger actions slay more) and the boss waits; switch focus any time, nothing is lost. New offers every day; zones unlock as you beat bosses.
       </p>
       {offers.map((o) => (
         <div key={o.id} className={`adv-offer size-${o.size}`}>
@@ -198,7 +216,11 @@ function AdventureBoard({ onClose }: { onClose: () => void }) {
               ⭐ {o.xp} XP · 🪙 {o.gold} · 🎁 <b style={{ color: RARITY[o.floor].color }}>{RARITY[o.floor].name}+</b>
             </div>
           </div>
-          <button className="btn tiny primary" disabled={!!a} onClick={() => (startAdventure(o), haptic.good(), onClose())}>
+          <button
+            className="btn tiny primary"
+            disabled={!!a}
+            onClick={() => (startAdventure(o, confirm('Focus on this adventure now?\n\nOK: your actions slay monsters (the boss waits).\nCancel: keep hitting the boss; switch any time on the World tab.')), haptic.good(), onClose())}
+          >
             Start
           </button>
         </div>

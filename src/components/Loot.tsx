@@ -1,6 +1,6 @@
 // Boss loot tables, re-fights, gem sockets and the gem pouch.
 import { useState } from 'react';
-import { useStore, bossTarget, refightHp } from '../store';
+import { useStore, advFocus, bossTarget, refightHp } from '../store';
 import type { Hero } from '../types';
 import { bossAt, heroPower, slotsFor } from '../game';
 import { RARITY, WHEN_TEXT, affixRange } from '../gear';
@@ -103,12 +103,14 @@ export function BossCard() {
   const setRefight = useStore((s) => s.setRefight);
   const [sheet, setSheet] = useState<'loot' | 'refight' | null>(() => (import.meta.env.DEV ? ((location.hash.match(/boss=(\w+)/)?.[1] as 'loot') ?? null) : null));
   const t = bossTarget(hero);
+  const paused = advFocus(hero);
+  const setFocus = useStore((s) => s.setFocus);
   const power = heroPower(hero);
   const f = powerFactor(power, t.power, t.i < 3);
   const tone = f >= 1.1 ? 'easy' : f >= 0.9 ? 'even' : f >= 0.65 ? 'hard' : 'deadly';
   const found = storyTable(t.i).filter((l) => (hero.found ?? []).includes(`bd:${l.id}`)).length;
   return (
-    <div className="card boss-card" style={{ ['--c' as string]: t.boss.color }}>
+    <div className={`card boss-card ${paused ? 'paused' : ''}`} style={{ ['--c' as string]: t.boss.color }}>
       <div className="row between">
         <div className="small upper muted">{t.refight ? `🔁 Re-fight · ${t.boss.zone}` : `Story boss #${t.i + 1} · ${t.boss.zone}`}</div>
         {(hero.bossKills?.[t.i] ?? 0) > 0 && <span className="small muted">Killed ×{hero.bossKills![t.i]}</span>}
@@ -131,6 +133,16 @@ export function BossCard() {
         </span>
         <span className={`rating ${tone}`}>×{f.toFixed(2)} damage</span>
       </div>
+      {paused ? (
+        <div className="row between">
+          <span className="small muted">⏸️ Waiting: your actions are hunting on your adventure</span>
+          <button className="btn tiny primary" onClick={() => (haptic.tap(), setFocus('boss'))}>
+            🎯 Focus here
+          </button>
+        </div>
+      ) : (
+        hero.adventure && <span className="focus-pill">🎯 Focus: your actions hit this boss</span>
+      )}
       <div className="row gap wrap">
         <button className="btn tiny" onClick={() => setSheet('loot')}>
           📜 Loot table

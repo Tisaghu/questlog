@@ -403,3 +403,8 @@ Hero tab has 3 sub-tabs: 🛡️ Hero · 🗺️ World · 🎒 Items. The nav ba
   - Timber (6 + 3 per subtask) × difficulty
   - a trophy
   - Difficulty multipliers: trivial 0.7, easy 0.85, medium 1, hard 1.3.
+
+## Focus: boss or adventure (v1.7.1)
+- Your actions go to **either** the boss **or** your adventure, never both (`hero.focus`). The default is the boss. Starting an adventure asks whether to focus on it. Switching is free and keeps all progress.
+- Not affected: dungeon floors, bounties, town quests, bestiary, materials, gems, drops and reputation keep counting from every action. Rewards with no source (e.g. clean-sweep bonuses) always hit the boss.
+- Boss and adventure cards show 🎯 Focus / ⏸️ Waiting, with a one-tap switch.

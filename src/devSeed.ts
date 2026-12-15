@@ -432,6 +432,32 @@ export function devHash() {
       log('ERROR', String(e), (e as Error).stack);
     }
   }
+  if (p.has('advfocus')) {
+    const h = useStore.getState().hero;
+    const b = makeBoard(h, 'f');
+    useStore.setState({ hero: { ...h, adventure: { def: b[1], kills: 12, startedAt: Date.now() }, focus: 'adventure' } });
+  }
+  if (p.has('smoke5')) {
+    const g = () => useStore.getState();
+    const log = (...a: unknown[]) => console.log('SMOKE5', ...a);
+    try {
+      useStore.setState({ hero: { ...g().hero, adventure: undefined, focus: undefined } });
+      const b = makeBoard(g().hero, 'f');
+      g().startAdventure(b[1], true);
+      const snap = () => [Math.floor(g().hero.adventure?.kills ?? -1), g().hero.bossDmg];
+      const s0 = snap();
+      for (let i = 0; i < 5; i++) g().quickLog({ text: '10 push-ups', emoji: '💪' });
+      log('adventure focus: kills/bossDmg', JSON.stringify(s0), '->', JSON.stringify(snap()));
+      g().setFocus('boss');
+      const s1 = snap();
+      for (let i = 0; i < 5; i++) g().quickLog({ text: '10 push-ups', emoji: '💪' });
+      log('boss focus: kills/bossDmg', JSON.stringify(s1), '->', JSON.stringify(snap()));
+      g().abandonAdventure();
+      log('after abandon focus', g().hero.focus);
+    } catch (e) {
+      log('ERROR', String(e));
+    }
+  }
   if (p.has('nights')) {
     const mins = [452, 395, 488, 501, 330, 470];
     const nights = mins.map((m, i) => {
