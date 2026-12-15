@@ -76,6 +76,25 @@ function Lab() {
       </div>
     );
   }
+  if (view.startsWith('drops')) {
+    // drops-<cls>: heroes in epic drops with different ids (each drop keeps its own shape)
+    const c = view.split('-')[1] as ClassId;
+    return (
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        {Array.from({ length: 8 }, (_, n) => {
+          const h = hero(c, 9);
+          h.inventory = h.inventory!.map((g) => ({ ...g, uid: `${g.slot}-${n}x`, rarity: 'epic' as const }));
+          h.equipped = Object.fromEntries(h.inventory.map((g) => [g.slot, g.uid]));
+          return (
+            <div className="cell" key={n}>
+              <Avatar hero={h} size={size} />
+              <b>drop set {n}</b>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
   if (view.startsWith('clssets')) {
     return (
       <div className="row" style={{ flexWrap: 'wrap' }}>
