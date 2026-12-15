@@ -977,3 +977,4 @@ main[data-dir='prev'] .screen { animation: slideFromLeft 0.22s ease; }
 .journey-ico { width: 24px; text-align: center; font-size: 16px; }
 
 .btn.heroic { background: linear-gradient(135deg, #7c2d12, #f97316); color: #fff; border-color: #f9731688; }
+.invasion-pill { margin-left: 6px; background: #f9731633; color: #fdba74; font-size: 11px; }

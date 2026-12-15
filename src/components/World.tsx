@@ -191,6 +191,7 @@ function WorldMap({ onClose }: { onClose: () => void }) {
   const travel = useStore((s) => s.travel);
   const cur = currentZone(hero).id;
   const power = heroPower(hero);
+  const inv = invasion(hero.level, startOfWeek())?.id;
   return (
     <Sheet open onClose={onClose} title="🗺️ The World">
       <p className="small muted">Zones open as you level up. Harder zones have tougher monsters (slower progress if you’re under-powered) but pay out far more XP, gold and rarer materials. Raise your power with levels, stats and gear.</p>
@@ -204,7 +205,7 @@ function WorldMap({ onClose }: { onClose: () => void }) {
             <div key={z.id} className={`world-zone ${open ? '' : 'locked'} ${z.id === cur ? 'here' : ''}`} style={{ ['--zc' as string]: z.color }}>
               <span className="zone-thumb">{open ? <ZoneScene zone={z.id} color={z.color} height={44} /> : <span className="zone-emoji">🔒</span>}</span>
               <div className="grow">
-                <b>{z.name}</b>
+                <b>{z.name}</b>{z.id === inv && <span className="pill invasion-pill">⚔️ Invasion</span>}
                 <div className="small muted">
                   Lv {z.level}+ · power {zonePower(z)} {open && <span className={`rating ${rating.tone}`}>{rating.label}</span>}
                 </div>
