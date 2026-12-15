@@ -11,6 +11,7 @@ import { WEAPON_KINDS, affixText, weaponKind } from '../gear';
 import { ZONES, currentZone, dungeonBossPower, invasion, mechText, powerFactor, zonePower, zoneRating } from '../world';
 import { MATS, RECIPES, STAT_MAT, canAfford, type Recipe } from '../crafting';
 import { MatArt, CostView } from '../art/MatArt';
+import { RecipeArt } from '../art/RecipeArt';
 import { EGG, PET_MAX, petBonusText, petForm, petStage, petXpToNext, speciesById, type Pet } from '../pets';
 import { FLOOR_TEXT, bossHp, dungeonOf, floorNeed } from '../dungeons';
 import { darkBase, darkPerMin, newShadow, shadowName, weekScore } from '../shadow';
@@ -513,7 +514,7 @@ export function CraftingCard() {
           const ok = canAfford(cost, have);
           return (
             <div key={rc.id} className="recipe">
-              <span className="recipe-emoji">{rc.emoji}</span>
+              <span className="recipe-emoji"><RecipeArt id={rc.id} size={34} fallback={rc.emoji} /></span>
               <div className="grow">
                 <b>{rc.name}</b>
                 <div className="small muted">{rc.desc}</div>
