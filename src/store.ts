@@ -1035,6 +1035,24 @@ function hitBoss(d: Draft, dmg: number) {
     if (BOSS_TALES[boss.name]) lines.push(`📜 New Chronicle page: the tale of ${boss.name} (World → Town)`);
   }
   d.events.push({ kind: 'boss', name: boss.name, icon: boss.icon, xp: bxp, gold: bgold, drop: drop?.name, lines, refight: t.refight });
+  // the end of each act: an epilogue and a gift
+  const ACT_END: Record<number, { title: string; text: string; lines: string[] }> = {
+    36: {
+      title: '🏰 Act I complete',
+      text: 'The Excuse King falls, and the Last Citadel opens its gates for the first time in a thousand years. Beyond them, the land breaks into islands, deserts and wilds no map has shown. Act II begins.',
+      lines: ['🗺️ Six new lands lie beyond the Citadel', '🏘️ New towns, new stories, new gear tiers'],
+    },
+    54: {
+      title: '🌅 The summit of the Dawnspire',
+      text: 'Your Old Self steps aside and lets you go first. The sun rises on someone who keeps their promises. The story is told, but the road goes on: stronger bosses still rise at the edges of the world.',
+      lines: ['🏷️ Title unlocked: Reborn', '🌅 Homestead decor: Sunstone', '♾️ Endless bosses keep rising, with ever better loot'],
+    },
+  };
+  const end = !t.refight ? ACT_END[h.bossIndex] : undefined;
+  if (end) {
+    h.chests = addChest(h.chests, 3);
+    d.events.push({ kind: 'reward', tone: 'good', title: end.title, subtitle: end.text, xp: 0, gold: 0, lines: [...end.lines, `${CHESTS[3].emoji} ${CHESTS[3].name}`] });
+  }
 }
 
 /** returns final xp/gold/crit/damage. `src` lets class skills apply. */
