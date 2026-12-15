@@ -982,3 +982,10 @@ main[data-dir='prev'] .screen { animation: slideFromLeft 0.22s ease; }
 .mat-art { display: inline-block; vertical-align: -3px; flex: none; }
 .mat-amt { display: inline-flex; align-items: center; gap: 3px; margin-right: 8px; white-space: nowrap; }
 .cost-view { display: inline-flex; flex-wrap: wrap; align-items: center; }
+
+.shadow-duel { display: flex; align-items: flex-end; justify-content: center; gap: 18px; margin-top: 6px; }
+.duelist { display: block; transition: transform 0.4s, opacity 0.4s; opacity: 0.85; }
+.duelist.ahead { transform: scale(1.08); opacity: 1; }
+.duelist.dark { transform: scaleX(-1); filter: brightness(0.12) saturate(0) drop-shadow(0 0 6px #a855f7) drop-shadow(0 0 2px #7c3aed); }
+.duelist.dark.ahead { transform: scaleX(-1) scale(1.08); }
+.duel-vs { font-weight: 900; font-size: 13px; color: #a78bfa; letter-spacing: 1px; margin-bottom: 34px; }

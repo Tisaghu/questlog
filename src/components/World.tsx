@@ -12,6 +12,7 @@ import { ZONES, currentZone, dungeonBossPower, invasion, mechText, powerFactor, 
 import { MATS, RECIPES, STAT_MAT, canAfford, type Recipe } from '../crafting';
 import { MatArt, CostView } from '../art/MatArt';
 import { RecipeArt } from '../art/RecipeArt';
+import { Avatar } from '../art/Avatar';
 import { EGG, PET_MAX, petBonusText, petForm, petStage, petXpToNext, speciesById, type Pet } from '../pets';
 import { FLOOR_TEXT, bossHp, dungeonOf, floorNeed } from '../dungeons';
 import { darkBase, darkPerMin, newShadow, shadowName, weekScore } from '../shadow';
@@ -363,6 +364,15 @@ export function ShadowCard() {
         <h3>👤 Your {shadowName(sh.level)}</h3>
         <span className="small muted">
           Lv {sh.level} · {sh.wins}W {sh.losses}L
+        </span>
+      </div>
+      <div className="shadow-duel">
+        <span className={`duelist ${winning ? 'ahead' : ''}`}>
+          <Avatar hero={s.hero} size={64} />
+        </span>
+        <span className="duel-vs">VS</span>
+        <span className={`duelist dark ${winning ? '' : 'ahead'}`}>
+          <Avatar hero={s.hero} size={64} />
         </span>
       </div>
       <div className="tug">
