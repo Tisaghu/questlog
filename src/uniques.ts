@@ -69,7 +69,31 @@ const L: U[] = [
   ['kings-signet', "The Disciplined King's Signet", 'ring', 11, '💍', '#fde047', 'Rule yourself, rule anything.', [{ k: 'xp', v: 15 }, { k: 'gold', v: 15 }]],
   ['oathkeeper', 'Oathkeeper', 'weapon', 11, '⚔️', '#fde68a', 'Every promise kept makes it sharper.', [{ k: 'xp', v: 15, src: 'timer' }, { k: 'boss', v: 25 }]],
   ['iron-will', 'Girdle of Iron Will', 'belt', 11, '⛓️', '#a8a29e', 'The Shadow can’t move you.', [{ k: 'armor', v: 15 }, { k: 'light', v: 30 }]],
-  ['citadel-crown', 'Crown of the Last Citadel', 'helmet', 11, '👑', '#fbbf24', 'Worn by the hero who finished the story.', [{ k: 'xp', v: 20 }, { k: 'petxp', v: 30 }]],
+  ['citadel-crown', 'Crown of the Last Citadel', 'helmet', 11, '👑', '#fbbf24', 'Worn by the hero who finished the first story.', [{ k: 'xp', v: 20 }, { k: 'petxp', v: 30 }]],
+  // 12 The Shattered Coast
+  ['promise-pearl', 'The Promise Pearl', 'amulet', 12, '🫧', '#5eead4', 'It only shines while you keep your word.', [{ k: 'xp', v: 20, src: 'habit' }, { k: 'light', v: 20 }]],
+  ['wreckers-hook', 'Wrecker’s Hook', 'weapon', 12, '🪝', '#0d9488', 'Pulls good things out of bad days.', [{ k: 'loot', v: 35 }, { k: 'boss', v: 20 }]],
+  ['seafoam-sash', 'Seafoam Sash', 'belt', 12, '🌊', '#99f6e4', 'Light, quick, always moving.', [{ k: 'mobs', v: 35 }, { k: 'cdr', v: 10 }]],
+  // 13 The Mirage Dunes
+  ['own-path', 'Compass of Your Own Path', 'amulet', 13, '🧭', '#fbbf24', 'It never points at anyone else.', [{ k: 'xp', v: 18 }, { k: 'light', v: 20 }]],
+  ['sand-clock', 'Ring of the Patient Hourglass', 'ring', 13, '⏳', '#d97706', 'Time poured, not spilled.', [{ k: 'bank', v: 45 }, { k: 'xp', v: 12, src: 'timer' }]],
+  ['dune-boots', 'Boots of the Endless Dune', 'boots', 13, '🥾', '#f59e0b', 'Every step lands.', [{ k: 'mobs', v: 40 }, { k: 'gold', v: 15 }]],
+  // 14 The Tangled Wilds
+  ['one-thing', 'Crown of One Thing', 'helmet', 14, '🌱', '#84cc16', 'Do one thing. Then the next.', [{ k: 'xp', v: 25, src: 'task' }, { k: 'cdr', v: 10 }]],
+  ['hydra-fang', 'Hydra Fang', 'weapon', 14, '🦷', '#65a30d', 'Bites seven times as hard.', [{ k: 'boss', v: 40 }, { k: 'crit', v: 4 }]],
+  ['briar-gloves', 'Briar-Handled Gloves', 'gloves', 14, '🧤', '#3f6212', 'Grab the thorny jobs first.', [{ k: 'mats', v: 40 }, { k: 'xp', v: 12, src: 'deed' }]],
+  // 15 The Gilded Foundry
+  ['good-enough', 'The Good-Enough Gauntlets', 'gloves', 15, '👌', '#e2e8f0', 'Done is a kind of beautiful.', [{ k: 'xp', v: 28, src: 'task' }]],
+  ['brass-heart', 'Brass Heart', 'amulet', 15, '⚙️', '#cbd5e1', 'Ticks on, flawed and faithful.', [{ k: 'cdr', v: 18 }, { k: 'armor', v: 10 }]],
+  ['proofmark', 'Proofmark Signet', 'ring', 15, '💍', '#94a3b8', 'Stamped: shipped.', [{ k: 'xp', v: 15 }, { k: 'gold', v: 18 }]],
+  // 16 The Dreamsea
+  ['waking-star', 'Mantle of the Waking Star', 'cape', 16, '🌟', '#c084fc', 'For people who get up and go.', [{ k: 'xp', v: 35, when: 'morning' }]],
+  ['moon-anchor', 'Moon Anchor', 'shield', 16, '⚓', '#a855f7', 'Holds you here, now, awake.', [{ k: 'armor', v: 15 }, { k: 'light', v: 35 }]],
+  ['dreamsilk-sash', 'Dreamsilk Sash', 'belt', 16, '🧶', '#e9d5ff', 'Soft as a good night’s sleep.', [{ k: 'xp', v: 18, src: 'timer' }, { k: 'petxp', v: 40 }]],
+  // 17 The Dawnspire
+  ['first-light', 'Ring of First Light', 'ring', 17, '🌅', '#fb7185', 'Every morning is a new start.', [{ k: 'xp', v: 25 }, { k: 'crit', v: 3 }]],
+  ['new-self', 'Helm of the New Self', 'helmet', 17, '😌', '#fda4af', 'You don’t recognize your reflection. In a good way.', [{ k: 'xp', v: 20 }, { k: 'boss', v: 25 }, { k: 'light', v: 25 }]],
+  ['dawnblade', 'Dawnblade', 'weapon', 17, '🗡️', '#fecdd3', 'It burns brightest at the start of things.', [{ k: 'boss', v: 45 }, { k: 'xp', v: 20, when: 'morning' }]],
 ];
 
 export const UNIQUES: Unique[] = L.map(([id, name, slot, zone, icon, color, flavor, fx]) => ({ id, name, slot, zone, icon, color, flavor, fx }));

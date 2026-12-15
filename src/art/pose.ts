@@ -38,7 +38,17 @@ export function gripFor(art: string): Grip {
 
 const P = (x: number, y: number): Pt => [x, y];
 
+/** heroic proportions: a shorter torso and longer legs (hips up 16, knees up 7, feet stay planted) */
+function proportion(j: Joints): Joints {
+  const up = (p: Pt, d: number): Pt => [p[0], p[1] - d];
+  return { ...j, hipL: up(j.hipL, 16), hipR: up(j.hipR, 16), kL: up(j.kL, 7), kR: up(j.kR, 7), hem: j.hem && j.hem < 300 ? j.hem - 8 : j.hem };
+}
+
 export function poseFor(cls: Cls, grip: Grip): Joints {
+  return proportion(rawPose(cls, grip));
+}
+
+function rawPose(cls: Cls, grip: Grip): Joints {
   if (cls === 'rogue') {
     // low, wide ready stance: blade held out on the lit side, off-hand dagger reversed by the hip
     const j: Joints = {
@@ -76,7 +86,7 @@ export function poseFor(cls: Cls, grip: Grip): Joints {
       hipL: P(105, 204), hipR: P(135, 204),
       kL: P(100, 272), kR: P(140, 272),
       aL: P(97, 336), aR: P(143, 336),
-      hem: 262,
+      hem: 252,
     };
   }
   // warrior / classless: hands resting on a planted weapon

@@ -16,6 +16,8 @@ import { dayKey } from '../time';
 import { haptic } from '../native';
 import { Bar, Sheet } from './ui';
 import { rangeText } from './Loot';
+import { NpcArt } from '../art/Portrait';
+import { CreatureIcon } from '../art/CreatureIcon';
 
 const NONE: ActiveQuest[] = [];
 const perkText = (t: Town, v: number) => affixText({ k: t.perk.k, v, src: t.perk.src }, 0);
@@ -57,7 +59,7 @@ function QuestRow({ q }: { q: ActiveQuest }) {
   const done = q.prog >= q.goal.n;
   return (
     <div className={`quest-row ${done ? 'ready' : ''}`}>
-      <span className="quest-npc">{npc.emoji}</span>
+      <span className="quest-npc"><NpcArt n={npc} size={40} fallback={npc.emoji} /></span>
       <div className="grow">
         <div className="small">
           <b>{goalText(q.goal)}</b>
@@ -119,7 +121,7 @@ export function TownCard() {
       <div className="npc-list">
         {t.npcs.map((p, i) => (
           <button key={p.id} className="npc" onClick={() => (haptic.tap(), setNpc(i))}>
-            <span className="npc-emoji">{p.emoji}</span>
+            <span className="npc-emoji"><NpcArt n={p} size={44} fallback={p.emoji} /></span>
             <span className="grow">
               <b>{p.name}</b>
               <span className="small muted"> · {p.role}</span>
@@ -128,7 +130,7 @@ export function TownCard() {
           </button>
         ))}
         <button className="npc" onClick={() => (haptic.tap(), setSheet('qm'))}>
-          <span className="npc-emoji">{t.qm.emoji}</span>
+          <span className="npc-emoji"><NpcArt n={{ name: t.qm.name, role: 'Quartermaster', rank: 1 + Math.floor(t.zone / 3) }} size={44} fallback={t.qm.emoji} /></span>
           <span className="grow">
             <b>{t.qm.name}</b>
             <span className="small muted"> · Quartermaster</span>
@@ -345,7 +347,7 @@ function BestiarySheet({ onClose }: { onClose: () => void }) {
             const next = BEAST_STEPS[r];
             return (
               <div key={x.name} className={`codex-item ${n ? 'on' : ''}`}>
-                <span className="codex-icon">{n ? x.emoji : '❔'}</span>
+                <span className="codex-icon">{n ? <CreatureIcon name={x.name} size={40} fallback={x.emoji} /> : '❔'}</span>
                 <div className="grow">
                   <div className="row between">
                     <b>{n ? x.name : '???'}</b>

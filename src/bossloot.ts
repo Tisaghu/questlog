@@ -85,6 +85,30 @@ const STORY: Row[][] = [
   [['shield', 'Gate-Captain’s Wall', 'armor,dungeon'], ['gloves', 'Gauntlets of the Watch', 'xp.timer,boss'], ['helmet', 'Captain’s Plume', 'xp,armor,dungeon']],
   [['boots', 'Steps Without Doubt', 'mobs,light'], ['belt', 'Knight’s Resolve', 'armor,xp.habit'], ['ring', 'Signet of Certainty', 'light,xp,crit']],
   [['armor', 'Excuse-Proof Mail', 'armor,light'], ['amulet', 'The Last Word', 'xp.task,gold'], ['weapon', 'Reason’s End', 'xp,boss,crit']],
+  // ---- The Shattered Coast ----
+  [['helmet', 'Earplugs of the Present', 'xp.task,cdr'], ['ring', 'Ring of Kept Promises', 'xp.habit,gold'], ['amulet', 'Siren’s Last Pearl', 'xp,crit,loot']],
+  [['armor', 'Barnacle Bulwark', 'armor,mobs'], ['belt', 'Driftwood Cinch', 'mats,bank'], ['boots', 'Tide-Anchored Treads', 'mobs,armor,xp.deed']],
+  [['weapon', 'Boarding Cutlass', 'boss,crit'], ['gloves', 'Gloves of Saying No', 'light,xp.task'], ['cape', 'The Admiral’s Ensign', 'gold,boss,loot']],
+  // ---- The Mirage Dunes ----
+  [['cape', 'Sandveil Shroud', 'light,xp.deed'], ['boots', 'Own-Pace Sandals', 'mobs,xp.habit'], ['ring', 'Band of Your Own Race', 'xp,light,crit']],
+  [['helmet', 'Riddle-Wrapped Headdress', 'xp.timer,cdr'], ['amulet', 'Answer Stone', 'xp.task,loot'], ['gloves', 'Paws of the Sphinx', 'crit,boss,cdr']],
+  [['belt', 'Belt of Spent Sand', 'bank,xp.timer'], ['shield', 'Hourglass Aegis', 'armor,cdr'], ['weapon', 'Now-Edge', 'xp.timer,boss,crit']],
+  // ---- The Tangled Wilds ----
+  [['shield', 'Seven-Head Targe', 'armor,boss'], ['gloves', 'Vine-Cutter Grips', 'xp.task,mats'], ['helmet', 'Crown of One Thing at a Time', 'xp.task,xp.habit,cdr']],
+  [['weapon', 'Rosethorn Rapier', 'crit,gold'], ['cape', 'Petal Mantle', 'xp.deed,petxp'], ['ring', 'Thornheart Ring', 'boss,crit,light']],
+  [['armor', 'Rootbound Hauberk', 'armor,mats'], ['boots', 'Mycelium Walkers', 'mobs,mats'], ['belt', 'Girdle of New Growth', 'xp.habit,petxp,armor']],
+  // ---- The Gilded Foundry ----
+  [['helmet', 'Good-Enough Goggles', 'xp.task,cdr'], ['belt', 'Ship-It Sash', 'xp.task,gold'], ['gloves', 'Hands That Let Go', 'xp.task,xp.deed,cdr']],
+  [['cape', 'Flawless Train', 'gold,loot'], ['ring', 'Ring of Rough Edges', 'crit,xp.habit'], ['amulet', 'The Imperfect Jewel', 'xp,crit,gold']],
+  [['weapon', 'Red-Pen Halberd', 'boss,xp.task'], ['armor', 'Draft-Zero Plate', 'armor,xp.timer'], ['shield', 'Shield of Version One', 'armor,boss,dungeon']],
+  // ---- The Dreamsea ----
+  [['boots', 'Wake-Walkers', 'mobs,xp@morning'], ['belt', 'Leviathan Line', 'bank,mobs'], ['cape', 'Cloak of Waking', 'xp@morning,light,xp']],
+  [['shield', 'Ward of Decisions', 'armor,xp.task'], ['amulet', 'Maybe-Breaker Charm', 'light,cdr'], ['helmet', 'Helm of Definitely', 'xp.task,boss,crit']],
+  [['armor', 'Sandman’s Nightcoat', 'armor,bank'], ['gloves', 'Sleepless Grips', 'boss,xp.timer'], ['ring', 'Ring of the Open Eye', 'xp,light,loot']],
+  // ---- The Dawnspire ----
+  [['shield', 'Today’s Bulwark', 'armor,light'], ['boots', 'Forward Boots', 'mobs,xp.habit'], ['amulet', 'Herald’s Silence', 'light,xp,cdr']],
+  [['helmet', 'Hard-Road Helm', 'xp,armor'], ['belt', 'Belt of Getting Up', 'xp@morning,xp.habit'], ['cape', 'Mantle of Discomfort', 'xp,boss,light']],
+  [['armor', 'Who-You-Are Plate', 'armor,xp'], ['ring', 'Ring of the New Self', 'xp,crit'], ['weapon', 'Dawnbringer', 'xp,boss,crit']],
 ];
 
 // six per dungeon boss: five regular pieces and one rare chase piece (last)
@@ -113,6 +137,18 @@ const DUNGEON: Row[][] = [
   [['cape', 'Tidecaller’s Mantle', 'xp@night,bank'], ['ring', 'Moon-Tide Ring', 'xp@morning,cdr'], ['amulet', 'Astrolabe Pendant', 'xp.timer,loot'], ['shield', 'Night-Wave Ward', 'armor,dungeon'], ['boots', 'Starlit Sandals', 'mobs,petxp'], ['helmet', 'Crown of Tides', 'xp,cdr,light']],
   // The Throne of Excuses · The Excuse King
   [['weapon', 'Scepter of No Excuses', 'xp.task,boss'], ['armor', 'Kingslayer Plate', 'armor,boss'], ['cape', 'Royal Train of Resolve', 'light,xp.habit'], ['amulet', 'Crownjewel of Discipline', 'xp,gold'], ['gloves', 'Throne-Breaker Fists', 'boss,crit'], ['ring', 'The One Habit', 'xp,xp.habit,light']],
+  // The Sunken Promise · The Broken Oath
+  [['helmet', 'Oath-Keeper’s Coif', 'xp.habit,armor'], ['ring', 'Unbroken Band', 'xp.habit,light'], ['belt', 'Chain-Link Girdle', 'armor,dungeon'], ['boots', 'Salt-Crust Greaves', 'mobs,dungeon'], ['gloves', 'Mended Gauntlets', 'boss,xp.deed'], ['amulet', 'The Promise Kept', 'xp,xp.habit,light']],
+  // The Tomb of Lost Hours · The Sleepless Pharaoh
+  [['helmet', 'Pharaoh’s Nemes', 'gold,dungeon'], ['armor', 'Linen of Rest', 'armor,bank'], ['ring', 'Scarab Signet', 'loot,gold'], ['cape', 'Burial Shroud of Hours', 'bank,xp.timer'], ['gloves', 'Embalmer’s Wraps', 'mats,dungeon'], ['weapon', 'Khopesh of Found Time', 'xp.timer,boss,crit']],
+  // The Root Labyrinth · The Many-Mouthed Bloom
+  [['cape', 'Bloomcloak', 'petxp,xp.deed'], ['boots', 'Labyrinth Runners', 'dungeon,mobs'], ['amulet', 'Seed of Focus', 'xp.task,cdr'], ['shield', 'Root-Woven Ward', 'armor,mats'], ['helmet', 'Petal Crown', 'xp.habit,petxp'], ['armor', 'Heart of the Bloom', 'armor,xp,mats']],
+  // The Proving Grounds · Grand Inspector Vex
+  [['helmet', 'Inspector’s Monocle', 'crit,loot'], ['gloves', 'Stamp of Approval', 'xp.task,gold'], ['belt', 'Measuring Belt', 'mats,cdr'], ['ring', 'Ring of Passing Grade', 'xp,armor'], ['boots', 'Clipboard Boots', 'mobs,dungeon'], ['shield', 'The Seal of Done', 'armor,xp.task,boss']],
+  // The Unwaking Palace · The Dreamer Who Never Wakes
+  [['cape', 'Starlit Duvet', 'bank,armor'], ['helmet', 'Nightcap of Waking', 'xp@morning,cdr'], ['ring', 'Alarm Ring', 'xp@morning,light'], ['gloves', 'Dreamcatcher Gloves', 'loot,mats'], ['belt', 'Sash of Sweet Dreams', 'xp.timer,bank'], ['weapon', 'Waking Blade', 'boss,crit,xp@morning']],
+  // The Last Sunrise · The Ouroboros of Habit
+  [['armor', 'Scales of the Ouroboros', 'armor,xp.habit'], ['amulet', 'Tail-in-Mouth Pendant', 'xp.habit,cdr'], ['boots', 'Sunrise Treads', 'mobs,xp@morning'], ['cape', 'Cloak of the Unbroken Chain', 'xp.habit,bank'], ['helmet', 'Daybreak Crown', 'xp,light'], ['ring', 'The Ring of Every Day', 'xp.habit,xp,crit']],
 ];
 
 // three per town quartermaster (Honored / Revered / Exalted); the last is legendary
@@ -129,6 +165,12 @@ const REPG: Row[][] = [
   [['shield', 'Scalebridge Tower Shield', 'armor,boss'], ['helmet', 'Dragon-Tender’s Helm', 'petxp,armor'], ['armor', 'Sir Aldric’s Oathplate', 'armor,boss,xp.task']],
   [['belt', 'Starharbor Sash', 'xp.timer,bank'], ['ring', 'Navigator’s Ring', 'xp,cdr'], ['cape', 'Whale-Song Mantle', 'xp,petxp,xp@night']],
   [['weapon', 'General’s Warblade', 'boss,dungeon'], ['boots', 'Herald’s Boots', 'mobs,light'], ['helmet', 'Crown of the Siege', 'xp,boss,dungeon']],
+  [['boots', 'Wrackhaven Wading Boots', 'mobs,loot'], ['cape', 'Harbormistress’s Oilcloak', 'armor,gold'], ['ring', 'Quill’s Compass Ring', 'mobs,loot,xp.deed']],
+  [['belt', 'Caravan Sash', 'gold,bank'], ['helmet', 'Desert Wrap of Clear Sight', 'light,xp.timer'], ['amulet', 'Ninewells Water-Charm', 'xp,xp.habit,armor']],
+  [['gloves', 'Forager’s Gloves', 'mats,loot'], ['boots', 'Canopy Climbers', 'mobs,cdr'], ['weapon', 'Thessaly’s Longbow-Blade', 'boss,crit,mats']],
+  [['ring', 'Assessor’s Seal', 'xp.task,gold'], ['gloves', 'Dot’s Workshop Gloves', 'xp.task,mats'], ['armor', 'Ledgerton Field Plate', 'armor,xp.task,cdr']],
+  [['cape', 'Lantern-Keeper’s Cloak', 'light,xp@night'], ['ring', 'Moonstone of Waking', 'xp@morning,xp.timer'], ['helmet', 'Captain Hush’s Tricorn', 'xp,loot,cdr']],
+  [['boots', 'Summit Boots', 'mobs,armor'], ['amulet', 'Hermit’s Candle', 'light,xp'], ['shield', 'Shield of First Light', 'armor,xp,boss']],
 ];
 
 const build = (rows: Row[][], kind: 'story' | 'dungeon' | 'rep'): BossLoot[][] =>
@@ -147,7 +189,7 @@ export const ALL_LOOT: BossLoot[] = [...STORY_LOOT.flat(), ...DUNGEON_LOOT.flat(
 const BY_ID = new Map([...ALL_LOOT, ...REP_LOOT.flat()].map((x) => [x.id, x]));
 export const lootById = (id?: string) => (id ? BY_ID.get(id) : undefined);
 
-/** a story boss's table (the endless bosses after #36 reuse the original 36 tables) */
+/** a story boss's table (the endless bosses after the last story boss reuse the story tables) */
 export const storyTable = (bossIdx: number) => STORY_LOOT[bossIdx % STORY_LOOT.length];
 export const dungeonTable = (zone: number) => DUNGEON_LOOT[zone];
 
@@ -169,7 +211,7 @@ export const SIGNATURE_REPEAT = 0.08;
 export const RARE_PITY = 15;
 const PITY_STEP = 0.008;
 /** "s4" / "d2": which table an item or kill belongs to (story tables repeat for endless bosses) */
-export const tableKey = (kind: 'story' | 'dungeon', i: number) => (kind === 'story' ? `s${i % 36}` : `d${i}`);
+export const tableKey = (kind: 'story' | 'dungeon', i: number) => (kind === 'story' ? `s${i % STORY.length}` : `d${i}`);
 export const keyOfLoot = (id: string) => id.split('-')[0];
 /** chance the next kill drops this table's rare piece, after `dry` kills without it */
 export function rareChance(table: BossLoot[], dry: number) {
@@ -181,7 +223,7 @@ export function rareChance(table: BossLoot[], dry: number) {
 // ---- boss marks: per-zone tokens from boss kills, spent on the exact piece you want ----
 export const MARK_COST = { regular: 10, rare: 30 };
 export const MARKS = { first: 5, refight: 2, dungeon: 6 };
-export const markZone = (kind: 'story' | 'dungeon' | 'rep', i: number) => (kind === 'story' ? Math.min(11, Math.floor((i % 36) / 3)) : i);
+export const markZone = (kind: 'story' | 'dungeon' | 'rep', i: number) => (kind === 'story' ? Math.floor((i % STORY.length) / 3) : i);
 export const markCost = (l: BossLoot) => (l.rare ? MARK_COST.rare : MARK_COST.regular);
 /** chance of a second table roll on any boss kill */
 export const BONUS_ROLL = 0.2;

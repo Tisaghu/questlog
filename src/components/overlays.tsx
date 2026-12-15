@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { haptic, silenceBreak } from '../native';
 import { fmtClock, fmtTime, MIN } from '../time';
-import { maxHp, titleFor, xpToNext } from '../game';
+import { instItem, maxHp, titleFor, xpToNext } from '../game';
 import { Bar, Sheet, useNow } from './ui';
 import { DeedEditorSheet, Stepper } from './DeedEditor';
 import { parseDeed, parseDuration } from '../deeds';
 import { TopActions } from './Hub';
+import { GearIcon } from '../art/ItemArt';
 
 // ---------- count-up number ----------
 function CountUp({ to, prefix = '' }: { to: number; prefix?: string }) {
@@ -276,7 +277,9 @@ export function Celebration() {
             <div className="loot-rarity" style={{ color: ev.color }}>
               {ev.uq ? '★ Unique drop!' : '👑 Legendary drop!'}
             </div>
-            <div className="fanfare-icon">{ev.uq ? '★' : '👑'}</div>
+            <div className="fanfare-icon">
+              <LootArt uid={ev.uid} rim={ev.color} size={120} fallback={ev.uq ? '★' : '👑'} />
+            </div>
             <div className="celebrate-title" style={{ color: ev.color }}>
               {ev.name}
             </div>
@@ -300,7 +303,9 @@ export function Celebration() {
       <div className="celebrate-backdrop" onClick={shift}>
         {(ev.rarity === 'epic' || ev.rarity === 'legendary') && <Confetti count={60} />}
         <div className={`celebrate pop loot-pop r-${ev.rarity}`} style={{ ['--rc' as string]: ev.color }} onClick={(e) => e.stopPropagation()}>
-          <div className="loot-chest">🎁</div>
+          <div className="loot-chest">
+            <LootArt uid={ev.uid} rim={ev.color} size={88} fallback="🎁" />
+          </div>
           <div className="loot-rarity">{ev.rarity} loot!</div>
           <div className="celebrate-title" style={{ color: ev.color }}>
             {ev.name}
@@ -728,4 +733,12 @@ export function HeroStrip() {
       <TopActions />
     </div>
   );
+}
+
+/** the art for a dropped item, looked up in the bag by its id */
+function LootArt({ uid, rim, size, fallback }: { uid?: string; rim: string; size: number; fallback: string }) {
+  const hero = useStore((s) => s.hero);
+  const g = uid ? hero.inventory?.find((x) => x.uid === uid) : undefined;
+  if (!g) return <>{fallback}</>;
+  return <GearIcon it={instItem(g, hero.cls)} cls={hero.cls} rim={rim} size={size} fallback={fallback} />;
 }

@@ -19,14 +19,14 @@ export interface Spec {
   h?: { cls: Cls; t: number; wk?: number; no?: VSlot[] };
 }
 
-const BLK = '#020203';
+export const BLK = '#020203';
 type Tex = Material['tex'];
 let mk = 0;
-function body(c: string, tex: Tex = 'hammer'): Material {
+export function body(c: string, tex: Tex = 'hammer'): Material {
   return { name: 'cr' + c.slice(1) + tex, c: [mix(c, '#000000', 0.82), mix(c, '#000000', 0.45), c, mix(c, '#ffffff', 0.45)], tex, band: 0 };
 }
 
-interface C {
+export interface C {
   a: Art;
   s: Spec;
   m: Material;
@@ -36,11 +36,11 @@ interface C {
   glows: ReactNode[];
   mats: Material[];
 }
-const gl = (c: C, n: ReactNode) => {
+export const gl = (c: C, n: ReactNode) => {
   c.glows.push(<g key={'cg' + mk++}>{n}</g>);
   return n;
 };
-const eyes = (c: C, pts: Pt[], r = 3, col?: string) => (
+export const eyes = (c: C, pts: Pt[], r = 3, col?: string) => (
   <g>
     {pts.map(([x, y], i) => (
       <circle key={i} cx={x} cy={y} r={r + 1.2} fill={BLK} />
@@ -56,24 +56,24 @@ const eyes = (c: C, pts: Pt[], r = 3, col?: string) => (
   </g>
 );
 const slit = (c: C, x: number, y: number, w: number, tilt = 0) => gl(c, <path d={`M${x - w} ${y - tilt} L${x + w} ${y + tilt}`} stroke={c.g} strokeWidth="2.4" strokeLinecap="round" filter={c.a.url('glow')} />);
-const crown = (c: C, cx: number, top: number, w: number) => (
+export const crown = (c: C, cx: number, top: number, w: number) => (
   <g>
     <S a={c.a} d={`M${cx - w} ${top + 12} L${cx - w - 2} ${top} L${cx - w / 2} ${top + 7} L${cx} ${top - 6} L${cx + w / 2} ${top + 7} L${cx + w + 2} ${top} L${cx + w} ${top + 12}Z`} m={tierMat(6)} />
     {gl(c, <circle cx={cx} cy={top + 6} r="2.2" fill={c.g} filter={c.a.url('glow')} />)}
   </g>
 );
-const horns = (c: C, cx: number, y: number, spread: number, len: number, m: Material = tierMat(9)) => (
+export const horns = (c: C, cx: number, y: number, spread: number, len: number, m: Material = tierMat(9)) => (
   <g>
     {[-1, 1].map((s) => (
       <S key={s} a={c.a} d={`M${cx + s * spread} ${y} Q${cx + s * (spread + len * 0.6)} ${y - len * 0.3} ${cx + s * (spread + len * 0.5)} ${y - len} Q${cx + s * (spread + len * 0.2)} ${y - len * 0.4} ${cx + s * (spread - 6)} ${y - 2}Z`} m={m} sw={1} />
     ))}
   </g>
 );
-const wingD = (s: number, cx: number, y: number, span: number, h: number) => {
+export const wingD = (s: number, cx: number, y: number, span: number, h: number) => {
   const p = (x: number, yy: number) => `${f1(cx + s * x)} ${f1(y + yy)}`;
   return `M${p(4, 0)} Q${p(span * 0.4, -h)} ${p(span, -h * 0.9)} L${p(span * 0.92, -h * 0.4)} Q${p(span * 0.8, -h * 0.2)} ${p(span * 0.74, -h * 0.05)} Q${p(span * 0.6, -h * 0.2)} ${p(span * 0.5, h * 0.08)} Q${p(span * 0.36, -h * 0.08)} ${p(span * 0.26, h * 0.2)} Q${p(span * 0.14, h * 0.06)} ${p(4, h * 0.3)}Z`;
 };
-const wings = (c: C, cx: number, y: number, span: number, h: number, m: Material = c.m2) => (
+export const wings = (c: C, cx: number, y: number, span: number, h: number, m: Material = c.m2) => (
   <g>
     {[-1, 1].map((s) => (
       <g key={s}>
@@ -83,7 +83,7 @@ const wings = (c: C, cx: number, y: number, span: number, h: number, m: Material
     ))}
   </g>
 );
-const fangs = (cx: number, y: number, w: number, n = 2) => (
+export const fangs = (cx: number, y: number, w: number, n = 2) => (
   <g>
     {Array.from({ length: n }, (_, i) => {
       const x = cx - w + (2 * w * (i + 0.5)) / n;
@@ -91,7 +91,7 @@ const fangs = (cx: number, y: number, w: number, n = 2) => (
     })}
   </g>
 );
-const tentacle = (x0: number, y0: number, x1: number, y1: number, curl: number, w0: number) => {
+export const tentacle = (x0: number, y0: number, x1: number, y1: number, curl: number, w0: number) => {
   const mx = (x0 + x1) / 2 + curl;
   const my = (y0 + y1) / 2;
   const cx = x1 + (curl > 0 ? 7 : -7);
@@ -870,6 +870,51 @@ const A: Record<Arche, (c: C) => ReactNode> = {
 // who is who
 // =============================================================================================
 export const CREATURES: Record<string, Spec> = {
+  // ---- Act II story bosses ----
+  'The Siren of Someday': { k: 'robed', c: '#1f6f6a', g: '#5eead4', f: ['ghost', 'notes'] },
+  'Driftwood Colossus': { k: 'golem', c: '#5a4632', g: '#2dd4bf', f: ['pipes'] },
+  'Admiral Overcommit': { k: 'knight', c: '#134e4a', g: '#2dd4bf', h: { cls: 'rogue', t: 15, wk: 1 } },
+  'The Mirage of Comparison': { k: 'eye', c: '#6b4a12', g: '#fbbf24', f: ['mirror'] },
+  'The Riddling Sphinx': { k: 'beast', c: '#a0782e', g: '#fde047', f: ['crown'] },
+  'The Hourglass Tyrant': { k: 'golem', c: '#7a4a12', g: '#f59e0b', f: ['gears', 'visor'] },
+  'The Overwhelm Hydra': { k: 'wyrm', c: '#3f6212', g: '#a3e635', f: ['crest', 'fins'] },
+  'Queen of Thorns': { k: 'robed', c: '#7f1d3a', g: '#fb7185', f: ['crown', 'staff'] },
+  'The Rot Beneath': { k: 'slime', c: '#3f5212', g: '#bef264' },
+  'The Perfectionist Engine': { k: 'golem', c: '#6b7280', g: '#e2e8f0', f: ['gears', 'pipes', 'visor'] },
+  'Lady Flawless': { k: 'knight', c: '#e2e8f0', g: '#f0f9ff', h: { cls: 'mage', t: 16, wk: 1 } },
+  'The Endless Revision': { k: 'robed', c: '#475569', g: '#cbd5e1', f: ['scroll', 'notes'] },
+  'The Daydream Leviathan': { k: 'whale', c: '#4c1d95', g: '#e9d5ff', f: ['stars'] },
+  'Mother of Maybes': { k: 'spider', c: '#3b0764', g: '#d8b4fe' },
+  'The Sandman Unbound': { k: 'wraith', c: '#4c1d95', g: '#c4b5fd', f: ['chains'] },
+  'Herald of Yesterday': { k: 'knight', c: '#9f1239', g: '#fda4af', h: { cls: 'warrior', t: 17, wk: 3 } },
+  'The Comfort Colossus': { k: 'brute', c: '#9f1239', g: '#fecdd3', f: ['fur'] },
+  'Your Old Self': { k: 'knight', c: '#1e1b2e', g: '#ffffff', h: { cls: 'none', t: 19, wk: 0 } },
+  // Act II dungeon bosses
+  'The Broken Oath': { k: 'wraith', c: '#115e59', g: '#5eead4', f: ['chains'] },
+  'The Sleepless Pharaoh': { k: 'skeleton', c: '#a16207', g: '#fde047', f: ['sword'] },
+  'The Many-Mouthed Bloom': { k: 'kraken', c: '#9f1239', g: '#a3e635' },
+  'Grand Inspector Vex': { k: 'knight', c: '#334155', g: '#e2e8f0', h: { cls: 'mage', t: 17, wk: 2 } },
+  'The Dreamer Who Never Wakes': { k: 'slime', c: '#6d28d9', g: '#e9d5ff', f: ['sleepy', 'crown'] },
+  'The Ouroboros of Habit': { k: 'serpent', c: '#9f1239', g: '#fda4af', f: ['runes'] },
+  // Act II mobs
+  'Riptide Sirens': { k: 'wraith', c: '#0f766e', g: '#5eead4' },
+  'Shardback Crabs': { k: 'crab', c: '#0f766e', g: '#99f6e4' },
+  'Wreck Ghouls': { k: 'skeleton', c: '#3f5f5a', g: '#5eead4', f: ['weed'] },
+  'Mirage Stalkers': { k: 'beast', c: '#b08a3a', g: '#fde68a', f: ['shadow'] },
+  'Scarab Swarms': { k: 'beetle', c: '#1e3a5f', g: '#fbbf24' },
+  'Dune Wurms': { k: 'serpent', c: '#a0782e', g: '#fde047' },
+  'Strangler Vines': { k: 'kraken', c: '#3f6212', g: '#bef264' },
+  'Spore Hulks': { k: 'brute', c: '#5f4a32', g: '#a3e635' },
+  'Thorn Panthers': { k: 'beast', c: '#2f4a1a', g: '#a3e635', f: ['shadow'] },
+  'Polish Drones': { k: 'eye', c: '#64748b', g: '#e2e8f0' },
+  'Gilded Sentinels': { k: 'golem', c: '#8a6a2a', g: '#fde68a', f: ['visor'] },
+  'Inspector Wraiths': { k: 'wraith', c: '#475569', g: '#e2e8f0' },
+  'Lullaby Moths': { k: 'bat', c: '#6d28d9', g: '#e9d5ff', f: ['sleepy'] },
+  'Dream Eaters': { k: 'shark', c: '#3b0764', g: '#d8b4fe' },
+  Sleepwalkers: { k: 'robed', c: '#4c1d95', g: '#c4b5fd', f: ['ghost'] },
+  'Echoes of Yesterday': { k: 'wraith', c: '#3a3a44', g: '#fda4af' },
+  'Comfort Golems': { k: 'golem', c: '#7f1d3a', g: '#fecdd3' },
+  'Dawn Wardens': { k: 'knight', c: '#9f1239', g: '#fecdd3', h: { cls: 'warrior', t: 15, wk: 3 } },
   // story bosses
   'Slime of Sloth': { k: 'slime', c: '#3f9f62', g: '#bef264', f: ['sleepy', 'crown'] },
   'Goblin Procrastinator': { k: 'goblin', c: '#5f8f2e', g: '#facc15', f: ['dagger', 'rags'] },
@@ -972,7 +1017,7 @@ export function Creature({ name, size = 96, color, ring = true }: { name: string
   const rim = s.g ?? color ?? '#ffffff';
   const mats = [m, m2, body('#e2e8f0'), body('#1a1a1a', 'wood'), ...[0, 1, 2, 3, 4, 5, 6, 9].map(tierMat)];
   return (
-    <svg viewBox="0 0 200 200" width={size} height={size} className="creature">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width={size} height={size} className="creature">
       <MatDefs a={a} mats={mats} rim={rim} w={200} h={200} />
       <defs>
         <radialGradient id={`${a.u}-bg`} cx="0.5" cy="0.45" r="0.5">
@@ -999,7 +1044,7 @@ function HeroCreature({ a, s, size, ring }: { a: Art; s: Spec; size: number; rin
   const rim = s.g ?? '#ffffff';
   const k = 0.5;
   return (
-    <svg viewBox="0 0 200 200" width={size} height={size} className="creature">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width={size} height={size} className="creature">
       <defs>
         <radialGradient id={`${a.u}-bg`} cx="0.5" cy="0.45" r="0.5">
           <stop offset="0" stopColor={rim} stopOpacity="0.3" />

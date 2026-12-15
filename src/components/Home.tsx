@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { useStore } from '../store';
 import type { Hero, Task } from '../types';
 import { MATS } from '../crafting';
-import { petEmoji } from '../pets';
+import { petStage } from '../pets';
 import {
   BUILDINGS, DECOR, EPIC_MIN_SUBTASKS, MAX_BLEVEL, TROPHY_SLOTS, buildingById, epicReward, homeOf, pending, production, upgradeCostB, type BuildingId,
 } from '../homestead';
@@ -11,6 +11,7 @@ import { haptic } from '../native';
 import { fmtDate } from '../time';
 import { Bar, Empty, Sheet, useNow } from './ui';
 import { PinButton } from './Pin';
+import { PetArt } from '../art/pets';
 
 /** the current hour (sky colour); dev: #hour=22 */
 function useNowHour() {
@@ -290,7 +291,7 @@ export function HomeScene({ onPick }: { onPick: (id: BuildingId) => void }) {
           <Building id={id} lv={home.lv[id] ?? 0} hour={hour} />
         </g>
       ))}
-      {pet && <E p={{ x: 214, y: 172 }} s={16} c={petEmoji(pet)} />}
+      {pet && <g transform="translate(198 146)" className="home-pet"><PetArt sp={pet.sp} stage={petStage(pet.level)} size={32} ring={false} /></g>}
       {(['garden', 'mine', 'vault'] as BuildingId[]).map((id) => {
         const pd = pending(hero, id);
         if (!Object.keys(pd.got).length) return null;

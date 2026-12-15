@@ -6,7 +6,7 @@ import { bossAt, heroPower, slotsFor, titleFor } from '../game';
 import { WEAPON_KINDS, affixText, weaponKind } from '../gear';
 import { ZONES, currentZone, dungeonBossPower, mechText, powerFactor, zonePower, zoneRating } from '../world';
 import { MATS, RECIPES, STAT_MAT, canAfford, costText, type Recipe } from '../crafting';
-import { EGG, PET_MAX, petBonusText, petEmoji, petForm, petStage, petXpToNext, speciesById, type Pet } from '../pets';
+import { EGG, PET_MAX, petBonusText, petForm, petStage, petXpToNext, speciesById, type Pet } from '../pets';
 import { FLOOR_TEXT, bossHp, dungeonOf, floorNeed } from '../dungeons';
 import { darkBase, darkPerMin, newShadow, shadowName, weekScore } from '../shadow';
 import { CHESTS, REROLL_BOUNTY, bountyText, progress, type Bounty, type ChestTier } from '../bounties';
@@ -20,6 +20,8 @@ import { LootTableSheet } from './Loot';
 import { TOWNS, repRank } from '../town';
 import { BEASTS, BEAST_STEPS } from '../bestiary';
 import { Creature } from '../art/creatures';
+import { PetArt } from '../art/pets';
+import { PetIcon } from '../art/CreatureIcon';
 export { TownCard } from './Town';
 
 const hm = (ms: number) => {
@@ -403,7 +405,7 @@ function PetRow({ p, active, onPick, onRename }: { p: Pet; active?: boolean; onP
   const stage = petStage(p.level);
   return (
     <div className={`pet-row ${active ? 'active' : ''}`} style={{ ['--pc' as string]: sp.color }}>
-      <span className={`pet-emoji st${stage}`}>{petEmoji(p)}</span>
+      <span className={`pet-emoji st${stage}`}><PetIcon sp={p.sp} stage={stage} size={52} /></span>
       <div className="grow">
         <div className="row between">
           <b onClick={() => {
@@ -431,7 +433,7 @@ export function PetBuddy() {
   if (!p) return null;
   return (
     <div className={`pet-buddy st${petStage(p.level)}`} style={{ ['--pc' as string]: speciesById(p.sp).color }} title={`${p.name} · Lv ${p.level}`}>
-      <span>{petEmoji(p)}</span>
+      <span><PetArt sp={p.sp} stage={petStage(p.level)} size={[46, 56, 64][petStage(p.level)]} ring={false} /></span>
       <small>{p.level}</small>
     </div>
   );

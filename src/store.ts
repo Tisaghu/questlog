@@ -13,7 +13,7 @@ import type {
   Session, SessionRewards, EquipSlot, Slot, StatKey, Task, Toast,
 } from './types';
 import {
-  ACHIEVEMENTS, AchCtx, DEED_XP, DEFAULT_DEEDS, DIFFICULTY_XP, HABIT_XP, MAX_LEVEL, MILESTONES_H, NOTE_XP,
+  ACHIEVEMENTS, AchCtx, BOSSES, DEED_XP, DEFAULT_DEEDS, DIFFICULTY_XP, HABIT_XP, MAX_LEVEL, MILESTONES_H, NOTE_XP,
   BODY_MSG, bodyStage, heroPower, POTION, SUBTASK_XP, TRAIN, TRAIN_PER_POINT, bossAt, guessStat, critChance, gearScore, instItem, isClearUpgrade, itemPower, placeFor, foundKeys, itemById, legendaryItem, maxHp,
   monthlyGoal, titleFor, totalStats, weeklyGoal, xpToNext,
 } from './game';
@@ -509,14 +509,14 @@ function addGear(d: Draft, g: GearInst, announce: boolean, from?: string) {
     const lines = [Object.entries(it.stats).map(([k, v]) => `+${v} ${k}`).join(' · ')];
     const bd = lootById(g.bd);
     if (bd?.rare) lines.push(`🌟 A rare chase piece${g.rq != null ? ` · roll ${g.rq}%` : ''}`);
-    (d.big ??= []).push({ kind: 'loot', name: it.name, rarity: g.rarity, icon: '', color: RARITY[g.rarity].color, lines, big: true, from, uq: !!g.uq });
+    (d.big ??= []).push({ kind: 'loot', name: it.name, rarity: g.rarity, icon: '', color: RARITY[g.rarity].color, lines, big: true, from, uq: !!g.uq, uid: g.uid });
     return it;
   }
   if (!announce) return it;
   const ri = RARITIES.indexOf(g.rarity);
   if (ri >= 2) {
     const lines = [Object.entries(it.stats).map(([k, v]) => `+${v} ${k}`).join(' · ')];
-    d.events.push({ kind: 'loot', name: it.name, rarity: g.rarity, icon: '', color: RARITY[g.rarity].color, lines });
+    d.events.push({ kind: 'loot', name: it.name, rarity: g.rarity, icon: '', color: RARITY[g.rarity].color, lines, uid: g.uid });
   } else (d.notes ??= []).push(`🎁 Found ${RARITY[g.rarity].name.toLowerCase()} loot: ${it.name}`);
   return it;
 }
@@ -993,7 +993,7 @@ function hitBoss(d: Draft, dmg: number) {
   d.xpByDay[k] = (d.xpByDay[k] ?? 0) + bxp;
   h.bossKills = { ...(h.bossKills ?? {}), [t.i]: (h.bossKills?.[t.i] ?? 0) + 1 };
   questTick(d, { boss: 1 });
-  addRep(d, Math.min(ZONES.length - 1, Math.floor((t.i % 36) / 3)), t.refight ? REP.refight : REP.boss);
+  addRep(d, Math.min(ZONES.length - 1, Math.floor((t.i % BOSSES.length) / 3)), t.refight ? REP.refight : REP.boss);
   if (t.refight) {
     h.refight = { i: t.i, dmg: 0 };
     lines.push('🔁 It rises again: keep fighting, or go back to the story');

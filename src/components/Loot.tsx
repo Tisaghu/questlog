@@ -13,6 +13,8 @@ import { ZONES, bossPower, powerFactor } from '../world';
 import { haptic } from '../native';
 import { Bar, Info, Sheet } from './ui';
 import { Creature } from '../art/creatures';
+import { GemArt } from '../art/GemArt';
+import { CreatureIcon } from '../art/CreatureIcon';
 
 const SRC_NAME: Record<string, string> = { timer: 'tracked time', task: 'quests', habit: 'habits', deed: 'deeds', note: 'notes' };
 /** "+8–14% XP from quests" */
@@ -242,7 +244,7 @@ function RefightSheet({ onClose }: { onClose: () => void }) {
           const saved = hero.refightProg?.[i];
           return (
             <div key={i} className={`shop-item ${on ? 'sel' : ''}`}>
-              <span className="codex-art"><Creature name={b.name} size={46} ring={false} /></span>
+              <span className="codex-art"><CreatureIcon name={b.name} size={46} fallback={b.icon} /></span>
               <div className="grow">
                 <b>{b.name}</b>
                 <div className="small muted">
@@ -289,7 +291,7 @@ export function SocketRow({ uid }: { uid: string }) {
         <button key={i} className={`socket ${gid ? 'full' : ''}`} style={gid ? { borderColor: parseGem(gid)?.info.color } : undefined} onClick={() => (gid ? (unsocketGem(uid, i), haptic.tap()) : setPick(i))}>
           {gid ? (
             <>
-              {gemEmoji(gid)} <span className="small">{gemText(gid)}</span> <span className="small muted">✕</span>
+              <GemArt id={gid} size={18} /> <span className="small">{gemText(gid)}</span> <span className="small muted">✕</span>
             </>
           ) : (
             <span className="small muted">◯ Empty socket</span>
@@ -334,7 +336,7 @@ function GemPicker({ onClose, onPick }: { onClose: () => void; onPick: (gem: str
       <div className="shop-list">
         {list.map(([id, n]) => (
           <button key={id} className="shop-item" onClick={() => onPick(id)}>
-            <span className="codex-icon">{gemEmoji(id)}</span>
+            <span className="codex-icon"><GemArt id={id} size={28} /></span>
             <div className="grow">
               <b style={{ color: parseGem(id)?.info.color }}>{gemName(id)}</b>
               <div className="small muted">{gemText(id)}</div>
@@ -369,7 +371,7 @@ export function GemsCard() {
           const n = list.filter(([id]) => id.startsWith(`${t}:`)).reduce((a, [, c]) => a + c, 0);
           return (
             <span key={t} className={`gem-chip ${n ? '' : 'dim'}`} title={GEMS[t].name}>
-              {GEMS[t].emoji} {n}
+              <GemArt type={t} q={2} size={16} /> {n}
             </span>
           );
         })}
@@ -385,7 +387,7 @@ export function GemsCard() {
             const can = n >= 3 && p.q < GEM_MAXQ;
             return (
               <div key={id} className="shop-item">
-                <span className="codex-icon">{p.info.emoji}</span>
+                <span className="codex-icon"><GemArt id={id} size={28} /></span>
                 <div className="grow">
                   <b style={{ color: p.info.color }}>{gemName(id)}</b>
                   <div className="small muted">

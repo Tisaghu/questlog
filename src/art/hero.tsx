@@ -34,6 +34,8 @@ export interface X {
   fx: ReactNode[];
   /** enemies: glowing eyes / visor in this color */
   eye?: string;
+  /** townsfolk: force a beard on or off (default: by class) */
+  beard?: 'short' | 'long' | false;
 }
 
 export const BLK = '#020203';
@@ -967,9 +969,9 @@ export function head(x: X): ReactNode {
     }
     out.push(<path key="brow" d={H('M-11.4 -5.6 L-3 -3.6 M11.4 -5.6 L3 -3.6')} stroke={dark(x.hair, 0.3)} strokeWidth="2" strokeLinecap="round" />);
     // facial hair
-    if (k === 'warrior' || k === 'none') out.push(<S key="beard" a={a} d={H('M-15 0 Q-14 16 0 21.5 Q14 16 15 0 Q12.5 8.4 7 9.4 Q3 8.2 0 8.6 Q-3 8.2 -7 9.4 Q-12.5 8.4 -15 0Z')} m="hair" hair={x.hair} sw={0.8} />);
+    if (x.beard === 'short' || (x.beard === undefined && (k === 'warrior' || k === 'none'))) out.push(<S key="beard" a={a} d={H('M-15 0 Q-14 16 0 21.5 Q14 16 15 0 Q12.5 8.4 7 9.4 Q3 8.2 0 8.6 Q-3 8.2 -7 9.4 Q-12.5 8.4 -15 0Z')} m="hair" hair={x.hair} sw={0.8} />);
     if (k === 'warrior' || k === 'none') out.push(<path key="lip" d={H('M-4.4 12.4 Q0 13.8 4.4 12.4')} stroke={BLK} strokeWidth="1" fill="none" />);
-    if (k === 'mage') out.push(<S key="beard" a={a} d={H('M-12 6 Q-10 14 -6 14 Q0 12.6 6 14 Q10 14 12 6 Q14 20 6 34 Q0 44 -6 34 Q-14 20 -12 6Z')} m="hair" hair={x.hair} sw={0.8} />);
+    if (x.beard === 'long' || (x.beard === undefined && k === 'mage')) out.push(<S key="beard" a={a} d={H('M-12 6 Q-10 14 -6 14 Q0 12.6 6 14 Q10 14 12 6 Q14 20 6 34 Q0 44 -6 34 Q-14 20 -12 6Z')} m="hair" hair={x.hair} sw={0.8} />);
     if (k === 'druid') out.push(<path key="paint" d={H('M-12 2.6 L-4.6 3.8 M-12.4 5.4 L-5.4 6.4 M12 2.6 L4.6 3.8 M12.4 5.4 L5.4 6.4')} stroke="#3f8f3a" strokeWidth="1.1" />);
     // hair on top (when not hidden by headgear)
     const capped = hm.on && (k === 'warrior' || k === 'none' || k === 'rogue' || k === 'mage');

@@ -97,11 +97,47 @@ export const ZONES: Zone[] = [
     mobs: [['Royal Guards', '💂'], ['Doubt Knights', '♞'], ['Gargoyles', '🦇']],
     dungeon: { name: 'The Throne of Excuses', emoji: '👑', boss: 'The Excuse King', bossEmoji: '🤴', mech: { t: 'enrage' } },
   },
+  {
+    id: 12, name: 'The Shattered Coast', emoji: '🏝️', level: 132, color: '#2dd4bf', mat: 'shard',
+    blurb: 'Past the Citadel the land breaks into islands. The tide keeps washing up every promise you ever broke.',
+    mobs: [['Riptide Sirens', '🧜'], ['Shardback Crabs', '🦀'], ['Wreck Ghouls', '🧟']],
+    dungeon: { name: 'The Sunken Promise', emoji: '⚓', boss: 'The Broken Oath', bossEmoji: '⛓️', mech: { t: 'regen' } },
+  },
+  {
+    id: 13, name: 'The Mirage Dunes', emoji: '🏜️', level: 143, color: '#f59e0b', mat: 'sandglass',
+    blurb: 'Every horizon shows someone doing better than you. None of it is real, and the sand never ends.',
+    mobs: [['Mirage Stalkers', '🐆'], ['Scarab Swarms', '🪲'], ['Dune Wurms', '🪱']],
+    dungeon: { name: 'The Tomb of Lost Hours', emoji: '⏳', boss: 'The Sleepless Pharaoh', bossEmoji: '🧟‍♂️', mech: { t: 'enrage' } },
+  },
+  {
+    id: 14, name: 'The Tangled Wilds', emoji: '🌴', level: 155, color: '#84cc16', mat: 'vine',
+    blurb: 'A jungle that grows a new vine for every task you add. Cut one and two grow back.',
+    mobs: [['Strangler Vines', '🌿'], ['Spore Hulks', '🍄'], ['Thorn Panthers', '🐆']],
+    dungeon: { name: 'The Root Labyrinth', emoji: '🌳', boss: 'The Many-Mouthed Bloom', bossEmoji: '🌺', mech: { t: 'shield' } },
+  },
+  {
+    id: 15, name: 'The Gilded Foundry', emoji: '⚖️', level: 167, color: '#cbd5e1', mat: 'alloy',
+    blurb: 'A city of flawless machines that never ship anything. Everything here is almost ready.',
+    mobs: [['Polish Drones', '🛸'], ['Gilded Sentinels', '🗿'], ['Inspector Wraiths', '👻']],
+    dungeon: { name: 'The Proving Grounds', emoji: '📏', boss: 'Grand Inspector Vex', bossEmoji: '🧐', mech: { t: 'weak', stat: 'WIS' } },
+  },
+  {
+    id: 16, name: 'The Dreamsea', emoji: '🌙', level: 179, color: '#c084fc', mat: 'dream',
+    blurb: 'A warm, glittering sea of daydreams. Sail it too long and you forget you had somewhere to be.',
+    mobs: [['Lullaby Moths', '🦋'], ['Dream Eaters', '🐡'], ['Sleepwalkers', '🧍']],
+    dungeon: { name: 'The Unwaking Palace', emoji: '🏯', boss: 'The Dreamer Who Never Wakes', bossEmoji: '😴', mech: { t: 'regen' } },
+  },
+  {
+    id: 17, name: 'The Dawnspire', emoji: '🌄', level: 190, color: '#fb7185', mat: 'dawn',
+    blurb: 'The mountain at the edge of morning. At the top waits the enemy you’ve always known: who you used to be.',
+    mobs: [['Echoes of Yesterday', '👤'], ['Comfort Golems', '🛋️'], ['Dawn Wardens', '🛡️']],
+    dungeon: { name: 'The Last Sunrise', emoji: '🌅', boss: 'The Ouroboros of Habit', bossEmoji: '🐍', mech: { t: 'weak', stat: 'VIT' } },
+  },
 ];
 
 export const ZONE_NAMES = ZONES.map((z) => z.name);
 
-/** the bosses for zones 8-11 (zones 0-7 use the original 24) */
+/** the bosses for zones 8 and up (zones 0-7 use the original 24) */
 export const EXTRA_BOSSES: [name: string, icon: string, color: string, slot: 'weapon' | 'helmet' | 'armor' | 'shield' | 'boots' | 'cape', drop: string][] = [
   ['Prism Basilisk', '🦎', '#22d3ee', 'weapon', 'Refraction Blade'],
   ['The Hollow Choir', '🎶', '#67e8f9', 'helmet', 'Crown of Clarity'],
@@ -115,6 +151,25 @@ export const EXTRA_BOSSES: [name: string, icon: string, color: string, slot: 'we
   ['Captain of the Guard', '💂', '#fde047', 'shield', 'Citadel Wall'],
   ['The Doubt Knight', '♞', '#facc15', 'boots', 'Steps of Certainty'],
   ['The Excuse King', '🤴', '#fef08a', 'weapon', 'Crown-Breaker'],
+  // ---- Act II: beyond the Citadel ----
+  ['The Siren of Someday', '🧜‍♀️', '#2dd4bf', 'helmet', 'Circlet of Right Now'],
+  ['Driftwood Colossus', '🪵', '#14b8a6', 'armor', 'Anchorheart Plate'],
+  ['Admiral Overcommit', '🏴‍☠️', '#0d9488', 'weapon', 'The Admiral’s No'],
+  ['The Mirage of Comparison', '🪞', '#fbbf24', 'cape', 'Veil of Your Own Path'],
+  ['The Riddling Sphinx', '🦁', '#d97706', 'helmet', 'Sphinx-Crown of Answers'],
+  ['The Hourglass Tyrant', '⌛', '#b45309', 'boots', 'Sandsteps of the Present'],
+  ['The Overwhelm Hydra', '🐉', '#65a30d', 'shield', 'Hydrascale Ward'],
+  ['Queen of Thorns', '🌹', '#be123c', 'weapon', 'Thornqueen’s Briar'],
+  ['The Rot Beneath', '🦠', '#4d7c0f', 'armor', 'Heartwood Hauberk'],
+  ['The Perfectionist Engine', '⚙️', '#94a3b8', 'helmet', 'Good-Enough Helm'],
+  ['Lady Flawless', '💎', '#e2e8f0', 'cape', 'Mantle of Done'],
+  ['The Endless Revision', '📝', '#64748b', 'weapon', 'The Final Edit'],
+  ['The Daydream Leviathan', '🐋', '#a855f7', 'boots', 'Wakewalkers'],
+  ['Mother of Maybes', '🕸️', '#9333ea', 'shield', 'Ward of Definitely'],
+  ['The Sandman Unbound', '💤', '#7e22ce', 'armor', 'Dawnbreaker Plate'],
+  ['Herald of Yesterday', '📯', '#fda4af', 'shield', 'Bulwark of Today'],
+  ['The Comfort Colossus', '🛋️', '#f43f5e', 'helmet', 'Helm of the Hard Road'],
+  ['Your Old Self', '🪞', '#ffffff', 'weapon', 'Blade of Who You Became'],
 ];
 
 export const zoneOf = (i: number) => ZONES[Math.max(0, Math.min(ZONES.length - 1, i))];

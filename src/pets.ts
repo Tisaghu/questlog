@@ -60,6 +60,12 @@ export const ZONE_PETS: Species[] = [
   { id: 'drakelet', name: 'Drakelet', stages: ['🥚', '🦎', '🐉'], stageNames: ['Egglet', 'Drakelet', 'Ember Drake'], stat: 'VIT', rarity: 'mythic', fx: { k: 'armor', per: 0.3 }, color: '#ef4444' },
   { id: 'starfry', name: 'Starfry', stages: ['🐠', '🐬', '🐋'], stageNames: ['Starfry', 'Star Dolphin', 'Star Whale'], stat: 'INT', rarity: 'mythic', fx: { k: 'xp', per: 0.45 }, color: '#a78bfa' },
   { id: 'gryphling', name: 'Gryphling', stages: ['🐥', '🦅', '🦁'], stageNames: ['Gryphling', 'Gryphon', 'Royal Gryphon'], stat: 'STR', rarity: 'mythic', fx: { k: 'boss', per: 1 }, color: '#fde047' },
+  { id: 'shellfin', name: 'Shellfin', stages: ['🐢', '🐢', '🌊'], stageNames: ['Shellet', 'Shellfin', 'Tide Tortoise'], stat: 'WIS', rarity: 'mythic', fx: { k: 'mobs', per: 1.6 }, color: '#2dd4bf' },
+  { id: 'dunefox', name: 'Dune Fox', stages: ['🦊', '🦊', '🏜️'], stageNames: ['Dune Kit', 'Fennec', 'Mirage Fox'], stat: 'VIT', rarity: 'mythic', fx: { k: 'gold', per: 1.1 }, color: '#f59e0b' },
+  { id: 'thornkit', name: 'Thornkit', stages: ['🐈', '🐆', '🐆'], stageNames: ['Thorn Cub', 'Thorn Panther', 'Verdant Stalker'], stat: 'STR', rarity: 'mythic', fx: { k: 'boss', per: 1.1 }, color: '#84cc16' },
+  { id: 'brassowl', name: 'Brass Owl', stages: ['🐣', '🦉', '🦉'], stageNames: ['Cogwlet', 'Brass Owl', 'Clockwork Oracle'], stat: 'INT', rarity: 'mythic', fx: { k: 'xp', per: 0.35, src: ['task'] }, color: '#cbd5e1' },
+  { id: 'moonmare', name: 'Moonmare', stages: ['🐴', '🦄', '🦄'], stageNames: ['Dreamfoal', 'Moonmare', 'Starlit Nightmare'], stat: 'WIS', rarity: 'mythic', fx: { k: 'xp', per: 0.35, src: ['timer'] }, color: '#c084fc' },
+  { id: 'dawnling', name: 'Dawnling', stages: ['🐤', '🐦', '🐦‍🔥'], stageNames: ['Dawnchick', 'Sunbird', 'Herald of Dawn'], stat: 'VIT', rarity: 'mythic', fx: { k: 'xp', per: 0.55 }, color: '#fb7185' },
 ];
 export const speciesById = (id: string) => SPECIES.find((s) => s.id === id) ?? ZONE_PETS.find((s) => s.id === id) ?? SPECIES[0];
 

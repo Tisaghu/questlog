@@ -278,7 +278,7 @@ export type CelebrationEvent =
   | { kind: 'achievement'; name: string; desc: string; icon: string }
   | { kind: 'boss'; name: string; icon: string; xp: number; gold: number; drop?: string; lines?: string[]; refight?: boolean }
   | { kind: 'knockout'; goldLost: number }
-  | { kind: 'loot'; name: string; rarity: import('./gear').Rarity; icon: string; color: string; lines: string[]; big?: boolean; from?: string; uq?: boolean }
+  | { kind: 'loot'; name: string; rarity: import('./gear').Rarity; icon: string; color: string; lines: string[]; big?: boolean; from?: string; uq?: boolean; uid?: string }
   | { kind: 'adventure'; title: string; emoji: string; xp: number; gold: number; loot?: string; lootColor?: string }
   | { kind: 'ascend'; n: number }
   | {

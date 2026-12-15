@@ -1,6 +1,6 @@
 // Random gear drops.
 import type { Hero, Slot } from './types';
-import { TIERS, itemById, legendaryItem } from './game';
+import { BOSSES, TIERS, itemById, legendaryItem } from './game';
 import { RARITIES, RARITY, rollAffixes, rollFixedAffixes, rollRarity, setFor, zoneSet, type GearInst, type Rarity } from './gear';
 import type { BossLoot } from './bossloot';
 import { rollSockets } from './gems';
@@ -72,7 +72,7 @@ const sockets = (ri: number, rnd: () => number) => {
 
 /** gear tier of a story boss's loot (bosses past #36 drop top-tier gear) */
 export function storyLootTier(bossIdx: number) {
-  if (bossIdx >= 36) return TIERS.length - 1;
+  if (bossIdx >= BOSSES.length) return TIERS.length - 1;
   const z = ZONES[Math.min(ZONES.length - 1, Math.floor(bossIdx / 3))];
   return tierForLevel(z.level + 4 + (bossIdx % 3) * 3);
 }

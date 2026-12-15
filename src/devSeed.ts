@@ -437,6 +437,10 @@ export function devHash() {
       log('ERROR', String(e), (e as Error).stack);
     }
   }
+  if (p.has('act2')) {
+    const h = useStore.getState().hero;
+    useStore.setState({ hero: { ...h, level: 170, xp: 0, bossIndex: 46, bossDmg: 0, zone: 15 } });
+  }
   if (p.has('grind')) {
     const h = useStore.getState().hero;
     const t = storyTable(4);

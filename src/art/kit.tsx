@@ -1,7 +1,11 @@
 // Shared art kit for the "lit silhouette" style: lighting, materials, textures and shape helpers.
 // Everything is lit from the upper right: the figure fades into shadow on the left and a thin
 // rim of colored light traces its lit edge. Glowing bits are drawn again on top of the shadow.
-import { useId, type ReactNode } from 'react';
+import { createContext, useContext, useId, type ReactNode } from 'react';
+
+/** item icons: the body, hair and plain clothes render as a dark mannequin so the item stands out */
+export const GhostCtx = createContext(false);
+export const GHOST: Material = { name: 'ghost', c: ['#040306', '#0b0a10', '#16141d', '#25222e'], tex: 'bone', band: 0 };
 
 export type Pt = [number, number];
 
@@ -46,6 +50,12 @@ export const TIER_MAT: Material[] = [
   { name: 'Celestial', c: ['#0f0c04', '#5b4c1c', '#d9c06a', '#fffbe0'], tex: 'sun', glow: '#fef08a', band: 2 },
   { name: 'Void', c: ['#030108', '#120626', '#3b1660', '#e879f9'], tex: 'void', glow: '#ec4899', band: 2 },
   { name: 'Eternal', c: ['#0d0d12', '#5d6070', '#d7dbe8', '#ffffff'], tex: 'prism', glow: '#ffffff', band: 2 },
+  { name: 'Abyssal', c: ['#010807', '#0b2e2c', '#1f7a72', '#8ff5e6'], tex: 'glass', glow: '#2dd4bf', band: 2 },
+  { name: 'Seraphic', c: ['#140a0c', '#6b3a44', '#e8b4bc', '#fff1f3'], tex: 'polish', glow: '#fecdd3', band: 2 },
+  { name: 'Primordial', c: ['#0a0503', '#2a140a', '#6b3a1e', '#ffb36b'], tex: 'hammer', glow: '#fb923c', band: 2 },
+  { name: 'Mythic', c: ['#02100a', '#0b3d2a', '#1f9a6a', '#fde68a'], tex: 'crystal', glow: '#34d399', band: 2 },
+  { name: 'Ascendant', c: ['#05041a', '#25236b', '#7c83e8', '#e0e7ff'], tex: 'star', glow: '#a5b4fc', band: 2 },
+  { name: 'Transcendent', c: ['#14110a', '#7a6a3a', '#f2e6b8', '#ffffff'], tex: 'prism', glow: '#fef3c7', band: 2 },
 ];
 /** a material for a tier; tiers past the list keep the top one */
 export const tierMat = (t: number) => TIER_MAT[Math.max(0, Math.min(TIER_MAT.length - 1, t))];
@@ -90,7 +100,7 @@ export function useArt(): Art {
 }
 
 /** gradient + texture defs for a set of materials and fabrics */
-export function MatDefs({ a, mats, rim, w, h, y = 0 }: { a: Art; mats: Material[]; rim: string; w: number; h: number; y?: number }) {
+export function MatDefs({ a, mats, rim, w, h, y = 0, x = 0 }: { a: Art; mats: Material[]; rim: string; w: number; h: number; y?: number; x?: number }) {
   const u = a.u;
   const seen = new Set<string>();
   const list = mats.filter((m) => (seen.has(m.name) ? false : (seen.add(m.name), true)));
@@ -102,8 +112,8 @@ export function MatDefs({ a, mats, rim, w, h, y = 0 }: { a: Art; mats: Material[
         <stop offset="0.45" stopColor="#fff" stopOpacity="0.3" />
         <stop offset="0.8" stopColor="#fff" stopOpacity="1" />
       </linearGradient>
-      <mask id={`${u}-lit`} maskUnits="userSpaceOnUse" x="0" y={y} width={w} height={h}>
-        <rect y={y} width={w} height={h} fill={`url(#${u}-litG)`} />
+      <mask id={`${u}-lit`} maskUnits="userSpaceOnUse" x={x} y={y} width={w} height={h}>
+        <rect x={x} y={y} width={w} height={h} fill={`url(#${u}-litG)`} />
       </mask>
       {/* whole-figure shadow */}
       <filter id={`${u}-black`}>
@@ -115,8 +125,8 @@ export function MatDefs({ a, mats, rim, w, h, y = 0 }: { a: Art; mats: Material[
         <stop offset="0.56" stopColor="#fff" stopOpacity="0.3" />
         <stop offset="0.74" stopColor="#fff" stopOpacity="0" />
       </linearGradient>
-      <mask id={`${u}-shade`} maskUnits="userSpaceOnUse" x="0" y={y} width={w} height={h}>
-        <rect y={y} width={w} height={h} fill={`url(#${u}-shadeG)`} />
+      <mask id={`${u}-shade`} maskUnits="userSpaceOnUse" x={x} y={y} width={w} height={h}>
+        <rect x={x} y={y} width={w} height={h} fill={`url(#${u}-shadeG)`} />
       </mask>
       {/* rim light: a thin colored halo just outside the silhouette */}
       <filter id={`${u}-rim`} x="-10%" y="-10%" width="120%" height="120%">
@@ -134,8 +144,8 @@ export function MatDefs({ a, mats, rim, w, h, y = 0 }: { a: Art; mats: Material[
         <stop offset="0.4" stopColor="#fff" stopOpacity="0" />
         <stop offset="0.62" stopColor="#fff" stopOpacity="1" />
       </linearGradient>
-      <mask id={`${u}-rimM`} maskUnits="userSpaceOnUse" x="0" y={y} width={w} height={h}>
-        <rect y={y} width={w} height={h} fill={`url(#${u}-rimG)`} />
+      <mask id={`${u}-rimM`} maskUnits="userSpaceOnUse" x={x} y={y} width={w} height={h}>
+        <rect x={x} y={y} width={w} height={h} fill={`url(#${u}-rimG)`} />
       </mask>
       <filter id={`${u}-glow`} x="-80%" y="-80%" width="260%" height="260%">
         <feGaussianBlur stdDeviation="2.4" result="b" />
@@ -240,6 +250,8 @@ const FABRIC_TEX: Partial<Record<keyof typeof FABRIC, string>> = { leather: 'lea
 /** a filled shape in a material, with the light sweep and its texture */
 export function S({ a, d, m, sw = 1.2, skin, hair, op, fabric }: { a: Art; d: string; m: Surface; sw?: number; skin?: string; hair?: string; op?: number; fabric?: boolean | 'leather' | 'fur' | 'bark' }) {
   const ink = '#020203';
+  const ghost = useContext(GhostCtx);
+  if (ghost && typeof m === 'string' && m !== 'black') return <path d={d} fill="#0d0c12" stroke={ink} strokeWidth={sw} strokeLinejoin="round" />;
   if (m === 'black') return <path d={d} fill="#030205" stroke={ink} strokeWidth={sw} strokeLinejoin="round" />;
   if (m === 'skin' || m === 'hair') {
     const base = m === 'skin' ? (skin ?? '#c89a7b') : (hair ?? '#2a1d14');

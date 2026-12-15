@@ -41,6 +41,9 @@ import { gemEmoji } from '../gems';
 import { townOf } from '../town';
 import { LOOT_COUNT, lootFound, zoneLoot } from '../codex';
 import { Creature } from '../art/creatures';
+import { GearIcon } from '../art/ItemArt';
+import { GemArt } from '../art/GemArt';
+import { CreatureIcon } from '../art/CreatureIcon';
 
 const statStr = (it: Item) =>
   Object.entries(it.stats)
@@ -106,7 +109,7 @@ export function EquipmentCard({ onArmory }: { onArmory: () => void }) {
               onClick={() => (g ? setDetail(g.uid) : setBag(slot))}
             >
               <span className="equip-icon" style={{ color: it?.color }}>
-                {g?.uq ? uniqueById(g.uq)!.icon : lab.icon}
+                {g && it ? <GearIcon it={it} cls={hero.cls} rim={gearColor(g)} size={44} fallback={g.uq ? uniqueById(g.uq)!.icon : lab.icon} /> : lab.icon}
               </span>
               <span className="small" style={{ color: g ? gearColor(g) : undefined }}>
                 {it ? it.name : `No ${lab.name.toLowerCase()}`}
@@ -213,8 +216,8 @@ function BagSheet({ initial, onClose, onPick }: { initial: Slot | 'all'; onClose
           const slotIcon = slotsFor(hero.cls).find((x) => x.slot === g.slot)!.icon;
           return (
             <button key={g.uid} className={`shop-item gear-row ${wornAt ? 'worn' : ''}`} style={{ ['--rc' as string]: gearColor(g) }} onClick={() => onPick(g.uid)}>
-              <span className="swatch" style={{ background: it.color, borderColor: gearColor(g) }}>
-                {g.uq ? uniqueById(g.uq)!.icon : slotIcon}
+              <span className="gear-ico" style={{ borderColor: gearColor(g) }}>
+                <GearIcon it={it} cls={hero.cls} rim={gearColor(g)} size={42} fallback={g.uq ? uniqueById(g.uq)!.icon : slotIcon} />
               </span>
               <div className="grow">
                 <b style={{ color: gearColor(g) }}>
@@ -227,7 +230,7 @@ function BagSheet({ initial, onClose, onPick }: { initial: Slot | 'all'; onClose
                   {g.uq ? ' · ★ Unique' : g.affixes.length > 0 && ` · ${g.affixes.length} bonus${g.affixes.length > 1 ? 'es' : ''}`}
                   {set && ` · ${set.emoji ?? '◆'} set`}
                   {g.bd && ` · 📜 roll ${g.rq ?? 0}%`}
-                  {!!g.gems?.length && ` · ${g.gems.map((x) => (x ? gemEmoji(x) : '◯')).join('')}`}
+                  {!!g.gems?.length && <> · {g.gems.map((x, i) => (x ? <GemArt key={i} id={x} size={13} /> : <span key={i}>◯</span>))}</>}
                 </div>
               </div>
               {wornAt ? (
@@ -307,6 +310,9 @@ function ItemSheet({ uid, onClose }: { uid: string; onClose: () => void }) {
         <div className="item-name" style={{ color }}>
           {u && <span className="item-icon">{u.icon} </span>}
           {it.name}
+        </div>
+        <div className="item-art-big">
+          <GearIcon it={it} cls={hero.cls} rim={color} size={112} />
         </div>
         {u && <div className="small item-flavor">“{u.flavor}”</div>}
         {bd && (
@@ -487,7 +493,9 @@ function LooksSheet({ onClose }: { onClose: () => void }) {
           const it = lookItem(k, hero.cls)!;
           return (
             <button key={k} className={`look ${cur === k ? 'on' : ''}`} onClick={() => (setMog(slot, k), haptic.tap())}>
-              <span className="swatch" style={{ background: it.color, borderColor: it.trim, boxShadow: it.glow ? `0 0 8px ${it.glow}` : undefined }} />
+              <span className="gear-ico" style={{ borderColor: it.trim }}>
+                <GearIcon it={it} cls={hero.cls} rim={it.glow ?? it.trim} size={42} />
+              </span>
               <span className="small">{it.name}</span>
             </button>
           );
@@ -658,7 +666,7 @@ function CodexSheet({ onClose }: { onClose: () => void }) {
             return (
               <div key={i} className={`codex-item ${got ? 'on' : ''}`}>
                 <span className="codex-icon" style={got ? { borderColor: b.color, boxShadow: `0 0 10px ${b.color}66` } : undefined}>
-                  {got ? <Creature name={b.name} size={40} ring={false} /> : '❔'}
+                  {got ? <CreatureIcon name={b.name} size={40} fallback={b.icon} /> : '❔'}
                 </span>
                 <div className="grow">
                   <b style={{ color: got ? RARITY.legendary.color : undefined }}>{got ? it.name : '???'}</b>

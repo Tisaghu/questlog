@@ -22,6 +22,7 @@ import { BestDrops } from '../components/BestDrops';
 import { EpicQuestsCard, HomeCard } from '../components/Home';
 import { BossCard } from '../components/Loot';
 import { BountiesCard, ChestsCard, CraftingCard, DungeonCard, MasteryCard, PetBuddy, PetsCard, ShadowCard, TitlePicker, ZoneCard } from '../components/World';
+import { GearIcon } from '../art/ItemArt';
 
 function AvatarGallery() {
   const hero = useStore((s) => s.hero);
@@ -298,7 +299,9 @@ function Shop({ onClose }: { onClose: () => void }) {
           const afford = hero.gold >= it.price;
           return (
             <div key={it.id} className={`shop-item ${locked ? 'locked' : ''} ${preview === it.id ? 'sel' : ''}`} onClick={() => setPreview(it.id)}>
-              <span className="swatch" style={{ background: it.color, borderColor: it.trim, boxShadow: it.glow ? `0 0 10px ${it.glow}` : undefined }} />
+              <span className="gear-ico" style={{ borderColor: it.trim }}>
+                <GearIcon it={it} cls={hero.cls} rim={it.glow ?? it.trim} size={42} />
+              </span>
               <div className="grow">
                 <b>{it.name}</b>
                 <div className="small muted">

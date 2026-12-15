@@ -29,6 +29,12 @@ export const MATS: Record<MatId, MatInfo> = {
   scale: { name: 'Dragon Scale', emoji: '🐉', from: 'Dragonspine monsters', color: '#ef4444' },
   star: { name: 'Stardust', emoji: '🌟', from: 'Astral Sea monsters', color: '#a78bfa' },
   sigil: { name: 'King’s Sigil', emoji: '🏵️', from: 'Last Citadel monsters', color: '#fde047' },
+  shard: { name: 'Promise Shard', emoji: '🐚', from: 'Shattered Coast monsters', color: '#2dd4bf' },
+  sandglass: { name: 'Sandglass', emoji: '⏳', from: 'Mirage Dunes monsters', color: '#f59e0b' },
+  vine: { name: 'Heartvine', emoji: '🌱', from: 'Tangled Wilds monsters', color: '#84cc16' },
+  alloy: { name: 'Gilded Alloy', emoji: '🔩', from: 'Gilded Foundry monsters', color: '#cbd5e1' },
+  dream: { name: 'Dreamsilk', emoji: '🧶', from: 'Dreamsea monsters', color: '#c084fc' },
+  dawn: { name: 'Dawnlight', emoji: '🌄', from: 'Dawnspire monsters', color: '#fb7185' },
 };
 export const matName = (id: MatId) => `${MATS[id]?.emoji ?? '❔'} ${MATS[id]?.name ?? id}`;
 

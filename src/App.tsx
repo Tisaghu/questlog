@@ -16,11 +16,12 @@ import { useWorldAlerts } from './components/World';
 import { useCodexAlerts } from './components/Gear';
 import { useHomeAlerts } from './components/Home';
 
-/** five sections on the bottom bar; each opens its own row of sub-tabs */
+/** six sections on the bottom bar; each opens its own row of sub-tabs */
 type Group = { id: string; icon: string; label: string; subs: { id: Tab; label: string }[] };
 const GROUPS: Group[] = [
   { id: 'track', icon: '⏱️', label: 'Track', subs: [{ id: 'track', label: '⏱️ Timers' }, { id: 'good', label: '✨ Deeds' }] },
-  { id: 'quests', icon: '📜', label: 'Quests', subs: [{ id: 'tasks', label: '📜 Quests' }, { id: 'habits', label: '🔁 Habits' }, { id: 'notes', label: '💡 Notes' }] },
+  { id: 'quests', icon: '📜', label: 'Quests', subs: [{ id: 'tasks', label: '📜 Quests' }, { id: 'habits', label: '🔁 Habits' }] },
+  { id: 'notes', icon: '💡', label: 'Notes', subs: [{ id: 'notes', label: '💡 Notes' }] },
   { id: 'hero', icon: '🛡️', label: 'Hero', subs: [{ id: 'hero', label: '🛡️ Hero' }, { id: 'gear', label: '🎒 Gear' }, { id: 'trophies', label: '🏆 Trophies' }] },
   { id: 'world', icon: '🗺️', label: 'World', subs: [{ id: 'fight', label: '⚔️ Fight' }, { id: 'town', label: '🏘️ Town' }, { id: 'home', label: '🏡 Home' }] },
   { id: 'stats', icon: '📊', label: 'Stats', subs: [{ id: 'stats', label: '📊 Stats' }] },

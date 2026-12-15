@@ -8,7 +8,7 @@ import { UNIQUE_COLOR, uniqueById } from './uniques';
 import { lootById } from './bossloot';
 import { parseGem } from './gems';
 
-export const MAX_LEVEL = 150;
+export const MAX_LEVEL = 200;
 
 export function daysInMonth(t = Date.now()): number {
   const d = new Date(t);
@@ -79,6 +79,12 @@ export const TIERS: Tier[] = [
   { name: 'Celestial', color: '#fff3b0', trim: '#38bdf8', level: 73, price: 1380, glow: '#fef08a' },
   { name: 'Void', color: '#1e1040', trim: '#ec4899', level: 85, price: 1700, glow: '#ec4899' },
   { name: 'Eternal', color: '#ffffff', trim: '#f472b6', level: 100, price: 2200, glow: '#ffffff' },
+  { name: 'Abyssal', color: '#0f3b3a', trim: '#2dd4bf', level: 112, price: 2800, glow: '#2dd4bf' },
+  { name: 'Seraphic', color: '#fde2e4', trim: '#fda4af', level: 124, price: 3500, glow: '#fecdd3' },
+  { name: 'Primordial', color: '#3a1d0e', trim: '#f97316', level: 137, price: 4300, glow: '#fb923c' },
+  { name: 'Mythic', color: '#065f46', trim: '#fcd34d', level: 151, price: 5200, glow: '#34d399' },
+  { name: 'Ascendant', color: '#312e81', trim: '#c7d2fe', level: 166, price: 6300, glow: '#a5b4fc' },
+  { name: 'Transcendent', color: '#fff7e6', trim: '#fbbf24', level: 182, price: 7600, glow: '#fef3c7' },
 ];
 
 export interface SlotInfo {
@@ -200,27 +206,27 @@ type Look = { names: string[]; colors?: string[] };
 const METAL: Look = { names: TIERS.map((t) => t.name) };
 const LOOKS: Record<string, Look> = {
   jewel: {
-    names: ['Copper', 'Bronze', 'Silver', 'Jade', 'Amber', 'Golden', 'Sapphire', 'Ruby', 'Emerald', 'Moonstone', 'Runic', 'Starmetal', 'Celestial', 'Voidglass', 'Eternal'],
-    colors: ['#c27a48', '#cd8f3a', '#e6edf4', '#34d399', '#f59e0b', '#f5c542', '#3b82f6', '#e11d48', '#10b981', '#c7d2fe', '#4f7cff', '#a78bfa', '#fff3b0', '#1e1040', '#ffffff'],
+    names: ['Copper', 'Bronze', 'Silver', 'Jade', 'Amber', 'Golden', 'Sapphire', 'Ruby', 'Emerald', 'Moonstone', 'Runic', 'Starmetal', 'Celestial', 'Voidglass', 'Eternal', 'Abyssal', 'Seraphic', 'Primordial', 'Mythic', 'Ascendant', 'Transcendent'],
+    colors: ['#c27a48', '#cd8f3a', '#e6edf4', '#34d399', '#f59e0b', '#f5c542', '#3b82f6', '#e11d48', '#10b981', '#c7d2fe', '#4f7cff', '#a78bfa', '#fff3b0', '#1e1040', '#ffffff', '#14b8a6', '#fda4af', '#ea580c', '#10b981', '#818cf8', '#fde68a'],
   },
   warriorCloth: {
-    names: ['Ragged', 'Woolen', "Soldier's", "Sergeant's", "Knight's", 'Crimson', 'Royal', "Champion's", 'Bloodsworn', 'Dragonhide', 'Runic', 'Starwoven', 'Celestial', 'Void', 'Eternal'],
-    colors: ['#5b4636', '#6b5a48', '#7f1d1d', '#8b1d1d', '#1e3a8a', '#991b1b', '#581c87', '#7c2d12', '#4c0519', '#b45309', '#1e40af', '#4c1d95', '#f5f0d0', '#1e1040', '#ffffff'],
+    names: ['Ragged', 'Woolen', "Soldier's", "Sergeant's", "Knight's", 'Crimson', 'Royal', "Champion's", 'Bloodsworn', 'Dragonhide', 'Runic', 'Starwoven', 'Celestial', 'Void', 'Eternal', 'Abyssal', 'Seraphic', 'Primordial', 'Mythic', 'Ascendant', 'Transcendent'],
+    colors: ['#5b4636', '#6b5a48', '#7f1d1d', '#8b1d1d', '#1e3a8a', '#991b1b', '#581c87', '#7c2d12', '#4c0519', '#b45309', '#1e40af', '#4c1d95', '#f5f0d0', '#1e1040', '#ffffff', '#115e59', '#9f1239', '#7c2d12', '#065f46', '#3730a3', '#fef3c7'],
   },
   mage: {
-    names: ["Apprentice's", 'Novice', "Acolyte's", "Adept's", "Scholar's", 'Enchanted', 'Mystic', 'Arcane', 'Shadowwoven', 'Phoenix', 'Runic', 'Starwoven', 'Celestial', 'Void-touched', 'Eternal'],
-    colors: ['#5b5470', '#4b5563', '#3730a3', '#312e81', '#1e3a8a', '#6d28d9', '#7e22ce', '#0e7490', '#3b2f4a', '#9f1239', '#1d4ed8', '#5b21b6', '#fff3b0', '#1e1040', '#ffffff'],
+    names: ["Apprentice's", 'Novice', "Acolyte's", "Adept's", "Scholar's", 'Enchanted', 'Mystic', 'Arcane', 'Shadowwoven', 'Phoenix', 'Runic', 'Starwoven', 'Celestial', 'Void-touched', 'Eternal', 'Tidesworn', 'Seraphic', 'Primordial', 'Mythweaver', 'Ascendant', 'Transcendent'],
+    colors: ['#5b5470', '#4b5563', '#3730a3', '#312e81', '#1e3a8a', '#6d28d9', '#7e22ce', '#0e7490', '#3b2f4a', '#9f1239', '#1d4ed8', '#5b21b6', '#fff3b0', '#1e1040', '#ffffff', '#0f766e', '#be185d', '#9a3412', '#047857', '#4338ca', '#fef3c7'],
   },
   druid: {
-    names: ['Sapling', 'Mossy', 'Barkwoven', 'Thornwood', 'Oaken', 'Wildgrowth', 'Sunblessed', 'Moonlit', 'Elderwood', 'Primal', 'Ancient', 'Starbloom', 'Celestial', 'Worldroot', 'Eternal'],
-    colors: ['#6b5638', '#4d6b2e', '#5b4632', '#3f6212', '#7c5a3c', '#4d7c0f', '#a16207', '#334155', '#3f3122', '#166534', '#365314', '#0f766e', '#fef9c3', '#1e1040', '#ffffff'],
+    names: ['Sapling', 'Mossy', 'Barkwoven', 'Thornwood', 'Oaken', 'Wildgrowth', 'Sunblessed', 'Moonlit', 'Elderwood', 'Primal', 'Ancient', 'Starbloom', 'Celestial', 'Worldroot', 'Eternal', 'Coralgrown', 'Blossomsworn', 'Primordial', 'Mythwood', 'Ascendant', 'Transcendent'],
+    colors: ['#6b5638', '#4d6b2e', '#5b4632', '#3f6212', '#7c5a3c', '#4d7c0f', '#a16207', '#334155', '#3f3122', '#166534', '#365314', '#0f766e', '#fef9c3', '#1e1040', '#ffffff', '#0f766e', '#be123c', '#78350f', '#14532d', '#4c1d95', '#fef3c7'],
   },
   rogue: {
-    names: ['Worn', 'Patched', 'Cutpurse', 'Shadowed', 'Silent', 'Blackened', 'Venomous', 'Nightshade', 'Phantom', 'Wraith', 'Umbral', 'Starless', 'Eclipse', 'Void', 'Eternal'],
-    colors: ['#4b4b4b', '#3f3f46', '#3a3530', '#27272a', '#1f2937', '#18181b', '#14532d', '#3b0764', '#312e81', '#1e1b2e', '#0f172a', '#1e1b4b', '#e2e8f0', '#1e1040', '#ffffff'],
+    names: ['Worn', 'Patched', 'Cutpurse', 'Shadowed', 'Silent', 'Blackened', 'Venomous', 'Nightshade', 'Phantom', 'Wraith', 'Umbral', 'Starless', 'Eclipse', 'Void', 'Eternal', 'Riptide', 'Rosethorn', 'Primordial', 'Mythshade', 'Ascendant', 'Transcendent'],
+    colors: ['#4b4b4b', '#3f3f46', '#3a3530', '#27272a', '#1f2937', '#18181b', '#14532d', '#3b0764', '#312e81', '#1e1b2e', '#0f172a', '#1e1b4b', '#e2e8f0', '#1e1040', '#ffffff', '#134e4a', '#881337', '#431407', '#052e16', '#1e1b4b', '#fef3c7'],
   },
   rogueBlade: {
-    names: ['Rusty', 'Chipped', 'Sharpened', 'Iron', 'Steel', 'Serrated', 'Venomous', 'Mithril', 'Obsidian', 'Wraith', 'Runic', 'Starless', 'Eclipse', 'Void', 'Eternal'],
+    names: ['Rusty', 'Chipped', 'Sharpened', 'Iron', 'Steel', 'Serrated', 'Venomous', 'Mithril', 'Obsidian', 'Wraith', 'Runic', 'Starless', 'Eclipse', 'Void', 'Eternal', 'Abyssal', 'Seraphic', 'Primordial', 'Mythic', 'Ascendant', 'Transcendent'],
   },
 };
 function lookFor(cls: ClassId | undefined, slot: Slot): Look {
@@ -320,7 +326,8 @@ export function bossAt(i: number): Boss {
 
 export function legendaryItem(bossIdx: number, cls?: ClassId): Item {
   const b = bossAt(bossIdx);
-  const tier = Math.min(14, Math.floor(bossIdx * 0.6) + 1);
+  // the first 36 keep their original tiers; Act II bosses step through the new tiers
+  const tier = bossIdx < 36 ? Math.min(14, Math.floor(bossIdx * 0.6) + 1) : Math.min(TIERS.length - 1, 15 + Math.floor((bossIdx - 36) / 3));
   const s = slotInfo(b.drop.slot, cls);
   const stats: Partial<Record<StatKey, number>> = {};
   for (const [k, v] of Object.entries(s.stats)) stats[k as StatKey] = Math.round(v! * (tier + 1) + 3 + bossIdx * 0.3);
@@ -473,10 +480,15 @@ export const ACHIEVEMENTS: { id: string; name: string; desc: string; icon: strin
   { id: 'lvl-25', name: 'Level 25', desc: 'Reach level 25', icon: '💫', test: (c) => c.level >= 25 },
   { id: 'lvl-50', name: 'Level 50', desc: 'Reach level 50', icon: '✨', test: (c) => c.level >= 50 },
   { id: 'lvl-100', name: 'Level 100', desc: 'Reach level 100', icon: '🌠', test: (c) => c.level >= 100 },
+  { id: 'lvl-150', name: 'Level 150', desc: 'Reach level 150', icon: '☄️', test: (c) => c.level >= 150 },
+  { id: 'lvl-200', name: 'Level 200', desc: 'Reach the level cap', icon: '🌅', test: (c) => c.level >= 200 },
   { id: 'boss-1', name: 'Boss Slayer', desc: 'Defeat your first boss', icon: '⚔️', test: (c) => c.bosses >= 1 },
   { id: 'boss-6', name: 'Zone Clearer', desc: 'Defeat 6 bosses', icon: '🗺️', test: (c) => c.bosses >= 6 },
   { id: 'boss-24', name: 'Saga Complete', desc: 'Defeat The Unmade King', icon: '🐲', test: (c) => c.bosses >= 24 },
   { id: 'boss-36', name: 'End of the World', desc: 'Defeat The Excuse King in the Last Citadel', icon: '🏰', test: (c) => c.bosses >= 36 },
+  { id: 'boss-42', name: 'Beyond the Map', desc: 'Defeat The Hourglass Tyrant in the Mirage Dunes', icon: '🏜️', test: (c) => c.bosses >= 42 },
+  { id: 'boss-48', name: 'Good Enough', desc: 'Defeat The Endless Revision in the Gilded Foundry', icon: '⚖️', test: (c) => c.bosses >= 48 },
+  { id: 'boss-54', name: 'Who You Became', desc: 'Defeat Your Old Self atop the Dawnspire', icon: '🌄', test: (c) => c.bosses >= 54 },
   { id: 'gold-1000', name: 'Treasure Hoard', desc: 'Hold 1000 gold', icon: '💰', test: (c) => c.gold >= 1000 },
   { id: 'gear-6', name: 'Fully Kitted', desc: 'Own 6 pieces of gear', icon: '🎽', test: (c) => c.ownedCount >= 6 },
   { id: 'gear-30', name: 'Collector', desc: 'Own 30 pieces of gear', icon: '🧳', test: (c) => c.ownedCount >= 30 },

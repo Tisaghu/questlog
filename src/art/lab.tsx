@@ -5,6 +5,10 @@ import type { ClassId } from '../classes';
 import type { Rarity } from '../gear';
 import { Avatar } from './Avatar';
 import { CREATURES, Creature } from './creatures';
+import { PetArt, PET_ART_IDS } from './pets';
+import { ItemIcon } from './ItemArt';
+import { NpcArt } from './Portrait';
+import { townOf } from '../town';
 
 const SLOTS: Slot[] = ['weapon', 'helmet', 'armor', 'shield', 'boots', 'cape', 'gloves', 'belt', 'amulet'];
 const CLASSES: (ClassId | undefined)[] = [undefined, 'warrior', 'mage', 'druid', 'rogue'];
@@ -55,6 +59,57 @@ function Lab() {
             <b>t{t}</b>
           </div>
         ))}
+      </div>
+    );
+  }
+  if (view.startsWith('npcs')) {
+    const all = Array.from({ length: 12 }, (_, z) => townOf(z)).flatMap((t) => [...t.npcs.map((n) => ({ ...n, rank: 0 })), { name: t.qm.name, role: 'Quartermaster', stat: undefined, rank: 1 + Math.floor(t.zone / 3), id: 'qm' + t.zone, emoji: '' }]);
+    return (
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        {all.map((n) => (
+          <div className="cell" key={n.id} style={{ width: size + 8 }}>
+            <NpcArt n={n} size={size} />
+            <b>{n.name}</b>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (view.startsWith('items')) {
+    const cls = (view.split('-')[1] || 'warrior') as ClassId;
+    const slots: Slot[] = ['weapon', 'helmet', 'armor', 'shield', 'gloves', 'boots', 'belt', 'cape', 'amulet', 'ring'];
+    const cols = ['#7a3b2a', '#3b5a8a', '#2f6b3a', '#6b2f7a', '#8a6a2a', '#2a6a7a', '#7a2a3a', '#4a4a8a'];
+    const tiers = [0, 2, 4, 6, 8, 10, 12, 14];
+    return (
+      <div>
+        {slots.map((sl) => (
+          <div className="row" key={sl}>
+            {tiers.map((t, i) => (
+              <div className="cell" key={t} style={{ width: size + 8 }}>
+                <ItemIcon spec={{ slot: sl, cls, tier: t, color: cols[i], glow: t >= 6 ? '#7dd3fc' : undefined, wk: i % 4, rim: ['#9ca3af', '#22c55e', '#3b82f6', '#a855f7', '#f59e0b'][Math.min(4, Math.floor(i / 2))] }} size={size} fallback="…" />
+                <b>
+                  {sl} t{t}
+                </b>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (view.startsWith('pets')) {
+    return (
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        {PET_ART_IDS.flatMap((id) =>
+          [0, 1, 2].map((st) => (
+            <div className="cell" key={id + st} style={{ width: size + 8 }}>
+              <PetArt sp={id} stage={st} size={size} />
+              <b>
+                {id} {st}
+              </b>
+            </div>
+          )),
+        )}
       </div>
     );
   }

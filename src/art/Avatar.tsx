@@ -7,7 +7,7 @@ import { BODY_MAX, bodyStage, lookItem, resolveItem, type Item } from '../game';
 import { classInfo } from '../classes';
 import { RARITY, weaponKind, type Rarity } from '../gear';
 import { UNIQUE_COLOR } from '../uniques';
-import { MatDefs, Lit, useArt, clothMat, tierMat, spark, f1, type Material } from './kit';
+import { MatDefs, Lit, useArt, clothMat, tierMat, TIER_MAT, spark, f1, type Material } from './kit';
 import { poseFor, gripFor, type Cls, type Joints } from './pose';
 import { amulet, arms, belt, cape, head, legs, torso, type G, type VSlot, type X } from './hero';
 import { backGear, offhand, weapon } from './weapons';
@@ -29,7 +29,7 @@ const RANK: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 
 function piece(it: Item | undefined, base: string): G {
   if (!it) return { t: 0, m: tierMat(0), f: clothMat(base, 0), on: false };
-  const t = Math.max(0, Math.min(14, it.tier + (it.legendary ? 2 : 0)));
+  const t = Math.max(0, Math.min(TIER_MAT.length - 1, it.tier + (it.legendary ? 2 : 0)));
   return { t, m: tierMat(t), f: clothMat(it.color, t), glow: it.glow, on: true, jewel: it.color };
 }
 
@@ -212,17 +212,18 @@ function Owl({ stage, j }: { stage: number; j: Joints }) {
 }
 
 /** the whole figure, back to front, plus the materials its defs need */
-export function figure(x: X): { node: ReactNode; mats: Material[] } {
+export type Part = 'weapon' | 'offhand' | 'back' | 'arms' | 'torso' | 'cape';
+export function figure(x: X, skip: Part[] = []): { node: ReactNode; mats: Material[] } {
   const { g, k } = x;
-  const capeN = cape(x);
-  const backN = backGear(x);
+  const capeN = skip.includes('cape') ? null : cape(x);
+  const backN = skip.includes('back') ? null : backGear(x);
   const legsN = legs(x);
-  const torsoN = torso(x);
+  const torsoN = skip.includes('torso') ? null : torso(x);
   const beltN = belt(x);
   const amuletN = amulet(x);
-  const weaponN = weapon(x);
-  const offN = offhand(x);
-  const armsN = arms(x);
+  const weaponN = skip.includes('weapon') ? null : weapon(x);
+  const offN = skip.includes('offhand') ? null : offhand(x);
+  const armsN = skip.includes('arms') ? null : arms(x);
   const headN = head(x);
   const mats: Material[] = SLOTS.flatMap((s) => [g[s].m, g[s].f]).concat([tierMat(0), tierMat(3), tierMat(5), tierMat(6), tierMat(9)]);
   // dark-inner variant of the robe fabric

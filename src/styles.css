@@ -293,7 +293,7 @@ main { padding: 0 12px; }
 .empty-icon { font-size: 46px; }
 
 /* ---------- bottom nav ---------- */
-.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(7, 1fr); background: #120f20ee; backdrop-filter: blur(10px); border-top: 1px solid var(--line); padding: 6px 4px calc(6px + var(--safe-bottom)); }
+.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: #120f20ee; backdrop-filter: blur(10px); border-top: 1px solid var(--line); padding: 6px 4px calc(6px + var(--safe-bottom)); }
 .bottom-nav button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border-radius: 14px; color: var(--muted); }
 .bottom-nav button.on { color: var(--text); background: #8b5cf622; }
 .bottom-nav button.on .nav-icon { transform: scale(1.12); }
@@ -609,7 +609,7 @@ main { padding: 0 12px; }
 .hero-tabs .badge { position: absolute; top: -4px; right: 6px; }
 .avatar-wrap { position: relative; display: inline-block; }
 .pet-buddy { position: absolute; left: -14px; bottom: 6px; display: flex; flex-direction: column; align-items: center; animation: petBob 2.4s ease-in-out infinite; }
-.pet-buddy span { font-size: 34px; filter: drop-shadow(0 3px 4px #000a); }
+.pet-buddy span { font-size: 34px; display: block; line-height: 0; filter: drop-shadow(0 3px 4px #000a); }
 .pet-buddy.st1 span { font-size: 40px; }
 .pet-buddy.st2 span { font-size: 46px; filter: drop-shadow(0 0 8px var(--pc)) drop-shadow(0 3px 4px #000a); }
 .pet-buddy small { font-size: 10px; font-weight: 800; background: #000a; border: 1px solid var(--pc); border-radius: 8px; padding: 0 5px; margin-top: -4px; }
@@ -660,7 +660,7 @@ main { padding: 0 12px; }
 
 .pet-row { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 12px; margin: 6px 0; background: #ffffff08; }
 .pet-row.active { background: linear-gradient(135deg, color-mix(in srgb, var(--pc) 25%, transparent), #ffffff08); border: 1.5px solid color-mix(in srgb, var(--pc) 60%, transparent); }
-.pet-emoji { font-size: 34px; width: 46px; text-align: center; }
+.pet-emoji { font-size: 34px; width: 52px; text-align: center; line-height: 0; flex: none; }
 .pet-emoji.st2 { filter: drop-shadow(0 0 8px var(--pc)); font-size: 40px; }
 .egg-row { display: flex; gap: 10px; align-items: center; padding: 6px 8px; }
 .egg { font-size: 30px; }
@@ -928,3 +928,18 @@ main[data-dir='prev'] .screen { animation: slideFromLeft 0.22s ease; }
 .boss-art .creature, .codex-art .creature { display: block; }
 .codex-art { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 12px; background: #0006; }
 .codex-icon .creature { display: block; }
+/* gear art */
+.item-art { display: block; flex: none; }
+.item-art.pending { display: grid; place-items: center; opacity: 0.7; }
+.gear-ico { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 12px; border: 2px solid; background: radial-gradient(circle at 60% 35%, #ffffff10, #0000 70%), #0b0a12; overflow: hidden; }
+.equip-icon .item-art { margin: -4px auto 0; }
+.item-art-big { display: grid; place-items: center; margin: 6px auto 2px; width: 124px; height: 124px; border-radius: 22px; background: radial-gradient(circle at 60% 35%, color-mix(in srgb, var(--rc) 22%, transparent), #0000 70%), #0b0a12; border: 1px solid color-mix(in srgb, var(--rc) 50%, transparent); }
+.fanfare-icon .item-art, .loot-chest .item-art { margin: 0 auto; filter: drop-shadow(0 0 14px var(--rc)); }
+.gem-art { display: inline-block; vertical-align: -0.2em; flex: none; }
+.gem-chip { display: inline-flex; align-items: center; gap: 3px; }
+.npc-art { display: block; flex: none; border-radius: 50%; background: radial-gradient(circle at 60% 35%, #ffffff14, #0000 65%), #0b0a12; border: 1px solid var(--line); }
+.npc-art.pending { display: grid; place-items: center; }
+.npc-emoji, .quest-npc { line-height: 0; flex: none; }
+.creature-ico { display: block; flex: none; }
+.creature-ico.pending { display: grid; place-items: center; }
+.codex-icon:has(.creature-ico) { line-height: 0; }
