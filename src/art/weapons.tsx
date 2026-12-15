@@ -593,7 +593,7 @@ function wand(x: X, w: G, f: Fn, scepter: boolean): ReactNode {
                 ? gl(x, <path d={H(`M0 ${-len + 2} L5 ${-len - 8} L0 ${-len - 22} L-5 ${-len - 8}Z`)} fill={glow} opacity="0.85" stroke={BLK} strokeWidth="0.6" filter={a.url('glow')} />)
                 : <g>{[-36, -26, -16, -6].map((yy) => <path key={yy} d={H(`M-3 ${yy} Q0 ${yy - 6} 3 ${yy - 4}`)} stroke={accent(w).c[2]} strokeWidth="1.4" fill="none" />)}{gl(x, <circle cx={tip[0]} cy={tip[1]} r="4" fill={glow} filter={a.url('glow')} />)}</g>
         : st === 1
-          ? <g><S a={a} d={H(ellipse(0, -len - 8, 7, 7))} m={accent(w)} /><S a={a} d={H(`M-1.4 ${-len - 14} L1.4 ${-len - 14} L1.4 ${-len - 18} L4 ${-len - 18} L4 ${-len - 20} L1.4 ${-len - 20} L1.4 ${-len - 24} L-1.4 ${-len - 24} L-1.4 ${-len - 20} L-4 ${-len - 20} L-4 ${-len - 18} L-1.4 ${-len - 18}Z`)} m={accent(w)} sw={0.6} />{gl(x, <circle cx={P(0, -len - 8)[0]} cy={P(0, -len - 8)[1]} r="3" fill={glow} filter={a.url('glow')} />)}</g>
+          ? <g><S a={a} d={ellipse(P(0, -len - 8)[0], P(0, -len - 8)[1], 7, 7)} m={accent(w)} /><S a={a} d={H(`M-1.4 ${-len - 14} L1.4 ${-len - 14} L1.4 ${-len - 18} L4 ${-len - 18} L4 ${-len - 20} L1.4 ${-len - 20} L1.4 ${-len - 24} L-1.4 ${-len - 24} L-1.4 ${-len - 20} L-4 ${-len - 20} L-4 ${-len - 18} L-1.4 ${-len - 18}Z`)} m={accent(w)} sw={0.6} />{gl(x, <circle cx={P(0, -len - 8)[0]} cy={P(0, -len - 8)[1]} r="3" fill={glow} filter={a.url('glow')} />)}</g>
           : st === 2
             ? <g><S a={a} d={H(starD(0, -len - 8, 13, 7, 8))} m={accent(w)} sw={0.7} />{gl(x, <circle cx={P(0, -len - 8)[0]} cy={P(0, -len - 8)[1]} r="4.4" fill={glow} filter={a.url('glow')} />)}</g>
             : st === 3
