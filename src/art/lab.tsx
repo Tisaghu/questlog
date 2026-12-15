@@ -76,6 +76,24 @@ function Lab() {
       </div>
     );
   }
+  if (view.startsWith('sets')) {
+    // sets-<cls>: a hero in each full zone set
+    const c = view.split('-')[1] as ClassId;
+    return (
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        {ZONES.map((z) => {
+          const h = hero(c, 9);
+          h.inventory = h.inventory!.map((g) => ({ ...g, set: ['mossweave', 'tidecaller', 'emberforged', 'rimeguard', 'cogwright', 'duskborn', 'galewing', 'riftwalker', 'prismatic', 'wyrmscale', 'starweaver', 'sovereign', 'tidewrought', 'sunscorched', 'thornbound', 'gilded', 'dreamweave', 'dawnforged'][z.id] }));
+          return (
+            <div className="cell" key={z.id}>
+              <Avatar hero={h} size={size} />
+              <b>{z.name}</b>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
   if (view.startsWith('mats')) {
     return (
       <div className="row" style={{ flexWrap: 'wrap' }}>
