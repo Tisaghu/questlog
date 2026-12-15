@@ -1069,9 +1069,18 @@ function headgear(x: X, H: (d: string) => string, pt: Fn, greatHelm: boolean): R
   }
   if (k === 'mage') {
     const h = 1 + Math.min(14, t) * 0.035;
-    const cone = xf('M-15 -16 Q-10 -38 2 -60 Q12 -70 28 -64 Q16 -58 12 -44 Q14 -30 16 -16Z', (px, py) => [px, py * h]);
-    const tipX = 28;
-    const tipY = -64 * h;
+    const st = hm.style ?? 0;
+    // named hats: their own silhouette (straight, zig-zag, drooping, curled); plain hats bend over
+    const CONES: Record<number, [string, number, number]> = {
+      1: ['M-15 -16 L-2 -74 L2 -76 L16 -16Z', 0, -76],
+      2: ['M-15 -16 Q-8 -30 -6 -40 L10 -50 L2 -62 L18 -74 L14 -60 L20 -50 L8 -40 Q12 -30 16 -16Z', 18, -74],
+      3: ['M-16 -16 Q-12 -36 4 -46 Q22 -52 30 -34 Q22 -40 14 -38 Q14 -28 16 -16Z', 30, -34],
+      4: ['M-15 -16 Q-10 -40 4 -58 Q20 -74 30 -62 Q32 -52 22 -52 Q16 -54 20 -60 Q14 -60 12 -46 Q14 -30 16 -16Z', 22, -56],
+    };
+    const [cd, tipX0, tipY0] = CONES[st] ?? ['M-15 -16 Q-10 -38 2 -60 Q12 -70 28 -64 Q16 -58 12 -44 Q14 -30 16 -16Z', 28, -64];
+    const cone = xf(cd, (px, py) => [px, py * h]);
+    const tipX = tipX0;
+    const tipY = tipY0 * h;
     return (
       <g>
         <S a={a} d={H(cone)} m={hm.f} fabric />
@@ -1091,6 +1100,9 @@ function headgear(x: X, H: (d: string) => string, pt: Fn, greatHelm: boolean): R
         {t >= 1 && <S a={a} d={H('M-15 -22 Q0 -26 15.6 -22 L15.8 -16 Q0 -20 -15.4 -16Z')} m={t >= 3 ? accent(hm) : hm.f} fabric={t >= 3 ? undefined : true} sw={0.8} />}
         {t >= 3 && <S a={a} d={H('M-3.4 -24.6 L3.4 -24.6 L3.4 -16.4 L-3.4 -16.4Z')} m={accent(hm)} sw={0.8} />}
         {t >= 6 && gl(x, <circle cx={pt(0, -20.5)[0]} cy={pt(0, -20.5)[1]} r="2.2" fill={glow} filter={a.url('glow')} />)}
+        {st === 5 && <S a={a} d={H('M-15 -22 L-12 -34 L-8 -25 L-3 -38 L1 -25 L6 -36 L9 -24 L14 -32 L15.6 -22 Q0 -26 -15 -22Z')} m={accent(hm)} sw={0.8} />}
+        {st === 6 && <S a={a} d={H('M8 -22 Q20 -40 34 -46 Q26 -36 28 -30 Q18 -30 11 -20Z')} m={accent(hm)} sw={0.8} />}
+        {st === 7 && <S a={a} d={H(`M${tipX - 6} ${tipY - 4} Q${tipX + 2} ${tipY - 16} ${tipX + 8} ${tipY - 6} Q${tipX + 1} ${tipY - 10} ${tipX - 6} ${tipY - 4}Z`)} m={accent(hm)} sw={0.8} />}
         {t >= 8 && gl(x, <path d={H(`M${tipX - 3} ${tipY - 2} Q${tipX + 6} ${tipY + 2} ${tipX + 2} ${tipY + 9} Q${tipX + 9} ${tipY + 2} ${tipX - 3} ${tipY - 2}Z`)} fill={glow} filter={a.url('glow')} />)}
         {t >= 12 && gl(x, <path d={H(spark(tipX + 4, tipY - 6, 5))} fill={glow} filter={a.url('glow')} />)}
       </g>
@@ -1116,9 +1128,29 @@ function headgear(x: X, H: (d: string) => string, pt: Fn, greatHelm: boolean): R
       d += ` M${p(-22, -16)} Q${p(-26, -24)} ${p(-22, -30)}`;
       return d;
     };
+    const st = hm.style ?? 0;
+    // named crowns: ram horns, a flower crown or a fan of great leaves instead of plain antlers
+    const ram = st === 1 || st === 5;
+    const flowers = st === 2 || st === 6;
+    const leaves = st === 4 || st === 8;
+    const antlers = !ram && !flowers && !leaves;
     return (
       <g>
-        {sides.map((s) => (
+        {ram &&
+          sides.map((sd) => (
+            <S key={'ram' + sd} a={a} d={H(xf('M-12 -16 Q-30 -30 -40 -18 Q-48 -4 -36 4 Q-26 8 -24 -2 Q-24 -10 -32 -8 Q-28 -16 -20 -10 Q-16 -8 -14 -10Z', (px, py) => [px * sd, py]))} m={hm.m} />
+          ))}
+        {leaves &&
+          [-50, -25, 0, 25, 50].map((deg, i) => {
+            const r = (deg * Math.PI) / 180;
+            const L = 30 + (i === 2 ? 10 : 0) + Math.min(10, t);
+            const tip = [Math.sin(r) * L, -16 - Math.cos(r) * L];
+            const side = [Math.cos(r) * 7, Math.sin(r) * 7];
+            return (
+              <S key={'lf' + deg} a={a} d={H(`M0 -14 Q${f1(tip[0] / 2 - side[0])} ${f1((tip[1] - 14) / 2 - side[1])} ${f1(tip[0])} ${f1(tip[1])} Q${f1(tip[0] / 2 + side[0])} ${f1((tip[1] - 14) / 2 + side[1])} 0 -14Z`)} m={hm.f} fabric />
+            );
+          })}
+        {antlers && sides.map((s) => (
           <g key={s}>
             <path d={H(beam(s))} stroke={BLK} strokeWidth="5.2" fill="none" strokeLinecap="round" />
             <path d={H(beam(s))} stroke={col} strokeWidth="3.2" fill="none" strokeLinecap="round" />
@@ -1126,7 +1158,20 @@ function headgear(x: X, H: (d: string) => string, pt: Fn, greatHelm: boolean): R
             <path d={H(beam(s))} stroke="#fff" strokeWidth="0.8" fill="none" strokeLinecap="round" opacity="0.35" mask={a.url('lit')} />
           </g>
         ))}
-        {t >= 10 &&
+        {flowers &&
+          [-14, -7, 0, 7, 14].map((dx, i) => {
+            const [cx, cy] = pt(dx, -16 - (i === 2 ? 4 : Math.abs(dx) < 10 ? 2 : 0));
+            const pc = i % 2 ? hm.m.c[3] : hm.f.c[2];
+            return (
+              <g key={'fl' + dx}>
+                {[0, 72, 144, 216, 288].map((d0) => (
+                  <circle key={d0} cx={f1(cx + Math.cos((d0 * Math.PI) / 180) * 3)} cy={f1(cy + Math.sin((d0 * Math.PI) / 180) * 3)} r="2.6" fill={pc} stroke={BLK} strokeWidth="0.5" />
+                ))}
+                <circle cx={cx} cy={cy} r="1.6" fill={t >= 6 ? glow : '#fde047'} />
+              </g>
+            );
+          })}
+        {t >= 10 && antlers &&
           sides.map((s) => gl(x, <circle key={'tip' + s} cx={pt(-28 * s * g, -66 * g)[0]} cy={pt(-28 * s * g, -66 * g)[1]} r="2.2" fill={glow} filter={a.url('glow')} />))}
         {/* circlet of twisted wood and leaves */}
         <path d={H('M-17 -9 Q0 -18 17 -9')} stroke={BLK} strokeWidth="5" fill="none" />
@@ -1150,7 +1195,12 @@ function headgear(x: X, H: (d: string) => string, pt: Fn, greatHelm: boolean): R
       {t >= 3 && <Seam d={H('M-12 9 Q0 13 12 9')} w={0.7} op={0.6} />}
       <S a={a} d={H(hood)} m={hm.f} fabric />
       <path d={H('M6 -30 Q20 -22 20 6')} stroke={light(hm.f.c[2], 0.3)} strokeWidth="1.2" fill="none" opacity="0.6" />
-      {t >= 12 && <S a={a} d={H('M-8 -34 L-16 -52 L-3 -38Z M8 -34 L16 -52 L3 -38Z')} m={hm.f} fabric />}
+      {(hm.style ? hm.style === 1 || hm.style === 5 : t >= 12) && <S a={a} d={H('M-8 -34 L-16 -52 L-3 -38Z M8 -34 L16 -52 L3 -38Z')} m={hm.f} fabric />}
+      {/* named hoods: a metal mask, a long tail or a feather */}
+      {(hm.style === 2 || hm.style === 6) && <S a={a} d={H('M-13 2 Q0 6 13 2 L12 12 Q6 18 0 19 Q-6 18 -12 12Z')} m={hm.m} sw={0.8} />}
+      {(hm.style === 2 || hm.style === 6) && <path d={H('M-6 9 L-2 10 M6 9 L2 10 M0 12 L0 17')} stroke={BLK} strokeWidth="0.8" />}
+      {(hm.style === 3 || hm.style === 7) && <S a={a} d={H('M-4 -36 Q-18 -40 -26 -30 Q-34 -18 -46 -14 Q-34 -26 -30 -36 Q-20 -46 -2 -40Z')} m={hm.f} fabric />}
+      {hm.style === 4 && <S a={a} d={H('M10 -30 Q24 -50 40 -54 Q30 -44 32 -36 Q22 -36 14 -26Z')} m={accent(hm)} sw={0.8} />}
       {eyes && gl(x, <path d={H('M-8.6 -1 L-3.6 -0.2 M8.6 -1 L3.6 -0.2')} stroke={eyes} strokeWidth="1.8" strokeLinecap="round" filter={a.url('glow')} />)}
     </g>
   );

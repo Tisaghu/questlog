@@ -617,6 +617,8 @@ export function offhand(x: X): ReactNode {
         {t >= 3 && <S a={a} d={`M${bx - 23} ${by - 5} L${bx - 18} ${by - 4} L${bx - 18} ${by + 1} L${bx - 23} ${by}Z M${bx + 23} ${by - 5} L${bx + 18} ${by - 4} L${bx + 18} ${by + 1} L${bx + 23} ${by}Z`} m={s.m} sw={0.6} />}
         {t >= 6 && gl(x, <path d={spark(bx + 10, by - 12, 4)} fill={glow} filter={a.url('glow')} />)}
         {t >= 9 && gl(x, <path d={`M${bx - 14} ${by - 16} L${bx - 10} ${by - 22} L${bx - 6} ${by - 16} M${bx + 2} ${by - 24} L${bx + 2} ${by - 16}`} stroke={glow} strokeWidth="1" fill="none" filter={a.url('glow')} />)}
+        {/* named tomes: their sigil rises off the pages */}
+        {s.style ? gl(x, <path d={emblemD(s.style, bx, by - 18, 8)} fill={glow} opacity="0.9" filter={a.url('glow')} />) : null}
       </g>
     );
   }
