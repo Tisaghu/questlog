@@ -24,6 +24,7 @@ import { BossCard } from '../components/Loot';
 import { BountiesCard, ChestsCard, CraftingCard, DungeonCard, MasteryCard, PetBuddy, PetsCard, ShadowCard, TitlePicker, ZoneCard } from '../components/World';
 import { GearIcon } from '../art/ItemArt';
 import { nextLevelGift } from '../game';
+import { ChronicleCard } from '../components/Chronicle';
 
 function AvatarGallery() {
   const hero = useStore((s) => s.hero);
@@ -243,6 +244,7 @@ export function TownScreen() {
       <ChestsCard />
       <BountiesCard />
       <TownCard />
+      <ChronicleCard />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { RARITIES, RARITY, MAX_PLUS, rollAffixes, rollFixedAffixes, salvageValue
 import { BONUS_ROLL, MARKS, RARE_PITY, SIGNATURE_REPEAT, dungeonTable, lootById, markCost, markZone, pickLoot, rareChance, storyTable, tableKey, type BossLoot } from './bossloot';
 import { BONUS_GEMS, GEM_MAXQ, MAX_SOCKETS, STAT_GEM, actionGemChance, combineCost, gemEmoji, gemId, gemName, parseGem, rollGemQuality } from './gems';
 import { INVENTORY_CAP, PITY, dropChance, dungeonLootTier, repLootTier, makeBossLoot, migrateGear, rollDrop, storyLootTier, tierForLevel } from './loot';
+import { BOSS_TALES } from './chronicle';
 import { ELITE_CHANCE, REROLL_COST, eliteName, killsFor, makeBoard, type AdventureDef } from './adventures';
 import { RESPEC_COST, specsFor, spentIn, spentTotal, talentById, talentPoints } from './talents';
 import type {
@@ -1029,6 +1030,7 @@ function hitBoss(d: Draft, dmg: number) {
     h.bossesDefeated++;
     h.bossIndex++;
     h.bossDmg = 0;
+    if (BOSS_TALES[boss.name]) lines.push(`📜 New Chronicle page: the tale of ${boss.name} (World → Town)`);
   }
   d.events.push({ kind: 'boss', name: boss.name, icon: boss.icon, xp: bxp, gold: bgold, drop: drop?.name, lines, refight: t.refight });
 }

@@ -951,3 +951,16 @@ main[data-dir='prev'] .screen { animation: slideFromLeft 0.22s ease; }
 .world-zone.locked .zone-thumb { border-color: var(--line, #2a2540); }
 .elite-box { display: flex; gap: 10px; align-items: center; text-align: left; margin: 10px 0; padding: 10px; border-radius: 14px; border: 1.5px solid #f59e0b88; background: linear-gradient(135deg, #f59e0b22, transparent); }
 .elite-box .creature-ico, .elite-box img { flex: none; }
+
+.chronicle-card { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; color: var(--text); background: linear-gradient(135deg, #a1620f22, var(--card) 60%); border-color: #a1620f66; }
+.chronicle-book { font-size: 30px; }
+.chron-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.chron-page { border: 1px solid color-mix(in srgb, var(--zc) 40%, transparent); border-radius: 16px; overflow: hidden; background: linear-gradient(180deg, color-mix(in srgb, var(--zc) 10%, var(--bg2)), var(--bg2)); padding: 0 14px 14px; }
+.chron-vista { margin: 0 -14px 10px; line-height: 0; }
+.chron-title { margin: 4px 0 6px; color: color-mix(in srgb, var(--zc) 70%, #fff); }
+.chron-text { font-family: Georgia, 'Times New Roman', serif; font-size: 15px; line-height: 1.55; margin: 0 0 12px; }
+.chron-tale { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.chron-tale .small { font-family: Georgia, 'Times New Roman', serif; font-size: 13.5px; line-height: 1.45; }
+.chron-tale.locked { opacity: 0.55; }
+.chron-ico { flex: none; width: 48px; height: 48px; display: grid; place-items: center; font-size: 26px; line-height: 0; }
+.chron-locked { text-align: center; padding: 40px 10px; display: grid; gap: 6px; }
