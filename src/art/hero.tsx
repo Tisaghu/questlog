@@ -314,6 +314,15 @@ export function cape(x: X): ReactNode {
       return `Q${f1(xm)} ${f1(bot + 22)} ${f1(x1)} ${f1(bot)}`;
     }).join(' ');
   }
+  // named capes: swallowtail, feathered, flame-cut, fur-mantled, starry, tattered, tasselled, banded
+  const st = c.style ?? 0;
+  const zig = (n: number, f: (i: number, xm: number, x1: number) => string) =>
+    Array.from({ length: n }, (_, i) => f(i, R - ((R - L) * (i + 0.5)) / n, R - ((R - L) * (i + 1)) / n)).join(' ');
+  if (st === 1) hem = `L${f1((R + 120) / 2)} ${f1(bot + 26)} L120 ${f1(bot - 10)} L${f1((L + 120) / 2)} ${f1(bot + 26)} L${f1(L)} ${f1(bot)}`;
+  else if (st === 2) hem = zig(7, (_, xm, x1) => `Q${f1(xm + 4)} ${f1(bot + 20)} ${f1(xm)} ${f1(bot + 18)} Q${f1(xm - 2)} ${f1(bot + 6)} ${f1(x1)} ${f1(bot)}`);
+  else if (st === 3) hem = zig(6, (i, xm, x1) => `Q${f1(xm + 6)} ${f1(bot + 6)} ${f1(xm + 2)} ${f1(bot + 20 + (i % 2) * 8)} Q${f1(xm - 2)} ${f1(bot + 8)} ${f1(x1)} ${f1(bot)}`);
+  else if (st === 6) hem = zig(10, (i, xm, x1) => `L${f1(xm + 2)} ${f1(bot + 6 + ((i * 5) % 4) * 6)} L${f1(xm - 1)} ${f1(bot + 2)} L${f1(x1)} ${f1(bot + ((i * 3) % 3) * 3)}`);
+  else if (st === 7) hem = zig(6, (_, xm, x1) => `Q${f1(xm)} ${f1(bot + 14)} ${f1(x1)} ${f1(bot)}`);
   const d = `M${f1(lx + 8)} ${f1(ly - 10)} Q120 ${f1(ly - 18)} ${f1(rx - 8)} ${f1(ry - 10)} Q${f1(R - 4)} ${f1((ry + bot) / 2)} ${f1(R)} ${f1(bot)} ${hem} Q${f1(L + 4)} ${f1((ly + bot) / 2)} ${f1(lx + 8)} ${f1(ly - 10)}Z`;
   const folds = [0.18, 0.36, 0.64, 0.82].map((u) => {
     const xb = L + (R - L) * u;
@@ -344,16 +353,39 @@ export function cape(x: X): ReactNode {
           const py = ly + (bot - ly) * v;
           return <path key={i} d={`M${f1(px)} ${f1(py)} Q${f1(px + 5)} ${f1(py - 6)} ${f1(px + 9)} ${f1(py)} Q${f1(px + 5)} ${f1(py + 4)} ${f1(px)} ${f1(py)}Z`} fill={i % 3 ? '#3f6212' : '#65a30d'} stroke={BLK} strokeWidth="0.5" opacity="0.9" />;
         })}
+      {st === 5 &&
+        Array.from({ length: 10 }, (_, i) => {
+          const px = L + 8 + (R - L - 16) * ((i * 0.618) % 1);
+          const py = ly + 30 + (bot - ly - 40) * ((i * 0.381) % 1);
+          return gl(x, <path key={'cs' + i} d={spark(px, py, 2 + (i % 3))} fill={glow} opacity="0.85" />);
+        })}
+      {st === 7 &&
+        Array.from({ length: 7 }, (_, i) => {
+          const px = R - ((R - L) * i) / 6;
+          return (
+            <g key={'ts' + i}>
+              <path d={`M${f1(px)} ${f1(bot)} L${f1(px)} ${f1(bot + 10)}`} stroke={accent(c).c[2]} strokeWidth="1" />
+              <S a={a} d={`M${f1(px - 2)} ${f1(bot + 9)} L${f1(px + 2)} ${f1(bot + 9)} L${f1(px + 3)} ${f1(bot + 18)} L${f1(px - 3)} ${f1(bot + 18)}Z`} m={accent(c)} sw={0.5} />
+            </g>
+          );
+        })}
+      {st === 8 &&
+        [0.45, 0.6, 0.75].map((v) => {
+          const yy = ly + (bot - ly) * v;
+          const w2 = (R - L) / 2 - 4 - (1 - v) * 10;
+          return <path key={'bd' + v} d={`M${f1(120 - w2)} ${f1(yy)} Q120 ${f1(yy + 6)} ${f1(120 + w2)} ${f1(yy)}`} stroke={accent(c).c[2]} strokeWidth="2.4" fill="none" opacity="0.8" />;
+        })}
       {trim && <path d={`M${f1(L + 3)} ${f1(bot - 6)} ${hem.replace(/(-?\d+\.?\d*) (-?\d+\.?\d*)/g, (_, px, py) => `${px} ${f1(+py - 6)}`)}`} stroke={accent(c).c[2]} strokeWidth="1.6" fill="none" opacity="0.8" />}
       {t >= 6 && k !== 'rogue' && k !== 'druid' && (
         <path d={`M${f1(R - 6)} ${f1(bot - 30)} L${f1(L + 6)} ${f1(bot - 30)}`} stroke={accent(c).c[2]} strokeWidth="1" strokeDasharray="4 3" opacity="0.6" mask={a.url('lit')} />
       )}
       {t >= 9 && k !== 'rogue' && gl(x, <path d={`M${f1(L + 3)} ${f1(bot - 12)} ${hem.replace(/(-?\d+\.?\d*) (-?\d+\.?\d*)/g, (_, px, py) => `${px} ${f1(+py - 12)}`)}`} stroke={glow} strokeWidth="1" fill="none" strokeDasharray="3 2.5" filter={a.url('glow')} opacity="0.6" />)}
+      {st === 4 && <S a={a} d={`M${f1(lx - 4)} ${f1(ly - 2)} Q${f1(lx)} ${f1(ly - 20)} 120 ${f1(ly - 18)} Q${f1(rx)} ${f1(ly - 20)} ${f1(rx + 4)} ${f1(ry - 2)} Q${f1(rx - 6)} ${f1(ry + 10)} ${f1(rx - 14)} ${f1(ry + 4)} Q120 ${f1(ly + 2)} ${f1(lx + 14)} ${f1(ly + 4)} Q${f1(lx + 6)} ${f1(ly + 10)} ${f1(lx - 4)} ${f1(ly - 2)}Z`} m={tierMat(0)} fabric="fur" sw={0.9} />}
       {/* clasps at the shoulders */}
-      {k !== 'druid' &&
+      {(k !== 'druid' || st) &&
         sides.map((s) => {
           const p = s < 0 ? j.sL : j.sR;
-          return <S key={s} a={a} d={ellipse(p[0] - s * 10, p[1] - 6, t >= 6 ? 4 : 3, t >= 6 ? 4 : 3)} m={accent(c)} sw={0.8} />;
+          return st ? <S key={s} a={a} d={emblemD(st, p[0] - s * 10, p[1] - 6, 5.4)} m={accent(c)} sw={0.6} /> : <S key={s} a={a} d={ellipse(p[0] - s * 10, p[1] - 6, t >= 6 ? 4 : 3, t >= 6 ? 4 : 3)} m={accent(c)} sw={0.8} />;
         })}
     </g>
   );

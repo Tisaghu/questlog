@@ -89,7 +89,7 @@ function Lab() {
   }
   if (view.startsWith('named')) {
     const cls = (view.split('-')[1] || 'warrior') as ClassId;
-    const list = ALL_LOOT.filter((l) => (view.includes('wk') ? ['weapon'] : ['weapon', 'shield', 'helmet']).includes(l.slot)).slice(0, 60);
+    const list = ALL_LOOT.filter((l) => (view.includes('slot_') ? [view.split('slot_')[1]] : view.includes('wk') ? ['weapon'] : ['weapon', 'shield', 'helmet']).includes(l.slot)).slice(0, 60);
     return (
       <div className="row" style={{ flexWrap: 'wrap' }}>
         {list.map((l) => {
