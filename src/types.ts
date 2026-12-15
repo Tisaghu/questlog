@@ -166,6 +166,8 @@ export interface Hero {
   equipped: Partial<Record<EquipSlot, string>>;
   bossIndex: number;
   bossDmg: number;
+  /** when the current story boss fight began (long fights wear the boss down) */
+  bossSince?: number;
   bossesDefeated: number;
   knockouts: number;
   skin: string;

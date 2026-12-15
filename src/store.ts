@@ -610,7 +610,14 @@ export const refightHp = (i: number) => Math.round(bossAt(i).hp * 0.3);
 /** your damage multiplier against the boss you're fighting (power vs what it expects) */
 export function bossFactor(h: Hero) {
   const i = h.refight ? h.refight.i : h.bossIndex;
-  return powerFactor(heroPower(h), bossPower(i), i < 3);
+  return powerFactor(heroPower(h), bossPower(i), i < 3) * (1 + wornDown(h));
+}
+
+/** a long story-boss fight wears the boss down: from day 4, +15% damage a day, up to double */
+export function wornDown(h: Hero, now = Date.now()): number {
+  if (h.refight || !h.bossSince) return 0;
+  const days = Math.floor((now - h.bossSince) / 86_400_000);
+  return Math.min(1, Math.max(0, (days - 3) * 0.15));
 }
 
 /** today / this week counters (for bounties) */
@@ -1018,7 +1025,10 @@ function hitBoss(d: Draft, dmg: number) {
   const k = dayKey();
   const t = bossTarget(h);
   if (h.refight) h.refight.dmg += dmg;
-  else h.bossDmg += dmg;
+  else {
+    h.bossDmg += dmg;
+    h.bossSince ??= Date.now();
+  }
   if (t.dmg + dmg < t.hp) return;
   const boss = t.boss;
   const bxp = Math.round(t.hp * 0.3);
@@ -1045,6 +1055,7 @@ function hitBoss(d: Draft, dmg: number) {
     h.bossesDefeated++;
     h.bossIndex++;
     h.bossDmg = 0;
+    h.bossSince = Date.now();
     if (BOSS_TALES[boss.name]) lines.push(`📜 New Chronicle page: the tale of ${boss.name} (World → Town)`);
   }
   d.events.push({ kind: 'boss', name: boss.name, icon: boss.icon, xp: bxp, gold: bgold, drop: drop?.name, lines, refight: t.refight });

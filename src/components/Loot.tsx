@@ -1,6 +1,6 @@
 // Boss loot tables, re-fights, gem sockets and the gem pouch.
 import { useState } from 'react';
-import { useStore, advFocus, bossTarget, lootUnlocked, refightHp } from '../store';
+import { useStore, advFocus, bossTarget, lootUnlocked, refightHp, wornDown } from '../store';
 import type { Hero } from '../types';
 import { bossAt, heroPower, slotsFor } from '../game';
 import { RARITY, WHEN_TEXT, affixRange } from '../gear';
@@ -157,7 +157,8 @@ export function BossCard() {
   const paused = advFocus(hero);
   const setFocus = useStore((s) => s.setFocus);
   const power = heroPower(hero);
-  const f = powerFactor(power, t.power, t.i < 3);
+  const worn = wornDown(hero);
+  const f = powerFactor(power, t.power, t.i < 3) * (1 + worn);
   const tone = f >= 1.1 ? 'easy' : f >= 0.9 ? 'even' : f >= 0.65 ? 'hard' : 'deadly';
   const found = storyTable(t.i).filter((l) => (hero.found ?? []).includes(`bd:${l.id}`)).length;
   return (
@@ -187,6 +188,7 @@ export function BossCard() {
         </span>
         <span className={`rating ${tone}`}>×{f.toFixed(2)} damage</span>
       </div>
+      {worn > 0 && <div className="small good-text">🪓 Worn down: +{Math.round(worn * 100)}% damage, growing each day this fight goes on</div>}
       {paused ? (
         <div className="row between">
           <span className="small muted">⏸️ Waiting: your actions are hunting on your adventure</span>
@@ -215,7 +217,7 @@ export function BossCard() {
       <Info>
         {t.refight
           ? 'Every good action hits this boss instead of the story boss. It comes back after each kill, so you can farm its loot.'
-          : 'Every good action deals damage. Better gear = more power = more damage. Time sinks and missed habits let it hit back.'}
+          : 'Every good action deals damage. Better gear = more power = more damage. Time sinks and missed habits let it hit back. A long fight wears it down: from the 4th day you deal +15% more damage each day, up to double.'}
       </Info>
       {sheet === 'loot' && <LootTableSheet kind="story" i={t.i} onClose={() => setSheet(null)} />}
       {sheet === 'refight' && <RefightSheet onClose={() => setSheet(null)} />}
