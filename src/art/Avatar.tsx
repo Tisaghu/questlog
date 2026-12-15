@@ -50,7 +50,7 @@ export function Avatar({ hero, size = 160, preview }: Props) {
     const real = resolveItem(hero, eq[s], cls);
     // transmog: show a found look instead (only where something is worn, and not while previewing that slot)
     const mog = real && !preview?.[s] ? lookItem(hero.mog?.[s], cls) : undefined;
-    items[s] = mog && real ? { ...real, color: mog.color, trim: mog.trim, glow: mog.glow, tier: mog.tier, legendary: mog.legendary, wk: mog.wk, tint: mog.tint } : real;
+    items[s] = mog && real ? { ...real, color: mog.color, trim: mog.trim, glow: mog.glow, tier: mog.tier, legendary: mog.legendary, wk: mog.wk, tint: mog.tint, name: mog.name } : real;
   }
   const g = Object.fromEntries(SLOTS.map((s) => [s, piece(items[s], BASE[k])])) as Record<VSlot, G>;
   const art = weaponKind(cls, items.weapon?.wk).art;

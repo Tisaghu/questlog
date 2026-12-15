@@ -650,7 +650,7 @@ export function lookItem(key: string | undefined, cls?: ClassId): Item | undefin
   if (kind === 'uq') {
     const u = uniqueById(a);
     if (!u) return undefined;
-    return { ...gearItem(u.slot, 8, cls), name: u.name, color: u.color, trim: '#fde68a', glow: u.color, uq: u.id };
+    return { ...gearItem(u.slot, 8, cls), name: u.name, color: u.color, trim: '#fde68a', glow: u.color, uq: u.id, tint: u.color };
   }
   return undefined;
 }
