@@ -1111,8 +1111,51 @@ function arm(x: X, side: -1 | 1, k: Cls): ReactNode {
     }
   }
   if (ar.on && ar.style) out.push(<g key="pd">{pauldron(x, side, sh, el, ar.style, k)}</g>);
+  if (gv.on && gv.style && k !== 'mage') out.push(<g key="cs">{cuffStyle(x, side, el, hd, gv.style, k)}</g>);
   out.push(<g key="h">{hand(x, hd, side, el)}</g>);
   return out;
+}
+
+/** named glove cuffs: a flared bell, spikes, fur, a rune band, a fin, crossed wraps, a blade, bangles */
+function cuffStyle(x: X, side: -1 | 1, el: Pt, hd: Pt, st: number, k: Cls): ReactNode {
+  const { a } = x;
+  const gv = x.g.gloves;
+  const glow = glowOf(x, gv);
+  const metal = k === 'warrior' || k === 'none';
+  const m = metal ? gv.m : gv.f;
+  const fab = metal ? undefined : ('leather' as const);
+  // u runs from elbow (0) to hand (1); o is the offset outward from the arm's center line
+  const P = (u: number, o: number) => along(el, hd, u, -side * o);
+  const path = (pts: [number, number][], close = true) => pts.map(([u, o], i) => `${i ? 'L' : 'M'}${f1(P(u, o)[0])} ${f1(P(u, o)[1])}`).join(' ') + (close ? 'Z' : '');
+  switch (st) {
+    case 1: // a flared bell cuff
+      return <S a={a} d={path([[0.5, -8], [0.5, 8], [0.84, 12], [0.9, 11], [0.9, -11], [0.84, -12]])} m={metal ? accent(gv) : m} fabric={metal ? undefined : fab} sw={0.8} />;
+    case 2: // spikes down the outside
+      return <S a={a} d={[0.3, 0.5, 0.7].map((u) => path([[u - 0.07, 6], [u, 15], [u + 0.07, 6]])).join(' ')} m={metal ? gv.m : tierMat(9)} sw={0.6} />;
+    case 3: // a fur cuff
+      return <S a={a} d={path([[0.62, -10], [0.58, 0], [0.62, 10], [0.82, 10.5], [0.86, 0], [0.82, -10.5]])} m={tierMat(0)} fabric="fur" sw={0.6} />;
+    case 4: // a glowing rune band
+      return (
+        <g>
+          <S a={a} d={path([[0.4, -8.4], [0.4, 8.4], [0.58, 8], [0.58, -8]])} m={accent(gv)} sw={0.7} />
+          {gl(x, <path d={`${path([[0.45, -4], [0.53, -1.5], [0.45, 1.5], [0.53, 4]], false)}`} stroke={glow} strokeWidth="1.2" fill="none" filter={a.url('glow')} />)}
+        </g>
+      );
+    case 5: // a swept fin on the outside of the forearm
+      return <S a={a} d={path([[0.2, 6], [0.05, 18], [0.35, 12], [0.7, 7]])} m={metal ? gv.m : accent(gv)} fabric={metal ? undefined : fab} sw={0.8} />;
+    case 6: // crossed wraps
+      return <path d={`${path([[0.25, -7], [0.45, 7]], false)} ${path([[0.45, -7], [0.65, 7]], false)} ${path([[0.25, 7], [0.45, -7]], false)} ${path([[0.45, 7], [0.65, -7]], false)}`} stroke={accent(gv).c[2]} strokeWidth="1.6" fill="none" />;
+    case 7: // a bracer blade
+      return <S a={a} d={path([[0.25, 6], [0.95, 9], [1.15, 11], [0.9, 12], [0.5, 9]])} m={tierMat(9)} sw={0.6} />;
+    default: // 8: bangles
+      return (
+        <g>
+          {[0.48, 0.6, 0.72].map((u) => (
+            <S key={u} a={a} d={path([[u - 0.025, -8.6], [u - 0.025, 8.6], [u + 0.025, 8.6], [u + 0.025, -8.6]])} m={accent(gv)} sw={0.5} />
+          ))}
+        </g>
+      );
+  }
 }
 
 /** named shoulder pieces: their silhouette is what makes a named armor read from afar */
