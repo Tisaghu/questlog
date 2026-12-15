@@ -256,6 +256,30 @@ function bootsBase(x: X, side: -1 | 1): ReactNode {
 // legs
 // ============================================================================================
 export function legs(x: X): ReactNode {
+  const { a, j, k } = x;
+  const ar = x.g.armor;
+  const st = ar.on ? (ar.style ?? 0) : 0;
+  const parts = legPairs(x);
+  if (!(st % 2 === 1 && (k === 'warrior' || k === 'none'))) return parts;
+  // named plate: a cloth tabard hangs from the belt between the legs, with the armor's device
+  const hy = j.hipL[1] - 2;
+  const ky = (j.kL[1] + j.kR[1]) / 2;
+  const len = ky - hy + 10;
+  const w = 13;
+  const hem =
+    st === 1 ? `L${120 + w} ${hy + len} L120 ${hy + len - 8} L${120 - w} ${hy + len}` : st === 3 ? `L${120 + w} ${hy + len - 6} L120 ${hy + len + 6} L${120 - w} ${hy + len - 6}` : st === 5 ? `L${120 + w} ${hy + len} Q120 ${hy + len - 10} ${120 - w} ${hy + len}` : `L${120 + w} ${hy + len} L${120 + w * 0.5} ${hy + len - 5} L120 ${hy + len} L${120 - w * 0.5} ${hy + len - 5} L${120 - w} ${hy + len}`;
+  return (
+    <g>
+      {parts}
+      <S a={a} d={`M${120 - w + 2} ${hy} L${120 + w - 2} ${hy} L${120 + w} ${hy + len * 0.5} ${hem} L${120 - w} ${hy + len * 0.5}Z`} m={ar.f} fabric />
+      <path d={`M${120 - w + 3} ${hy + 4} L${120 + w - 3} ${hy + 4}`} stroke={accent(ar).c[2]} strokeWidth="1.6" />
+      <path d={emblemD(st, 120, hy + len * 0.45, 7)} fill={accent(ar).c[2]} stroke={BLK} strokeWidth="0.5" />
+      <path d={`M${120 - w + 4} ${hy + 6} L${120 - w + 5} ${hy + len - 4}`} stroke={BLK} strokeWidth="1" opacity="0.35" />
+    </g>
+  );
+}
+
+function legPairs(x: X): ReactNode {
   const { a, j, k, mw } = x;
   const ar = x.g.armor;
   const t = ar.t;
