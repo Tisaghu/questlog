@@ -1313,6 +1313,10 @@ function headgear(x: X, H: (d: string) => string, pt: Fn, greatHelm: boolean): R
       2: ['M-15 -16 Q-8 -30 -6 -40 L10 -50 L2 -62 L18 -74 L14 -60 L20 -50 L8 -40 Q12 -30 16 -16Z', 18, -74],
       3: ['M-16 -16 Q-12 -36 4 -46 Q22 -52 30 -34 Q22 -40 14 -38 Q14 -28 16 -16Z', 30, -34],
       4: ['M-15 -16 Q-10 -40 4 -58 Q20 -74 30 -62 Q32 -52 22 -52 Q16 -54 20 -60 Q14 -60 12 -46 Q14 -30 16 -16Z', 22, -56],
+      // a squat, slouching cap
+      8: ['M-15 -16 Q-16 -36 0 -42 Q16 -46 28 -36 Q18 -34 15 -28 Q15 -22 16 -16Z', 28, -36],
+      // a tall cone with a kink and a drooping tip
+      6: ['M-15 -16 Q-6 -40 -8 -56 Q-6 -70 6 -76 Q20 -80 22 -66 Q14 -70 8 -64 Q4 -50 10 -38 Q14 -28 16 -16Z', 22, -66],
     };
     const [cd, tipX0, tipY0] = CONES[st] ?? ['M-15 -16 Q-10 -38 2 -60 Q12 -70 28 -64 Q16 -58 12 -44 Q14 -30 16 -16Z', 28, -64];
     const cone = xf(cd, (px, py) => [px, py * h]);
@@ -1370,7 +1374,9 @@ function headgear(x: X, H: (d: string) => string, pt: Fn, greatHelm: boolean): R
     const ram = st === 1 || st === 5;
     const flowers = st === 2 || st === 6;
     const leaves = st === 4 || st === 8;
-    const antlers = !ram && !flowers && !leaves;
+    const shroom = st === 3;
+    const thorns = st === 7;
+    const antlers = !ram && !flowers && !leaves && !shroom && !thorns;
     return (
       <g>
         {ram &&
@@ -1387,6 +1393,27 @@ function headgear(x: X, H: (d: string) => string, pt: Fn, greatHelm: boolean): R
               <S key={'lf' + deg} a={a} d={H(`M0 -14 Q${f1(tip[0] / 2 - side[0])} ${f1((tip[1] - 14) / 2 - side[1])} ${f1(tip[0])} ${f1(tip[1])} Q${f1(tip[0] / 2 + side[0])} ${f1((tip[1] - 14) / 2 + side[1])} 0 -14Z`)} m={hm.f} fabric />
             );
           })}
+        {shroom &&
+          [
+            [-14, -18, 9, 0],
+            [12, -20, 11, 1],
+            [0, -26, 7, 2],
+          ].map(([dx, dy, r, i]) => (
+            <g key={'sh' + i}>
+              <path d={H(`M${dx - 1.6} ${dy + r * 0.2} L${dx - 1.2} -10 L${dx + 1.2} -10 L${dx + 1.6} ${dy + r * 0.2}Z`)} fill="#efe6d2" stroke={BLK} strokeWidth="0.6" />
+              <S a={a} d={H(`M${dx - r} ${dy + r * 0.3} Q${dx - r} ${dy - r * 0.9} ${dx} ${dy - r} Q${dx + r} ${dy - r * 0.9} ${dx + r} ${dy + r * 0.3} Q${dx} ${dy - r * 0.05} ${dx - r} ${dy + r * 0.3}Z`)} m={hm.f} fabric sw={0.8} />
+              {[-0.45, 0.1, 0.5].map((u, j) => (
+                <circle key={j} cx={pt(dx + u * r, dy - r * (j === 1 ? 0.6 : 0.3))[0]} cy={pt(dx + u * r, dy - r * (j === 1 ? 0.6 : 0.3))[1]} r={r * 0.13} fill="#fff" opacity="0.8" />
+              ))}
+            </g>
+          ))}
+        {thorns &&
+          [-16, -10, -4, 4, 10, 16].map((dx, i) => {
+            const L = 14 + (i % 2 ? 6 : 0) + Math.min(8, t * 0.6);
+            const lean = dx * 0.5;
+            return <path key={'th' + dx} d={H(`M${dx - 2} -12 L${f1(dx + lean)} ${f1(-12 - L)} L${dx + 2} -12Z`)} fill="#3f2a17" stroke={BLK} strokeWidth="0.7" />;
+          })}
+        {thorns && t >= 6 && [-10, 10].map((dx) => gl(x, <circle key={'tb' + dx} cx={pt(dx * 1.5, -30)[0]} cy={pt(dx * 1.5, -30)[1]} r="2" fill={glow} filter={a.url('glow')} />))}
         {antlers && sides.map((s) => (
           <g key={s}>
             <path d={H(beam(s))} stroke={BLK} strokeWidth="5.2" fill="none" strokeLinecap="round" />
@@ -1438,6 +1465,15 @@ function headgear(x: X, H: (d: string) => string, pt: Fn, greatHelm: boolean): R
       {(hm.style === 2 || hm.style === 6) && <path d={H('M-6 9 L-2 10 M6 9 L2 10 M0 12 L0 17')} stroke={BLK} strokeWidth="0.8" />}
       {(hm.style === 3 || hm.style === 7) && <S a={a} d={H('M-4 -36 Q-18 -40 -26 -30 Q-34 -18 -46 -14 Q-34 -26 -30 -36 Q-20 -46 -2 -40Z')} m={hm.f} fabric />}
       {hm.style === 4 && <S a={a} d={H('M10 -30 Q24 -50 40 -54 Q30 -44 32 -36 Q22 -36 14 -26Z')} m={accent(hm)} sw={0.8} />}
+      {hm.style === 5 && <S a={a} d={H('M-14 2 Q0 7 14 2 L13 18 Q6 22 0 30 Q-6 22 -13 18Z')} m={hm.f} fabric sw={0.8} />}
+      {hm.style === 8 && (
+        <g>
+          <S a={a} d={H('M-14 -30 Q-12 -48 0 -48 Q12 -48 14 -30Z')} m={hm.f} fabric />
+          <S a={a} d={H('M-38 -26 Q-20 -36 0 -34 Q20 -36 38 -26 Q30 -22 20 -24 Q0 -26 -20 -24 Q-30 -22 -38 -26Z')} m={hm.f} fabric />
+          <S a={a} d={H('M-14 -34 Q0 -37 14 -34 L14 -30 Q0 -33 -14 -30Z')} m={accent(hm)} sw={0.7} />
+          <S a={a} d={H('M6 -36 Q18 -56 30 -60 Q24 -50 24 -44 Q16 -42 10 -34Z')} m={accent(hm)} sw={0.7} />
+        </g>
+      )}
       {eyes && gl(x, <path d={H('M-8.6 -1 L-3.6 -0.2 M8.6 -1 L3.6 -0.2')} stroke={eyes} strokeWidth="1.8" strokeLinecap="round" filter={a.url('glow')} />)}
     </g>
   );
