@@ -214,7 +214,8 @@ function Lab() {
   }
   if (view.startsWith('creatures')) {
     const page = Number(view.split('-')[1] ?? 0);
-    const names = Object.keys(CREATURES).slice(page * 42, page * 42 + 42);
+    const only = view.split('-')[2];
+    const names = Object.keys(CREATURES).filter((n) => !only || CREATURES[n].k === only).slice(page * 42, page * 42 + 42);
     return (
       <div className="row" style={{ flexWrap: 'wrap' }}>
         {names.map((n) => (

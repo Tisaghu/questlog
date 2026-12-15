@@ -6,7 +6,7 @@ import type { VSlot } from './hero';
 import { enemyX, figure } from './Avatar';
 import { S, Edge, Seam, Rivets, MatDefs, Lit, useArt, ellipse, spark, xf, frame, mix, light, dark, f1, tierMat, type Art, type Material, type Pt } from './kit';
 
-export type Arche = 'slime' | 'goblin' | 'imp' | 'bat' | 'toad' | 'robed' | 'kraken' | 'jelly' | 'golem' | 'bird' | 'wraith' | 'wisp' | 'brute' | 'dragon' | 'wyrm' | 'eye' | 'serpent' | 'whale' | 'shark' | 'knight' | 'beast' | 'crab' | 'beetle' | 'spider' | 'skeleton';
+export type Arche = 'automaton' | 'heap' | 'slime' | 'goblin' | 'imp' | 'bat' | 'toad' | 'robed' | 'kraken' | 'jelly' | 'golem' | 'bird' | 'wraith' | 'wisp' | 'brute' | 'dragon' | 'wyrm' | 'eye' | 'serpent' | 'whale' | 'shark' | 'knight' | 'beast' | 'crab' | 'beetle' | 'spider' | 'skeleton';
 export interface Spec {
   k: Arche;
   /** main color */
@@ -348,6 +348,74 @@ const A: Record<Arche, (c: C) => ReactNode> = {
         {gl(c, <path d="M70 90 Q100 60 130 90" stroke={c.g} strokeWidth="1.6" fill="none" filter={a.url('glow')} opacity="0.8" />)}
         {gl(c, <circle cx="100" cy="76" r="10" fill={c.g} opacity="0.55" filter={a.url('glow')} />)}
         <path d="M118 50 Q138 60 142 86" stroke="#fff" strokeWidth="3" fill="none" opacity="0.4" strokeLinecap="round" />
+      </g>
+    );
+  },
+  automaton: (c) => {
+    // a spindly clockwork figure: a clock-faced body on jointed limbs, a winding key on its back
+    const { a, m } = c;
+    const brass = tierMat(6);
+    const joint = (x: number, y: number) => <S key={`j${x}-${y}`} a={a} d={ellipse(x, y, 5, 5)} m={brass} sw={0.8} />;
+    const limb = (d: string) => <path d={d} stroke={BLK} strokeWidth="7" fill="none" strokeLinecap="round" />;
+    const limbC = (d: string) => <path d={d} stroke={m.c[2]} strokeWidth="4.4" fill="none" strokeLinecap="round" />;
+    const legs = 'M88 130 L80 158 L74 184 M112 130 L120 158 L126 184';
+    const arms = 'M64 82 L40 104 L30 132 M136 82 L160 104 L170 132';
+    const hands = c.has('hourglass');
+    return (
+      <g>
+        {/* winding key */}
+        <path d="M100 60 L100 46" stroke={BLK} strokeWidth="5" />
+        <S a={a} d="M86 38 Q86 28 96 32 L100 40 L104 32 Q114 28 114 38 Q114 46 104 44 L100 42 L96 44 Q86 46 86 38Z" m={brass} sw={0.8} />
+        {limb(legs)}
+        {limbC(legs)}
+        {limb(arms)}
+        {limbC(arms)}
+        {[[80, 158], [120, 158], [40, 104], [160, 104]].map(([x, y]) => joint(x, y))}
+        <S a={a} d="M64 186 L84 186 L82 180 L68 180Z M116 186 L136 186 L132 180 L118 180Z" m={m} sw={0.8} />
+        <S a={a} d="M22 130 L34 128 L38 140 L26 144Z M178 130 L166 128 L162 140 L174 144Z" m={m} sw={0.8} />
+        {/* body: a round clock case */}
+        <S a={a} d={ellipse(100, 98, 40, 40)} m={m} />
+        <S a={a} d={ellipse(100, 98, 32, 32)} m={brass} />
+        <circle cx="100" cy="98" r="28" fill="#f5f0e1" stroke={BLK} strokeWidth="1" />
+        {Array.from({ length: 12 }, (_, i) => {
+          const an = (i / 12) * Math.PI * 2;
+          return <path key={i} d={`M${f1(100 + Math.cos(an) * 22)} ${f1(98 + Math.sin(an) * 22)} L${f1(100 + Math.cos(an) * (i % 3 ? 25 : 27))} ${f1(98 + Math.sin(an) * (i % 3 ? 25 : 27))}`} stroke={BLK} strokeWidth={i % 3 ? 1 : 2} />;
+        })}
+        <path d={hands ? 'M100 98 L100 76 M100 98 L114 106' : 'M100 98 L92 80 M100 98 L118 98'} stroke={BLK} strokeWidth="2.6" strokeLinecap="round" />
+        {gl(c, <circle cx="100" cy="98" r="3.4" fill={c.g} filter={a.url('glow')} />)}
+        {/* head: a small dome with a lens eye */}
+        <S a={a} d="M84 62 Q84 44 100 44 Q116 44 116 62Z" m={m} />
+        {eyes(c, [[100, 55]], 4)}
+        {c.has('pipes') && <path d="M66 70 Q52 56 58 40 M134 70 Q148 56 142 40" stroke={tierMat(1).c[2]} strokeWidth="4" fill="none" />}
+        {c.has('pipes') && gl(c, <path d="M58 38 Q52 28 60 20 M142 38 Q148 28 140 20" stroke="#e2e8f0" strokeWidth="3.4" fill="none" opacity="0.5" filter={a.url('glow')} />)}
+        {hands && <S a={a} d="M150 60 L170 60 L162 74 L170 88 L150 88 L158 74Z" m={brass} sw={0.8} />}
+        {hands && gl(c, <path d="M154 84 L166 84 L160 78Z" fill={c.g} filter={a.url('glow')} />)}
+      </g>
+    );
+  },
+  heap: (c) => {
+    // a sleepy mound of blankets and cushions that won't let you get up
+    const { a, m, m2 } = c;
+    return (
+      <g>
+        <S a={a} d="M16 184 Q12 120 52 96 Q70 56 104 58 Q142 58 156 92 Q190 112 186 184Z" m={m} fabric />
+        {/* blanket folds */}
+        <path d="M40 120 Q60 150 50 184 M80 90 Q96 140 84 184 M124 86 Q114 140 128 184 M160 112 Q150 150 160 184" stroke={BLK} strokeWidth="2.4" fill="none" opacity="0.45" />
+        <path d="M44 118 Q64 148 54 182 M128 88 Q118 140 132 182" stroke={m.c[3]} strokeWidth="1.2" fill="none" opacity="0.4" />
+        {/* a fringe along the blanket's edge */}
+        {Array.from({ length: 14 }, (_, i) => <path key={i} d={`M${24 + i * 12} 182 L${22 + i * 12} 192`} stroke={m.c[2]} strokeWidth="2" />)}
+        {/* cushions */}
+        <S a={a} d="M60 74 Q52 54 74 50 Q96 48 98 66 Q96 82 74 82 Q62 82 60 74Z" m={m2} fabric />
+        <S a={a} d="M118 64 Q114 46 136 46 Q156 48 156 66 Q152 82 134 80 Q120 80 118 64Z" m={m2} fabric />
+        {/* face peeking out */}
+        <path d="M78 106 Q100 92 124 106 Q124 126 100 130 Q76 126 78 106Z" fill="#0b0a10" />
+        {gl(c, <path d="M86 112 Q92 116 98 112 M104 112 Q110 116 116 112" stroke={c.g} strokeWidth="2.4" fill="none" strokeLinecap="round" filter={a.url('glow')} />)}
+        <path d="M94 122 Q100 125 106 122" stroke={c.g} strokeWidth="1.4" fill="none" opacity="0.7" />
+        {/* zzz */}
+        {gl(c, <path d="M146 30 L156 30 L146 40 L156 40 M162 16 L170 16 L162 24 L170 24" stroke={c.g} strokeWidth="2" fill="none" filter={a.url('glow')} />)}
+        {/* slippers */}
+        <S a={a} d="M30 186 Q28 176 44 176 Q60 176 58 186Z M142 186 Q140 176 156 176 Q172 176 170 186Z" m={m2} fabric />
+        {c.has('fur') && <S a={a} d="M30 178 Q44 170 58 178 M142 178 Q156 170 170 178" m={m2} fabric />}
       </g>
     );
   },
@@ -905,18 +973,18 @@ export const CREATURES: Record<string, Spec> = {
   'Admiral Overcommit': { k: 'knight', c: '#134e4a', g: '#2dd4bf', h: { cls: 'rogue', t: 15, wk: 1 } },
   'The Mirage of Comparison': { k: 'eye', c: '#6b4a12', g: '#fbbf24', f: ['mirror'] },
   'The Riddling Sphinx': { k: 'beast', c: '#a0782e', g: '#fde047', f: ['crown'] },
-  'The Hourglass Tyrant': { k: 'golem', c: '#7a4a12', g: '#f59e0b', f: ['gears', 'visor'] },
+  'The Hourglass Tyrant': { k: 'automaton', c: '#7a4a12', g: '#f59e0b', f: ['gears', 'visor', 'hourglass'] },
   'The Overwhelm Hydra': { k: 'wyrm', c: '#3f6212', g: '#a3e635', f: ['crest', 'fins'] },
   'Queen of Thorns': { k: 'robed', c: '#7f1d3a', g: '#fb7185', f: ['crown', 'staff'] },
   'The Rot Beneath': { k: 'slime', c: '#3f5212', g: '#bef264' },
-  'The Perfectionist Engine': { k: 'golem', c: '#6b7280', g: '#e2e8f0', f: ['gears', 'pipes', 'visor'] },
+  'The Perfectionist Engine': { k: 'automaton', c: '#6b7280', g: '#e2e8f0', f: ['gears', 'pipes', 'visor'] },
   'Lady Flawless': { k: 'knight', c: '#e2e8f0', g: '#f0f9ff', h: { cls: 'mage', t: 16, wk: 1 } },
   'The Endless Revision': { k: 'robed', c: '#475569', g: '#cbd5e1', f: ['scroll', 'notes'] },
   'The Daydream Leviathan': { k: 'whale', c: '#4c1d95', g: '#e9d5ff', f: ['stars'] },
   'Mother of Maybes': { k: 'spider', c: '#3b0764', g: '#d8b4fe' },
   'The Sandman Unbound': { k: 'wraith', c: '#4c1d95', g: '#c4b5fd', f: ['chains'] },
   'Herald of Yesterday': { k: 'knight', c: '#9f1239', g: '#fda4af', h: { cls: 'warrior', t: 17, wk: 3 } },
-  'The Comfort Colossus': { k: 'brute', c: '#9f1239', g: '#fecdd3', f: ['fur'] },
+  'The Comfort Colossus': { k: 'heap', c: '#9f1239', g: '#fecdd3', f: ['fur'] },
   'Your Old Self': { k: 'knight', c: '#1e1b2e', g: '#ffffff', h: { cls: 'none', t: 19, wk: 0 } },
   // Act II dungeon bosses
   'The Broken Oath': { k: 'wraith', c: '#115e59', g: '#5eead4', f: ['chains'] },
@@ -942,7 +1010,7 @@ export const CREATURES: Record<string, Spec> = {
   'Dream Eaters': { k: 'shark', c: '#3b0764', g: '#d8b4fe' },
   Sleepwalkers: { k: 'robed', c: '#4c1d95', g: '#c4b5fd', f: ['ghost'] },
   'Echoes of Yesterday': { k: 'wraith', c: '#3a3a44', g: '#fda4af' },
-  'Comfort Golems': { k: 'golem', c: '#7f1d3a', g: '#fecdd3' },
+  'Comfort Golems': { k: 'heap', c: '#7f1d3a', g: '#fecdd3' },
   'Dawn Wardens': { k: 'knight', c: '#9f1239', g: '#fecdd3', h: { cls: 'warrior', t: 15, wk: 3 } },
   // story bosses
   'Slime of Sloth': { k: 'slime', c: '#3f9f62', g: '#bef264', f: ['sleepy', 'crown'] },
@@ -957,9 +1025,9 @@ export const CREATURES: Record<string, Spec> = {
   'Frost Wraith': { k: 'wraith', c: '#5a7fa6', g: '#bae6fd', f: ['ice', 'chains'] },
   'Yeti of Inertia': { k: 'brute', c: '#c9d6e3', g: '#7dd3fc', f: ['fur', 'ice'] },
   'Glacier Wyrm': { k: 'wyrm', c: '#4f8fae', g: '#a5f3fc', f: ['ice', 'fins'] },
-  'Clockwork Distraction': { k: 'golem', c: '#8a6a2a', g: '#fbbf24', f: ['gears', 'visor'] },
+  'Clockwork Distraction': { k: 'automaton', c: '#8a6a2a', g: '#fbbf24', f: ['gears', 'visor'] },
   'The Infinite Feed': { k: 'eye', c: '#2b2440', g: '#f472b6', f: ['screen'] },
-  'Automaton Prime': { k: 'golem', c: '#5b6676', g: '#38bdf8', f: ['gears', 'pipes', 'visor'] },
+  'Automaton Prime': { k: 'automaton', c: '#5b6676', g: '#38bdf8', f: ['gears', 'pipes', 'visor'] },
   'Shade of Doubt': { k: 'wraith', c: '#2b2a55', g: '#818cf8', f: ['chains'] },
   'Mire Hag': { k: 'robed', c: '#5f7f2e', g: '#a3e635', f: ['hag', 'staff'] },
   'Lich of Excuses': { k: 'robed', c: '#3b2f5a', g: '#c4b5fd', f: ['skull', 'crown', 'staff'] },
@@ -1006,7 +1074,7 @@ export const CREATURES: Record<string, Spec> = {
   'Ice Wolves': { k: 'beast', c: '#9fb8cc', g: '#7dd3fc', f: ['ice'] },
   'Snow Sprites': { k: 'wisp', c: '#bae6fd', g: '#e0f2fe' },
   'Frost Trolls': { k: 'brute', c: '#5f7f96', g: '#a5f3fc', f: ['ice', 'tusks'] },
-  'Rogue Automatons': { k: 'golem', c: '#6b5a3a', g: '#facc15', f: ['gears', 'visor'] },
+  'Rogue Automatons': { k: 'automaton', c: '#6b5a3a', g: '#facc15', f: ['gears', 'visor'] },
   'Gear Spiders': { k: 'spider', c: '#5a5a62', g: '#fbbf24', f: ['gears'] },
   'Steam Golems': { k: 'golem', c: '#5b6676', g: '#e2e8f0', f: ['gears', 'pipes'] },
   Wraiths: { k: 'wraith', c: '#3b3a5a', g: '#a5b4fc' },
