@@ -1,6 +1,6 @@
 // Weapons (16 kinds) and off-hands (shields, spellbook, nature orb, off-hand dagger), per tier.
 import type { ReactNode } from 'react';
-import { S, Edge, Seam, Stitch, Rivets, limb, ellipse, spark, xf, frame, light, dark, f1, tierMat, emblemD, type Material, type Fn } from './kit';
+import { S, Edge, Seam, Stitch, Rivets, limb, ellipse, spark, xf, frame, light, dark, f1, tierMat, emblemD, type Material, type Fn, type Pt } from './kit';
 import { BLK, accent, gl, glowOf, type X, type G } from './hero';
 
 const WOOD = tierMat(0);
@@ -630,6 +630,118 @@ function wand(x: X, w: G, f: Fn, scepter: boolean): ReactNode {
   );
 }
 
+/** a short haft, a chain, and a spiked ball swinging out to the side */
+function flail(x: X, w: G, f: Fn): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const st = w.style ?? 0;
+  const H = (d: string) => xf(d, f);
+  const end = f(0, -40);
+  const ball: Pt = [end[0] + 8, end[1] + 34];
+  const r = 9 + Math.min(4, t * 0.3);
+  const n = st === 2 ? 6 : 9;
+  let spikes = '';
+  for (let i = 0; i < n * 2; i++) {
+    const an = (i / (n * 2)) * Math.PI * 2;
+    const rr = i % 2 ? r : r * (st === 2 ? 1.6 : 1.35);
+    spikes += `${i ? 'L' : 'M'}${f1(ball[0] + Math.cos(an) * rr)} ${f1(ball[1] + Math.sin(an) * rr)} `;
+  }
+  const links = 6;
+  return (
+    <g>
+      <S a={a} d={H('M-2.8 10 L2.8 10 L2.4 -38 L-2.4 -38Z')} m={t >= 8 ? w.m : tierMat(0)} fabric={t >= 8 ? undefined : 'bark'} />
+      <S a={a} d={H('M-4 -36 L4 -36 L3.4 -42 L-3.4 -42Z')} m={accent(w)} sw={0.6} />
+      {Array.from({ length: links }, (_, i) => {
+        const u = (i + 0.5) / links;
+        const px = end[0] + (ball[0] - end[0]) * u;
+        const py = end[1] + (ball[1] - end[1]) * u;
+        const pxx = px + Math.sin(u * Math.PI) * 5;
+        return <ellipse key={i} cx={f1(pxx)} cy={f1(py)} rx="1.5" ry="2.4" fill="none" stroke={tierMat(9).c[2]} strokeWidth="1.3" transform={`rotate(${i % 2 ? 30 : -30} ${f1(pxx)} ${f1(py)})`} />;
+      })}
+      <S a={a} d={spikes + 'Z'} m={w.m} />
+      <S a={a} d={ellipse(ball[0], ball[1], r * 0.8, r * 0.8)} m={w.m} sw={0.8} />
+      {t >= 7 && gl(x, <circle cx={ball[0]} cy={ball[1]} r="2.6" fill={glow} filter={a.url('glow')} />)}
+    </g>
+  );
+}
+/** an orb floating over an open hand, ringed by runes */
+function orbFocus(x: X, w: G, hx: number, hy: number): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = w.on ? glowOf(x, w) : x.cc;
+  const st = w.style ?? 0;
+  const cx = hx + 10;
+  const cy = hy - 34;
+  const r = 12 + Math.min(4, t * 0.3);
+  return (
+    <g>
+      {gl(x, <circle cx={cx} cy={cy} r={r + 6} fill={glow} opacity="0.18" filter={a.url('glow')} />)}
+      <circle cx={cx} cy={cy} r={r} fill={glow} opacity="0.85" stroke={BLK} strokeWidth="0.8" />
+      <circle cx={cx - r * 0.35} cy={cy - r * 0.35} r={r * 0.32} fill="#fff" opacity="0.75" />
+      <path d={`M${cx - r * 0.7} ${cy + r * 0.2} Q${cx} ${cy + r * 0.7} ${cx + r * 0.7} ${cy + r * 0.2}`} stroke="#fff" strokeWidth="0.8" fill="none" opacity="0.5" />
+      {/* the ring that holds it */}
+      <path d={ellipse(cx, cy, r + 5, (r + 5) * 0.32)} fill="none" stroke={accent(w).c[2]} strokeWidth={t >= 6 ? 1.8 : 1.2} transform={`rotate(-18 ${cx} ${cy})`} />
+      {(t >= 4 || st) && [0, 2.1, 4.2].map((an) => gl(x, <circle key={an} cx={f1(cx + Math.cos(an + (st ?? 0)) * (r + 5))} cy={f1(cy + Math.sin(an + (st ?? 0)) * (r + 5) * 0.32)} r="1.8" fill={glow} filter={a.url('glow')} />))}
+      {st && <path d={emblemD(st, cx, cy, r * 0.55)} fill="#fff" opacity="0.55" />}
+      {t >= 9 && gl(x, <path d={spark(cx + r + 8, cy - r, 3)} fill={glow} className="av-twinkle" />)}
+    </g>
+  );
+}
+/** a tall pole with a long curved blade */
+function scythe(x: X, w: G, hx: number, hy: number): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const st = w.style ?? 0;
+  const top = hy - 140 - Math.min(10, t);
+  const L = 46 + Math.min(14, t) + (st === 3 ? 10 : 0);
+  const blade =
+    st === 1 // twin blades
+      ? `M${hx} ${top + 4} Q${hx + L * 0.6} ${top - 16} ${hx + L} ${top + 8} Q${hx + L * 0.6} ${top - 2} ${hx} ${top + 12}Z M${hx} ${top + 4} Q${hx + L * 0.5} ${top - 12} ${hx + L * 0.8} ${top + 6} Q${hx + L * 0.5} ${top - 2} ${hx} ${top + 12}Z`
+      : st === 2 // serrated
+        ? `M${hx} ${top} Q${hx + L * 0.6} ${top - 20} ${hx + L} ${top + 10} L${hx + L * 0.8} ${top + 4} L${hx + L * 0.7} ${top + 8} L${hx + L * 0.55} ${top + 2} L${hx + L * 0.45} ${top + 7} L${hx + L * 0.3} ${top + 2} Q${hx + L * 0.15} ${top + 4} ${hx} ${top + 10}Z`
+        : `M${hx} ${top} Q${hx + L * 0.6} ${top - 20} ${hx + L} ${top + 10} Q${hx + L * 0.6} ${top - 4} ${hx} ${top + 10}Z`;
+  return (
+    <g>
+      {pole(x, w, hx, top - 6, st === 4 ? w.m : tierMat(0), true)}
+      {st === 4 && <path d={`M${hx - 2} ${top + 20} Q${hx - 8} ${top + 40} ${hx + 6} ${top + 60} Q${hx - 8} ${top + 80} ${hx + 4} ${top + 100}`} stroke="#3f6212" strokeWidth="1.6" fill="none" />}
+      <S a={a} d={blade} m={w.m} />
+      <Edge a={a} d={`M${hx + 4} ${top - 2} Q${hx + L * 0.6} ${top - 18} ${hx + L + 2} ${top + 8}`} w={1} />
+      <S a={a} d={`M${hx - 4} ${top - 2} L${hx + 4} ${top - 2} L${hx + 4} ${top + 14} L${hx - 4} ${top + 14}Z`} m={accent(w)} sw={0.7} />
+      {t >= 6 && gl(x, <path d={`M${hx + 6} ${top + 4} Q${hx + L * 0.6} ${top - 12} ${hx + L + 6} ${top + 8}`} stroke={glow} strokeWidth="1" fill="none" filter={a.url('glow')} />)}
+      {t >= 9 && [0, 1, 2].map((i) => <path key={i} d={`M${hx - 3} ${top + 20 + i * 8} q-6 2 -8 8`} stroke="#65a30d" strokeWidth="1.4" fill="none" />)}
+    </g>
+  );
+}
+/** a bladed throwing ring held at the hip */
+function chakram(x: X, w: G, hx: number, hy: number): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const st = w.style ?? 0;
+  const cx = hx + 6;
+  const cy = hy - 10;
+  const R = 15 + Math.min(4, t * 0.3);
+  const n = st === 2 ? 4 : st === 3 ? 12 : 8;
+  let outer = '';
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * Math.PI * 2;
+    const a1 = a0 + (Math.PI * 2) / n;
+    const tipR = R + (st === 2 ? 9 : 5);
+    outer += `${i ? 'L' : 'M'}${f1(cx + Math.cos(a0) * R)} ${f1(cy + Math.sin(a0) * R)} Q${f1(cx + Math.cos(a0 + 0.25) * tipR)} ${f1(cy + Math.sin(a0 + 0.25) * tipR)} ${f1(cx + Math.cos(a1) * tipR)} ${f1(cy + Math.sin(a1) * tipR)} L${f1(cx + Math.cos(a1) * R)} ${f1(cy + Math.sin(a1) * R)} `;
+  }
+  const hole = R * 0.62;
+  return (
+    <g>
+      <path d={`${outer}Z M${cx + hole} ${cy} A${hole} ${hole} 0 1 0 ${cx - hole} ${cy} A${hole} ${hole} 0 1 0 ${cx + hole} ${cy}Z`} fill={a.url('m-' + w.m.name)} fillRule="evenodd" stroke={BLK} strokeWidth="1" />
+      <path d={`M${cx + hole} ${cy} A${hole} ${hole} 0 1 0 ${cx - hole} ${cy} A${hole} ${hole} 0 1 0 ${cx + hole} ${cy}Z`} fill="none" stroke={accent(w).c[2]} strokeWidth="1.6" />
+      <S a={a} d={`M${cx - hole - 1} ${cy - 3} L${cx - hole + 4} ${cy - 3} L${cx - hole + 4} ${cy + 3} L${cx - hole - 1} ${cy + 3}Z`} m="leather" fabric="leather" sw={0.6} />
+      {t >= 7 && gl(x, <path d={`M${cx + R} ${cy} A${R} ${R} 0 0 1 ${cx} ${cy + R}`} stroke={glow} strokeWidth="1.2" fill="none" filter={a.url('glow')} />)}
+    </g>
+  );
+}
+
 function sickle(x: X, w: G, f: Fn): ReactNode {
   const { a } = x;
   const t = w.t;
@@ -741,6 +853,14 @@ export function weapon(x: X): ReactNode {
       return claws(x, w, frame(j.hR[0], hy, 1, 70));
     case 'crossbow':
       return crossbow(x, w);
+    case 'flail':
+      return flail(x, w, frame(j.hR[0], hy, 1, 62));
+    case 'orb':
+      return orbFocus(x, w, j.hR[0], hy);
+    case 'scythe':
+      return scythe(x, w, j.hR[0], hy);
+    case 'chakram':
+      return chakram(x, w, j.hR[0], hy);
   }
   return null;
 }

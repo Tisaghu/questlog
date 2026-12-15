@@ -79,33 +79,43 @@ export const WEAPON_KINDS: Record<'none' | ClassId, WeaponKind[]> = {
     ['Axe', '🪓', 'axe', { k: 'crit', v: 1.5 }],
     ['Hammer', '🔨', 'hammer', { k: 'boss', v: 6 }],
     ['Spear', '🔱', 'spear', { k: 'mobs', v: 8 }],
+    ['Flail', '⛓️', 'flail', { k: 'loot', v: 6 }],
   ]),
   warrior: wk([
     ['Greatsword', '🗡️', 'greatsword', { k: 'xp', v: 3, src: 'timer' }],
     ['Battleaxe', '🪓', 'axe', { k: 'crit', v: 1.5 }],
     ['Warhammer', '🔨', 'hammer', { k: 'boss', v: 6 }],
     ['Halberd', '🔱', 'spear', { k: 'mobs', v: 8 }],
+    ['Flail', '⛓️', 'flail', { k: 'loot', v: 6 }],
   ]),
   mage: wk([
     ['Staff', '🪄', 'staff', { k: 'xp', v: 3, src: 'task' }],
     ['Wand', '🪄', 'wand', { k: 'cdr', v: 4 }],
     ['Scepter', '⚜️', 'scepter', { k: 'gold', v: 5 }],
     ['Crystal Staff', '🔮', 'crystalstaff', { k: 'xp', v: 2 }],
+    ['Orb', '🔵', 'orb', { k: 'mobs', v: 8 }],
   ]),
   druid: wk([
     ['Living Staff', '🌿', 'livingstaff', { k: 'xp', v: 3, src: 'habit' }],
     ['Sickle', '🌙', 'sickle', { k: 'loot', v: 6 }],
     ['Totem', '🗿', 'totem', { k: 'armor', v: 2 }],
     ['Longbow', '🏹', 'bow', { k: 'mobs', v: 8 }],
+    ['Scythe', '🌾', 'scythe', { k: 'boss', v: 6 }],
   ]),
   rogue: wk([
     ['Dagger', '🔪', 'dagger', { k: 'gold', v: 5 }],
     ['Shortsword', '🗡️', 'shortsword', { k: 'boss', v: 6 }],
     ['Claws', '🐾', 'claws', { k: 'crit', v: 1.5 }],
     ['Crossbow', '🎯', 'crossbow', { k: 'loot', v: 6 }],
+    ['Chakram', '💿', 'chakram', { k: 'mobs', v: 8 }],
   ]),
 };
-export const weaponKind = (cls: ClassId | undefined, i = 0) => WEAPON_KINDS[cls ?? 'none'][Math.max(0, Math.min(3, i))];
+export const weaponKind = (cls: ClassId | undefined, i = 0) => {
+  const l = WEAPON_KINDS[cls ?? 'none'];
+  return l[Math.max(0, Math.min(l.length - 1, i))];
+};
+/** how many weapon types a class has (all classes have the same number) */
+export const WEAPON_KIND_COUNT = WEAPON_KINDS.none.length;
 /** a weapon's built-in bonus at its tier/rarity (upgrades apply on top via affixValue) */
 export function implicitOf(g: GearInst, cls?: ClassId): Affix | undefined {
   if (g.slot !== 'weapon') return undefined;

@@ -28,8 +28,8 @@ export interface Joints {
 /** the art name each weapon kind uses → how it's held */
 export function gripFor(art: string): Grip {
   if (['greatsword', 'axe', 'hammer'].includes(art)) return 'planted';
-  if (['spear', 'staff', 'crystalstaff', 'livingstaff', 'totem'].includes(art)) return 'side';
-  if (['wand', 'scepter', 'sickle'].includes(art)) return 'short';
+  if (['spear', 'staff', 'crystalstaff', 'livingstaff', 'totem', 'scythe'].includes(art)) return 'side';
+  if (['wand', 'scepter', 'sickle', 'flail', 'orb', 'chakram'].includes(art)) return 'short';
   if (art === 'bow') return 'bow';
   if (art === 'claws') return 'claws';
   if (art === 'crossbow') return 'crossbow';

@@ -1,7 +1,7 @@
 // Random gear drops.
 import type { Hero, Slot } from './types';
 import { BOSSES, TIERS, itemById, legendaryItem } from './game';
-import { RARITIES, RARITY, rollAffixes, rollFixedAffixes, rollRarity, setFor, zoneSet, type GearInst, type Rarity } from './gear';
+import { RARITIES, RARITY, WEAPON_KIND_COUNT, rollAffixes, rollFixedAffixes, rollRarity, setFor, zoneSet, type GearInst, type Rarity } from './gear';
 import type { BossLoot } from './bossloot';
 import { rollSockets } from './gems';
 import { ZONES } from './world';
@@ -60,7 +60,7 @@ export function rollDrop(h: Hero, opts: { floor?: Rarity; luck?: number; leg?: n
     set,
     leg: opts.leg,
     at: Date.now(),
-    wk: slot === 'weapon' && opts.leg === undefined ? Math.floor(rnd() * 4) : undefined,
+    wk: slot === 'weapon' && opts.leg === undefined ? Math.floor(rnd() * WEAPON_KIND_COUNT) : undefined,
     gems: sockets(RARITIES.indexOf(rarity), rnd),
   };
 }
@@ -95,7 +95,7 @@ export function makeBossLoot(def: BossLoot, tier: number, rnd = Math.random): Ge
     bd: def.id,
     rq,
     at: Date.now(),
-    wk: def.slot === 'weapon' ? Math.floor(rnd() * 4) : undefined,
+    wk: def.slot === 'weapon' ? Math.floor(rnd() * WEAPON_KIND_COUNT) : undefined,
     gems: sockets(RARITIES.indexOf(rarity), rnd),
   };
 }
