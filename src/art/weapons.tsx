@@ -1128,6 +1128,66 @@ export function offhand(x: X): ReactNode {
       );
       return null;
     }
+    // named off-hands of other forms: a scroll, a clasped tome, a rune slab, a chained tome, loose pages, a skull grimoire
+    const mst = s.style ?? 0;
+    if ([1, 3, 4, 5, 7, 8].includes(mst)) {
+      x.fx.push(
+        <g key="bookglow" className="av-pulse">
+          <ellipse cx={bx} cy={by + 12} rx="26" ry="18" fill={glow} opacity="0.18" filter="url(#fxsoft)" />
+        </g>,
+      );
+      const closed = `M${bx - 15} ${by - 8} L${bx + 15} ${by - 8} L${bx + 15} ${by + 26} L${bx - 15} ${by + 26}Z`;
+      const page = (dx: number, dy: number, rot: number, i: number) => (
+        <g key={i} transform={`rotate(${rot} ${bx + dx} ${by + dy})`}>
+          <path d={`M${bx + dx - 9} ${by + dy - 12} L${bx + dx + 9} ${by + dy - 12} L${bx + dx + 9} ${by + dy + 12} L${bx + dx - 9} ${by + dy + 12}Z`} fill="#f4ecd8" stroke={BLK} strokeWidth="0.6" />
+          <path d={`M${bx + dx - 6} ${by + dy - 6} L${bx + dx + 6} ${by + dy - 6} M${bx + dx - 6} ${by + dy - 2} L${bx + dx + 6} ${by + dy - 2} M${bx + dx - 6} ${by + dy + 2} L${bx + dx + 4} ${by + dy + 2}`} stroke={t >= 5 ? glow : '#5b4a6b'} strokeWidth="0.8" />
+        </g>
+      );
+      const node =
+        mst === 1 ? (
+          <g>
+            <path d={`M${bx - 20} ${by - 2} L${bx + 20} ${by - 2} L${bx + 20} ${by + 22} L${bx - 20} ${by + 22}Z`} fill="#f4ecd8" stroke={BLK} strokeWidth="0.7" />
+            {[-1, 1].map((sd) => <S key={sd} a={a} d={`M${bx + sd * 20 - 3} ${by - 6} L${bx + sd * 20 + 3} ${by - 6} L${bx + sd * 20 + 3} ${by + 26} L${bx + sd * 20 - 3} ${by + 26}Z`} m={s.f} fabric="leather" sw={0.7} />)}
+            <g stroke={t >= 5 ? glow : '#5b4a6b'} strokeWidth="0.8">{[0, 1, 2, 3].map((i) => <path key={i} d={`M${bx - 13} ${by + 3 + i * 5} L${bx + 13} ${by + 3 + i * 5}`} />)}</g>
+          </g>
+        ) : mst === 3 || mst === 8 ? (
+          <g>
+            <S a={a} d={closed} m={s.f} fabric="leather" />
+            <path d={`M${bx - 13} ${by - 6} L${bx - 13} ${by + 24}`} stroke={BLK} strokeWidth="1.2" opacity="0.5" />
+            <S a={a} d={`M${bx + 12} ${by + 4} L${bx + 19} ${by + 4} L${bx + 19} ${by + 14} L${bx + 12} ${by + 14}Z`} m={s.m} sw={0.6} />
+            {mst === 3 ? (
+              <g>
+                <S a={a} d={`M${bx} ${by - 2} L${bx + 8} ${by + 9} L${bx} ${by + 20} L${bx - 8} ${by + 9}Z`} m={s.m} sw={0.7} />
+                {gl(x, <circle cx={bx} cy={by + 9} r="2.6" fill={glow} filter={a.url('glow')} />)}
+              </g>
+            ) : (
+              <g>
+                <path d={`M${bx - 7} ${by + 8} Q${bx - 7} ${by - 2} ${bx} ${by - 2} Q${bx + 7} ${by - 2} ${bx + 7} ${by + 8} L${bx + 4} ${by + 12} L${bx + 4} ${by + 15} L${bx - 4} ${by + 15} L${bx - 4} ${by + 12}Z`} fill="#ece4cf" stroke={BLK} strokeWidth="0.6" />
+                {gl(x, <g filter={a.url('glow')}><circle cx={bx - 2.8} cy={by + 6} r="1.6" fill={glow} /><circle cx={bx + 2.8} cy={by + 6} r="1.6" fill={glow} /></g>)}
+              </g>
+            )}
+          </g>
+        ) : mst === 4 ? (
+          <g>
+            <path d={`M${bx - 13} ${by - 4} L${bx} ${by - 12} L${bx + 13} ${by - 4} L${bx + 11} ${by + 24} L${bx - 11} ${by + 24}Z`} fill={mix(glow, '#1e1b2e', 0.55)} stroke={BLK} strokeWidth="0.8" />
+            {gl(x, <path d={`M${bx - 5} ${by} L${bx + 5} ${by} M${bx} ${by} L${bx} ${by + 16} M${bx - 6} ${by + 10} L${bx + 6} ${by + 14}`} stroke={glow} strokeWidth="1.4" fill="none" filter={a.url('glow')} />)}
+          </g>
+        ) : mst === 5 ? (
+          <g>
+            <S a={a} d={closed} m={s.f} fabric="leather" />
+            <path d={`M${bx - 17} ${by - 2} L${bx + 17} ${by + 18} M${bx + 17} ${by - 2} L${bx - 17} ${by + 18}`} stroke="#9ca3af" strokeWidth="2.4" strokeDasharray="3 1.4" />
+            <S a={a} d={`M${bx - 4} ${by + 4} L${bx + 4} ${by + 4} L${bx + 4} ${by + 13} L${bx - 4} ${by + 13}Z`} m={s.m} sw={0.6} />
+          </g>
+        ) : (
+          <g>{[page(-12, 6, -18, 0), page(0, 0, 4, 1), page(12, 8, 20, 2)]}</g>
+        );
+      return (
+        <g>
+          {node}
+          {t >= 6 && gl(x, <path d={spark(bx + 14, by - 14, 4)} fill={glow} filter={a.url('glow')} />)}
+        </g>
+      );
+    }
     // an open book floating above the palm
     const cover = `M${bx - 22} ${by - 4} L${bx} ${by} L${bx + 22} ${by - 4} L${bx + 22} ${by + 22} L${bx} ${by + 26} L${bx - 22} ${by + 22}Z`;
     x.fx.push(
