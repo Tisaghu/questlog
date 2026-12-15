@@ -852,7 +852,31 @@ function hide(x: X): ReactNode {
   const body = `M${j.sL[0] + 6} ${sy - 8} Q${nx} ${ny - 4} ${j.sR[0] - 6} ${sy - 8} Q${j.sR[0] + 9} ${sy - 4} ${j.sR[0] + 4} ${sy + 24} Q${hr + 4} ${sy + 70} ${R} ${hem} ${jag} Q${hl - 4} ${sy + 70} ${j.sL[0] - 4} ${sy + 24} Q${j.sL[0] - 9} ${sy - 4} ${j.sL[0] + 6} ${sy - 8}Z`;
   return (
     <g>
+      {/* named tunics: a leaf skirt, a long tattered hem behind (drawn first), a fur hem, hanging charms */}
+      {ar.on && ar.style === 8 && (
+        <S a={a} d={`M${L + 2} ${hem - 10} L${R - 2} ${hem - 10} ${Array.from({ length: 7 }, (_, i) => {
+          const px = R - 2 - ((R - L - 4) * i) / 6;
+          return `L${f1(px)} ${hem + 26 + ((i * 5) % 3) * 6} L${f1(px - (R - L - 4) / 12)} ${hem + 10}`;
+        }).join(' ')}Z`} m={mat} fabric="leather" />
+      )}
       <S a={a} d={body} m={mat} fabric="leather" />
+      {ar.on && ar.style === 5 &&
+        Array.from({ length: 9 }, (_, i) => {
+          const px = L + 4 + ((R - L - 8) * i) / 8;
+          return <path key={'lf' + i} d={`M${f1(px)} ${hem - 6} Q${f1(px - 5)} ${hem + 6} ${f1(px)} ${hem + 14} Q${f1(px + 5)} ${hem + 6} ${f1(px)} ${hem - 6}Z`} fill={i % 2 ? '#4d7c0f' : '#65a30d'} stroke={BLK} strokeWidth="0.6" />;
+        })}
+      {ar.on && ar.style === 6 && <S a={a} d={`M${L - 2} ${hem - 8} Q120 ${hem - 2} ${R + 2} ${hem - 8} L${R + 4} ${hem + 4} Q120 ${hem + 12} ${L - 4} ${hem + 4}Z`} m={ar.f} fabric="fur" sw={0.8} />}
+      {ar.on && ar.style === 7 &&
+        [-24, -12, 0, 12, 24].map((dx, i) => (
+          <g key={'ch' + dx}>
+            <path d={`M${120 + dx} ${hem - 4} L${120 + dx} ${hem + 10}`} stroke="#3f2a17" strokeWidth="0.8" />
+            {i % 2 ? (
+              <path d={`M${120 + dx} ${hem + 10} q3 6 0 14 q-3 -8 0 -14Z`} fill="#e7e5e4" stroke={BLK} strokeWidth="0.5" />
+            ) : (
+              <circle cx={120 + dx} cy={hem + 12} r="2.4" fill={i === 2 ? glow : '#ece4cf'} stroke={BLK} strokeWidth="0.5" />
+            )}
+          </g>
+        ))}
       <Stitch d={`M${L + 4} ${hem - 4} L${R - 4} ${hem - 4}`} />
       {/* lacing up the front */}
       <Seam d={`M120 ${ny + 6} L120 ${j.hipL[1] - 10}`} w={1} />
@@ -931,8 +955,37 @@ function leathers(x: X): ReactNode {
   const acc = accent(ar);
   return (
     <g>
-      {/* coat tails */}
-      <S a={a} d={`M${hl - 6} ${hy - 10} L${hr + 6} ${hy - 10} L${hr + 14} ${hy + 40} L${hr + 4} ${hy + 34} L120 ${hy + 16} L${hl - 4} ${hy + 34} L${hl - 14} ${hy + 40}Z`} m={mat} fabric="leather" />
+      {/* coat tails; named coats: long split tails, ragged strips, a half-skirt, a skirt of straps */}
+      {(() => {
+        const st = ar.on ? (ar.style ?? 0) : 0;
+        if (st === 5)
+          return <S a={a} d={`M${hl - 6} ${hy - 10} L${hr + 6} ${hy - 10} L${hr + 18} ${hy + 74} L${hr + 4} ${hy + 64} L120 ${hy + 18} L${hl - 4} ${hy + 64} L${hl - 18} ${hy + 74}Z`} m={mat} fabric="leather" />;
+        if (st === 6)
+          return (
+            <S a={a} d={`M${hl - 6} ${hy - 10} L${hr + 6} ${hy - 10} ${Array.from({ length: 9 }, (_, i) => {
+              const px = hr + 12 - ((hr - hl + 24) * i) / 8;
+              return `L${f1(px)} ${hy + 30 + ((i * 7) % 5) * 5} L${f1(px - (hr - hl + 24) / 16)} ${hy + 18}`;
+            }).join(' ')}Z`} m={mat} fabric="leather" />
+          );
+        if (st === 7)
+          return (
+            <g>
+              <S a={a} d={`M${hl - 6} ${hy - 10} L${hr + 6} ${hy - 10} L${hr + 14} ${hy + 40} L${hr + 4} ${hy + 34} L120 ${hy + 16} L${hl - 4} ${hy + 34} L${hl - 14} ${hy + 40}Z`} m={mat} fabric="leather" />
+              <S a={a} d={`M${hl - 8} ${hy - 8} L${hl + 14} ${hy - 6} Q${hl + 16} ${hy + 40} ${hl + 6} ${hy + 70} L${hl - 22} ${hy + 62} Q${hl - 20} ${hy + 30} ${hl - 8} ${hy - 8}Z`} m={acc} sw={0.8} />
+              <path d={`M${hl - 2} ${hy} Q${hl - 4} ${hy + 30} ${hl - 10} ${hy + 60}`} stroke={BLK} strokeWidth="1" opacity="0.4" fill="none" />
+            </g>
+          );
+        if (st === 8)
+          return (
+            <g>
+              {Array.from({ length: 7 }, (_, i) => {
+                const px = hl - 10 + ((hr - hl + 20) * i) / 6;
+                return <S key={i} a={a} d={`M${f1(px - 4)} ${hy - 8} L${f1(px + 4)} ${hy - 8} L${f1(px + 3 + (i - 3) * 1.5)} ${hy + 34} L${f1(px + (i - 3) * 1.5)} ${hy + 38} L${f1(px - 3 + (i - 3) * 1.5)} ${hy + 34}Z`} m={i % 2 ? mat : 'leather'} fabric="leather" sw={0.7} />;
+              })}
+            </g>
+          );
+        return <S a={a} d={`M${hl - 6} ${hy - 10} L${hr + 6} ${hy - 10} L${hr + 14} ${hy + 40} L${hr + 4} ${hy + 34} L120 ${hy + 16} L${hl - 4} ${hy + 34} L${hl - 14} ${hy + 40}Z`} m={mat} fabric="leather" />;
+      })()}
       <S a={a} d={torsoD(j, 1, 0, 4)} m={mat} fabric="leather" />
       {/* overlapping front flap */}
       <S a={a} d={`M${nx - 12} ${ny - 2} L${nx + 2} ${ny + 2} L${hr + 4} ${hy - 4} L${hr - 8} ${hy + 2} Z`} m={mat} fabric="leather" />
