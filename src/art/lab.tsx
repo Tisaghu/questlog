@@ -38,8 +38,8 @@ function Lab() {
   const view = location.hash.slice(1) || 'tiers';
   const size = Number(new URLSearchParams(location.search).get('size') ?? 150);
   if (view.startsWith('tiers')) {
-    const only = view.split('-')[1] as ClassId | undefined;
-    const tiers = [-1, 0, 2, 4, 6, 8, 10, 12, 14];
+    const only = (view.split('-')[1] === 'top' ? view.split('-')[2] : view.split('-')[1]) as ClassId | undefined;
+    const tiers = view.includes('top') ? [14, 15, 16, 17, 18, 19, 20] : [-1, 0, 2, 4, 6, 8, 10, 12, 14];
     return (
       <div>
         {CLASSES.filter((c) => !only || c === only).map((c) => (

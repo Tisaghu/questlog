@@ -75,6 +75,7 @@ export function Avatar({ hero, size = 160, preview }: Props) {
   if (vit >= 3) fx.push(<LifeMotes key="motes" stage={vit} />);
   if (wis > 0) fx.push(<Owl key="owl" stage={wis} j={j} />);
   if (topTier >= 7) fx.push(<Sparkles key="sp" color={rim} many={topTier >= 11} />);
+  if (topTier >= 15) fx.push(<Ascendance key="asc" color={rim} tier={topTier} />);
 
   const W = AV_W;
   const vb = `0 ${AV_Y} ${W} ${AV_H}`;
@@ -97,6 +98,7 @@ export function Avatar({ hero, size = 160, preview }: Props) {
         {/* backdrop */}
         <ellipse cx="120" cy="150" rx="120" ry="190" fill={`url(#${a.u}-halo)`} />
         <circle cx="120" cy="128" r="88" fill="none" stroke={rim} strokeWidth="1" opacity="0.35" />
+        {topTier >= 15 && <path d="M100 350 L108 -20 L132 -20 L140 350Z" fill={rim} opacity="0.07" />}
         {topTier >= 10 && <circle cx="120" cy="128" r="96" fill="none" stroke={rim} strokeWidth="0.6" strokeDasharray="2 5" opacity="0.4" />}
         {vit > 0 && <ellipse cx="120" cy="190" rx={70 + vit * 5} ry={150 + vit * 4} fill={`url(#${a.u}-life)`} />}
         <ellipse cx="120" cy="350" rx="80" ry="9" fill="#000" opacity="0.7" filter={a.url('soft')} />
@@ -163,6 +165,36 @@ function LifeMotes({ stage }: { stage: number }) {
       {pts.map(([px, py], i) => (
         <path key={i} className="av-mote" d={`M${px} ${py - 3} L${px + 2} ${py} L${px} ${py + 3} L${px - 2} ${py}Z`} fill="#fda4af" filter="url(#fxglow)" style={{ animationDelay: `${i * 0.55}s` }} />
       ))}
+    </g>
+  );
+}
+
+/** top tiers (Abyssal and up): a slow rune halo behind the head, rising light motes and, at the very top, orbiting shards */
+function Ascendance({ color, tier }: { color: string; tier: number }) {
+  const R = 30;
+  const runes = Array.from({ length: 12 }, (_, i) => {
+    const an = (i / 12) * Math.PI * 2;
+    const [cx, cy] = [120 + Math.cos(an) * R, 46 + Math.sin(an) * R];
+    return <path key={i} d={`M${f1(cx - 2)} ${f1(cy - 3)} L${f1(cx + 2)} ${f1(cy)} L${f1(cx - 2)} ${f1(cy + 3)}`} stroke={color} strokeWidth="1" fill="none" />;
+  });
+  return (
+    <g>
+      <g className="av-spin" style={{ transformOrigin: '120px 46px', animationDuration: '24s' }} opacity="0.75" filter="url(#fxglow)">
+        <circle cx="120" cy="46" r={R} fill="none" stroke={color} strokeWidth="0.8" opacity="0.6" />
+        {runes}
+      </g>
+      {[60, 92, 150, 182].map((px, i) => (
+        <circle key={px} className="av-mote" cx={px} cy={330 - i * 12} r="1.6" fill={color} style={{ animationDelay: `${i * 0.7}s` }} filter="url(#fxglow)" />
+      ))}
+      {tier >= 18 && (
+        <g className="av-spin" style={{ transformOrigin: '120px 190px', animationDuration: '14s' }}>
+          {[0, 1, 2].map((i) => {
+            const an = (i / 3) * Math.PI * 2;
+            const [cx, cy] = [120 + Math.cos(an) * 100, 190 + Math.sin(an) * 100];
+            return <path key={i} d={`M${f1(cx)} ${f1(cy - 7)} L${f1(cx + 3.5)} ${f1(cy)} L${f1(cx)} ${f1(cy + 7)} L${f1(cx - 3.5)} ${f1(cy)}Z`} fill={color} filter="url(#fxglow)" />;
+          })}
+        </g>
+      )}
     </g>
   );
 }
