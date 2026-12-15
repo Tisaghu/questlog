@@ -971,3 +971,7 @@ main[data-dir='prev'] .screen { animation: slideFromLeft 0.22s ease; }
 
 .invasion { display: flex; gap: 8px; align-items: center; margin-top: 8px; padding: 8px 10px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--ic) 55%, transparent); background: color-mix(in srgb, var(--ic) 14%, transparent); }
 .invasion.here { box-shadow: 0 0 12px color-mix(in srgb, var(--ic) 40%, transparent); }
+
+.journey-rows { display: grid; gap: 8px; margin-top: 6px; }
+.journey-row { display: flex; gap: 10px; align-items: center; }
+.journey-ico { width: 24px; text-align: center; font-size: 16px; }

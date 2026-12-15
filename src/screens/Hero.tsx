@@ -25,6 +25,7 @@ import { BountiesCard, ChestsCard, CraftingCard, DungeonCard, MasteryCard, PetBu
 import { GearIcon } from '../art/ItemArt';
 import { nextLevelGift } from '../game';
 import { ChronicleCard } from '../components/Chronicle';
+import { JourneyCard } from '../components/Journey';
 
 function AvatarGallery() {
   const hero = useStore((s) => s.hero);
@@ -206,6 +207,7 @@ export function TrophiesScreen() {
   const achievements = useStore((s) => s.achievements);
   return (
     <div className="screen">
+      <JourneyCard />
       <PetsCard />
       <MasteryCard />
       <div className="card">
