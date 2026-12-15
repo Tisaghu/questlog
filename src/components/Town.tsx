@@ -192,14 +192,14 @@ function NpcSheet({ zone, i, offers, onClose }: { zone: number; i: number; offer
       {st && st.npc === i && !storyActive && (
         <div className="npc-offer story">
           <div className="small upper" style={{ color: '#fbbf24' }}>
-            📖 Story · part {step + 1} of {t.story.length}
+            📖 Chapter {Math.floor(step / 6) + 1} · part {(step % 6) + 1} of 6
           </div>
           <p className="npc-say">“{st.ask}”</p>
           <div className="small">
             <b>{goalText(st.goal)}</b>
           </div>
           <div className="small muted">
-            Reward: +{sr.xp} XP · +{sr.gold} 🪙 · +{sr.rep} rep{step === t.story.length - 1 ? ' · Epic Chest' : ''}
+            Reward: +{sr.xp} XP · +{sr.gold} 🪙 · +{sr.rep} rep{(step + 1) % 6 === 0 ? ` · Epic Chest${step >= 6 ? ' · a unique item' : ''}` : ''}
           </div>
           <button className="btn primary" onClick={() => (haptic.good(), acceptStory(zone))}>
             Accept
@@ -314,7 +314,7 @@ function RepSheet({ onClose }: { onClose: () => void }) {
                 <b>{t.name}</b> <span className="small muted">· {z.name}</span>
                 <RepBar hero={hero} zone={t.zone} />
                 <div className="small muted">
-                  {rank ? `✓ ${perkText(t, perkValue(t, rank))}` : `Friendly: ${perkText(t, t.perk.v[0])}`} · story {Math.min(hero.story?.[t.zone] ?? 0, 6)}/6
+                  {rank ? `✓ ${perkText(t, perkValue(t, rank))}` : `Friendly: ${perkText(t, t.perk.v[0])}`} · story {Math.min(hero.story?.[t.zone] ?? 0, t.story.length)}/{t.story.length}
                   {hero.exalted?.includes(t.zone) && ' · 👑'}
                 </div>
                 {hero.level >= z.level && rank < 4 && <PinButton pin={{ k: 'rep', id: String(t.zone) }} />}

@@ -140,6 +140,13 @@ const T: TownRow[] = [
       [1, 'dmg:300', 'The goblins answer to something bigger. Hit the bosses hard, show it we’re not scared.', 'I heard the roar from here! Good work.'],
       [0, 'morning:2', 'The best hours are the early ones. Do 2 things before 10am, dear.', 'Up with the sun! You’ll go far.'],
       [1, 'xp:250', 'One last push before the harvest. Earn 250 XP and Bramblewick will owe you.', 'The whole village is talking about you. Here, you’ve earned this.'],
+      // chapter 2
+      [1, 'kills:30', 'The goblins are back, and this time they brought a cousin. A bigger cousin. Help me out again?', 'Cousin’s gone home crying. Serves him right.'],
+      [0, 'VIT:4', 'My knees say rain, and my herbs say rest. Look after yourself: 4 VIT things.', 'Rosy cheeks! Now that’s the best medicine I know.'],
+      [0, 'habit:6', 'A garden is just the same small job, done every day. Check off 6 habits.', 'See the sprouts? That’s what “every day” looks like.'],
+      [1, 'task:4', 'I found the goblins’ plan. It was a to-do list. They never finished it. Don’t be a goblin: finish 4 quests.', 'Four done. You’re officially more organized than a goblin army.'],
+      [0, 'night:2', 'The moonflowers only open late. Do 2 good things after 9pm and come see them with me.', 'Aren’t they lovely? Most folk are asleep and miss it.'],
+      [1, 'boss:1', 'The thing behind the goblins woke up again. Bring down a boss and we’ll throw you a feast.', 'A feast it is! Bramblewick will sing your name till spring.'],
     ],
   ],
   [
@@ -156,6 +163,13 @@ const T: TownRow[] = [
       [1, 'STR:3', 'A sailor’s back is a sailor’s fortune. Do 3 STR things.', 'Now that’s a crew I’d sail with.'],
       [0, 'timer:80', 'Deep study takes deep focus. Earn 80 XP from tracked activities.', 'You sat with it. Most people don’t.'],
       [1, 'boss:1', 'Something big is stirring in the ruins. Bring down a boss.', 'The ruins breathe easier. Saltmarrow won’t forget it.'],
+      // chapter 2
+      [0, 'INT:5', 'I’ve dried out a whole shelf of drowned books. Help me read them: do 5 INT things.', 'This one’s a recipe for courage. I think you already knew it.'],
+      [1, 'kills:30', 'The ruins are crawling again. A sailor never leaves a deck dirty: clear them.', 'Shipshape! I’d hire you on any crew.'],
+      [0, 'deed:6', 'Every book says the same thing in the end: be kind. Log 6 deeds.', 'Six kindnesses. The ink is darker on those pages, have you noticed?'],
+      [1, 'morning:3', 'Sailors are up before the gulls. Do 3 good things before 10am.', 'Ha! You’d make a fine first mate.'],
+      [0, 'timer:120', 'The Archivist downstairs drowned in unread pages. Read with purpose: earn 120 XP from tracked activities.', 'Every minute filed and accounted for. The old Archivist would be jealous.'],
+      [1, 'dmg:600', 'Something is still down there, under the Vault. Hit it hard enough that it remembers us.', 'The tide went out further than I’ve ever seen. We’re free.'],
     ],
   ],
   [
@@ -172,6 +186,13 @@ const T: TownRow[] = [
       [1, 'deed:6', 'Rest is part of the work. Log 6 deeds between your efforts.', 'You’re learning to pace yourself. Good.'],
       [0, 'dmg:400', 'I made something for the bosses up there. Go test it: deal some real damage.', 'It held! I’ll make a hundred more.'],
       [1, 'xp:300', 'Burnout lives on this mountain. Beat it by keeping on: earn 300 XP.', 'You walked through the fire and kept your spark. Cinderhold is yours.'],
+      // chapter 2
+      [0, 'STR:6', 'A blade isn’t made in one strike. Come back to the anvil: 6 STR things.', 'Look at those arms! I could use you at the bellows.'],
+      [1, 'night:2', 'The embers speak after dark. Sit with them: 2 good things after 9pm.', 'You heard them too, didn’t you? “Rest, then rise.”'],
+      [0, 'task:5', 'Unfinished blades crack in the cold. Finish 5 quests before they do.', 'Five finished, five strong. Not a crack among them.'],
+      [1, 'WIS:5', 'Burnout begins when you forget why you started. Remember: 5 WIS things.', 'The fire’s steady now. Not too hot, not too cold.'],
+      [0, 'kills:40', 'Ash-hounds have been sniffing round the forge. Run them off the mountain.', 'Not a howl in the night. I’ll forge you something special next.'],
+      [1, 'boss:1', 'The Phoenix rises again every time we forget to rest. Strike a boss down and let it stay down.', 'The mountain’s breathing easy. So am I. Thank you, friend.'],
     ],
   ],
   [
@@ -188,6 +209,13 @@ const T: TownRow[] = [
       [1, 'morning:3', 'Scouts move at first light. Do 3 things before 10am.', 'You’ve got a ranger’s clock now.'],
       [0, 'timer:100', 'Long winter nights are for long, focused work. Earn 100 XP from tracked activities.', 'Warm work for cold days. Lovely.'],
       [1, 'dmg:500', 'The Glacier Wyrm is waking. Hit the bosses before it’s fully up.', 'The ice is cracking and it’s not us that’s breaking. Hearthstead thanks you.'],
+      // chapter 2
+      [0, 'habit:5', 'Scarves are knitted one row a day. Check off 5 habits with me.', 'Warm already, aren’t you? That’s the habits working.'],
+      [1, 'kills:35', 'The snow-wolves came down from the pass. Help me drive them back up.', 'Tracks all heading uphill. Good. That’s their side.'],
+      [0, 'VIT:5', 'You look frozen through. Sleep, soup, a walk in the sun: 5 VIT things.', 'There’s colour in your face again. Granny approves.'],
+      [1, 'STR:5', 'The pass needs clearing before the thaw. Put your back into it: 5 STR things.', 'The road’s open. First caravan in months.'],
+      [0, 'weekend:3', 'Weekends are for the people you love. Do 3 good things on a weekend.', 'Did you call someone? You did. I can tell.'],
+      [1, 'dmg:800', 'The Frozen Regret is stirring under the glacier. Show it the past can’t hold you.', 'The ice cracked clean through. Spring’s coming early this year.'],
     ],
   ],
   [
@@ -204,6 +232,13 @@ const T: TownRow[] = [
       [1, 'WIS:3', '…(Another note: "3 WIS things. Breathe.")', '…(A smile. The first one you’ve seen from him.)'],
       [0, 'task:4', 'Every machine is just a list of small jobs. Finish 4 quests.', 'Clunk, whirr, done! That’s how it’s supposed to sound.'],
       [1, 'boss:1', '…(The note just says: "The Engine.")', '…(He rings a single bell. The whole city goes quiet for you.)'],
+      // chapter 2
+      [0, 'timer:150', 'My new machine runs on focused minutes. Feed it: earn 150 XP from tracked activities.', 'It’s alive! Well. It whirrs. Close enough.'],
+      [1, 'WIS:5', 'The bells ring every minute here. Find your quiet anyway: 5 WIS things.', 'You stood in the square and didn’t flinch. Remarkable.'],
+      [0, 'kills:45', 'The automatons got loose again. Not my fault. Mostly. Round them up?', 'All accounted for! I’ve added a “stop” button this time.'],
+      [1, 'deed:7', 'A machine can’t be kind. That’s our job. Log 7 deeds.', 'The city feels warmer. Even the gears sound gentler.'],
+      [0, 'INT:6', 'I’m building a clock that only counts the moments that matter. Help me think: 6 INT things.', 'It ticked! Only six times, but every tick was yours.'],
+      [1, 'boss:1', 'The Notification Engine has a new model. Unplug it: defeat a boss.', 'Silence. Real silence. Brother Ota is smiling. I didn’t know he could.'],
     ],
   ],
   [
@@ -220,6 +255,13 @@ const T: TownRow[] = [
       [1, 'deed:7', 'Little rituals keep the fog away. Log 7 deeds.', 'There. Can you feel how much lighter it is?'],
       [0, 'WIS:4', 'Light comes from inside, mostly. Do 4 WIS things.', 'You’re glowing a bit. Truly.'],
       [1, 'dmg:700', 'The Lich of Excuses thinks it can’t be touched. Prove it wrong.', 'Its excuses ran out before your patience did. Lanternfen is in your debt.'],
+      // chapter 2
+      [0, 'WIS:5', 'The lanterns burn on attention. Lend some: 5 WIS things.', 'Brighter than I’ve ever seen them. Look how far the light goes.'],
+      [1, 'habit:6', 'A good spell is a habit with a fancy hat. Check off 6 habits.', 'Told you. Magic. Just very boring magic.'],
+      [0, 'kills:45', 'Will-o’-wisps are leading travellers into the deep bog. Scatter them.', 'Three lost travellers walked in tonight. They asked about you.'],
+      [1, 'INT:6', 'My spellbook got soggy. Help me rewrite it from memory: 6 INT things.', 'Spell of Getting Things Done, page one. Perfect.'],
+      [0, 'night:3', 'The fen’s quiet hours are the best for thinking. 3 good things after 9pm.', 'Every lantern stayed lit through the night. First time in years.'],
+      [1, 'dmg:1000', 'The Hollow Matron sends doubts through the fog. Answer her with strength.', 'The fog lifted all the way to the hills. Agatha cried. Don’t tell her I said.'],
     ],
   ],
   [
@@ -236,6 +278,13 @@ const T: TownRow[] = [
       [1, 'timer:120', 'Charting takes patience. Earn 120 XP from tracked activities.', 'Steady hand, steady map.'],
       [0, 'weekend:3', 'Even captains need shore leave done right. Do 3 good things on a weekend.', 'Rested and ready. That’s how you fly.'],
       [1, 'boss:1', 'The storm has a heart, and it’s a boss. Take it down.', 'Clear skies as far as the map goes. Windport salutes you.'],
+      // chapter 2
+      [1, 'INT:6', 'I’m charting the winds above the clouds. Help me with the maths: 6 INT things.', 'This map will save a hundred ships. Your name’s in the corner.'],
+      [0, 'kills:45', 'Sky pirates took our cargo. Board them back!', 'They’ll be telling stories about you in every sky-tavern.'],
+      [1, 'morning:3', 'The best winds blow at dawn. Be up for them: 3 good things before 10am.', 'Perfect tailwind! We’ll make port by lunch.'],
+      [0, 'STR:6', 'Hauling rigging builds a captain. 6 STR things, sailor.', 'Ropes don’t scare you anymore. Good.'],
+      [1, 'task:6', 'Every journey is a list of small ports. Finish 6 quests.', 'Six ports, six stamps. You’re a real traveller now.'],
+      [0, 'boss:1', 'Galeheart’s storm is back. Ride it out and bring down a boss.', 'Clear skies to the horizon. Windport is in your debt, Captain.'],
     ],
   ],
   [
@@ -252,6 +301,13 @@ const T: TownRow[] = [
       [1, 'xp:500', 'Energy holds the Gate shut. Earn 500 XP.', 'The readings are… remarkable.'],
       [0, 'task:4', 'Entropy wins when things are left undone. Finish 4 quests.', 'Order, against all odds.'],
       [1, 'dmg:1200', 'The Unmade King is coming through. Strike first.', 'The Gate is sealed tighter than ever. Last Light will tell stories of you.'],
+      // chapter 2
+      [1, 'timer:220', 'The Void eats unmeasured hours. Count yours: earn 220 XP from tracked activities.', 'Every hour you counted is an hour it couldn’t take.'],
+      [0, 'kills:50', 'Things are slipping through the cracks in the Gate. Push them back.', 'The cracks are closing. I can sleep a little tonight.'],
+      [1, 'INT:7', 'I think I can write down what the Void is. Help me think it through: 7 INT things.', 'It’s just… forgetting. Forgetting what matters. We can fight that.'],
+      [0, 'habit:8', 'The lamp at the Gate stays lit only if someone tends it daily. Check off 8 habits.', 'Eight days of light. The Gate looks smaller from here.'],
+      [1, 'deed:8', 'The Void hates kindness. It makes things matter. Log 8 deeds.', 'Did you see? The rift flinched.'],
+      [0, 'dmg:1800', 'The Nameless Hunger is awake. Strike at it until it remembers fear.', 'The Gate is quiet. For now. Last Light owes you its name.'],
     ],
   ],
   [
@@ -268,6 +324,13 @@ const T: TownRow[] = [
       [0, 'morning:3', 'The caves sing best at dawn. Do 3 things before 10am.', 'Did you hear that? The whole hall answered.'],
       [1, 'deed:8', 'Mining’s a hundred small swings. Log 8 deeds.', 'Swing, swing, swing, gem! That’s the job.'],
       [0, 'boss:1', 'Something in the deep is singing wrong. Silence it.', 'Harmony again. Echo Hall will sing your name.'],
+      // chapter 2
+      [0, 'night:3', 'Crystals sing best at night. Sing with them: 3 good things after 9pm.', 'Did you hear the harmony? That was you.'],
+      [1, 'kills:50', 'The deep tunnels are full of crystal-mites again. Help me clear the shafts.', 'We’ll be mining gems for a year. Thanks, friend.'],
+      [0, 'deed:9', 'Every kind word echoes forever down here. Log 9 deeds.', 'The hall is full of them. Listen.'],
+      [1, 'STR:7', 'Digging’s honest work. 7 STR things and I’ll show you the vein of starlight.', 'Here it is. No one else has seen this. Keep it secret.'],
+      [0, 'WIS:6', 'The Mirror Tyrant shows you who you fear you are. Know who you are: 6 WIS things.', 'Your reflection smiled back. That’s how you know.'],
+      [1, 'boss:2', 'Something cracked the great geode. Bring down 2 bosses before the whole hall falls.', 'Holding steady. You saved Echo Hall, plain and simple.'],
     ],
   ],
   [
@@ -284,6 +347,13 @@ const T: TownRow[] = [
       [1, 'task:5', 'An oath is a promise you finish. Finish 5 quests.', 'Spoken like a true knight.'],
       [0, 'xp:700', 'The mountain shifts when the dragon dreams. Earn 700 XP to keep it calm.', 'Still sleeping. You did that.'],
       [1, 'dmg:1800', 'Ashfang the Elder stirs. Meet it with steel.', 'The old wyrm bows its head. Scalebridge names you knight.'],
+      // chapter 2
+      [0, 'VIT:7', 'The hatchlings need a calm keeper. Take care of yourself first: 7 VIT things.', 'They’re curling up beside you. Dragons know.'],
+      [1, 'task:7', 'A knight finishes what he starts. Finish 7 quests.', 'Spoken like a true knight. I’ll put in a word with the order.'],
+      [0, 'kills:55', 'Wyrmlings are raiding the sheep again. Shoo them, gently if you can.', 'Not a sheep lost. And not a wyrmling hurt. Well done.'],
+      [1, 'weekend:4', 'Even knights rest on the seventh day. Do 4 good things on a weekend.', 'Rested and ready. That’s the secret of old knights.'],
+      [0, 'habit:10', 'Dragons grow scale by scale. Check off 10 habits.', 'Look, the little one has its first gold scale. Named after you.'],
+      [1, 'dmg:2500', 'Old Ashfang has a brood-mother older than he was. Show her what we’re made of.', 'The bridge stands. The dragons and us, side by side. I never thought I’d see it.'],
     ],
   ],
   [
@@ -300,6 +370,13 @@ const T: TownRow[] = [
       [1, 'kills:40', 'Comet sharks are hunting the calves. Protect them.', 'The pod is safe. Thank you.'],
       [0, 'night:3', 'The stars only come out at night. Do 3 good things after 9pm.', 'Look up. They’re brighter for you.'],
       [1, 'boss:2', 'Two great shadows move under the stars. Defeat 2 bosses.', 'The sea is calm and full of song. Starharbor is home to you now.'],
+      // chapter 2
+      [1, 'kills:55', 'Star-eels are tangling the whale-songs. Clear them from the shallows.', 'The whales are singing again. Hear that?'],
+      [0, 'INT:7', 'The stars are a map for anyone who’ll study it. 7 INT things.', 'You found a new star! We’re naming it after you.'],
+      [1, 'deed:10', 'The whales sing of every kind thing done beneath them. Log 10 deeds.', 'They sang your name. I’m sure of it.'],
+      [0, 'timer:300', 'Navigating takes patience. Earn 300 XP from tracked activities.', 'Steady hands on the wheel. We’ll reach the far stars yet.'],
+      [1, 'VIT:7', 'Long voyages need rested sailors. 7 VIT things.', 'Fit to sail to the end of the sky.'],
+      [0, 'boss:2', 'The Comet that keeps knocking us off course is back. Bring down 2 bosses.', 'Course set, stars clear. Starharbor will remember you as long as there are stars.'],
     ],
   ],
   [
@@ -316,6 +393,13 @@ const T: TownRow[] = [
       [1, 'task:6', 'The King feeds on unfinished things. Finish 6 quests.', 'Word is spreading: the excuses are running out.'],
       [0, 'xp:1000', 'One great push. Earn 1000 XP.', 'The gate is cracking!'],
       [1, 'dmg:3000', 'The Excuse King waits on his throne. End it.', 'No more excuses. The war is won, and it was you.'],
+      // chapter 2
+      [1, 'WIS:7', 'Morale wins sieges. Keep yours up: 7 WIS things.', 'The troops are singing again. That’s your doing.'],
+      [0, 'kills:65', 'The Citadel’s sentries keep raiding our supply lines. Clear them.', 'Supplies are through. We eat well tonight.'],
+      [1, 'morning:4', 'The herald’s first. Be up before the bugle: 4 good things before 10am.', 'You beat the bugle. The General noticed.'],
+      [0, 'STR:8', 'Siege engines don’t push themselves. 8 STR things.', 'The wall’s cracking. Not long now.'],
+      [1, 'task:8', 'Every wall falls one stone at a time. Finish 8 quests.', 'Eight stones down. I can see light through the gate.'],
+      [0, 'dmg:4000', 'The Unmade King’s champions guard the inner keep. Break them.', 'The keep is open. Whatever happens next, it happens because of you.'],
     ],
   ],
   [
@@ -332,6 +416,13 @@ const T: TownRow[] = [
       [1, 'kills:50', 'Wreck ghouls are dragging divers under. Clear the shallows.', 'The water’s safe again. I owe you a drink.'],
       [0, 'morning:4', 'The sirens sing loudest at night. Beat them to the day: 4 good things before 10am.', 'You got up before the song did. Clever.'],
       [1, 'boss:2', 'Something huge keeps the islands apart. Bring down 2 bosses and we can sail again.', 'The islands are joining up. Wrackhaven is yours as much as ours now.'],
+      // chapter 2
+      [1, 'kills:70', 'Shardback crabs have taken over the old pier. Take it back.', 'Pier’s ours again. I’ll carve your name on the first post.'],
+      [0, 'deed:12', 'The tide brought back a message in a bottle. It just says “be kind”. Log 12 deeds.', 'I think the bottle was for you.'],
+      [1, 'VIT:8', 'Diving deep takes healthy lungs. 8 VIT things.', 'You held your breath longer than me. Don’t let it go to your head.'],
+      [0, 'habit:12', 'Shells wash up one at a time. So do good days. Check off 12 habits.', 'Twelve shells. Look at the pattern they make.'],
+      [1, 'timer:400', 'The Admiral overcommitted the whole fleet. Show them focus: earn 400 XP from tracked activities.', 'One ship, one course, one day at a time. That’s how you sail.'],
+      [0, 'dmg:5000', 'The Broken Oath walks the sunken deck at night. Make it keep one last promise: to leave.', 'The coast is whole again. Wrackhaven will light a lantern for you every night.'],
     ],
   ],
   [
@@ -348,6 +439,13 @@ const T: TownRow[] = [
       [1, 'timer:300', 'Hours vanish in the dunes. Hold on to yours: earn 300 XP from tracked activities.', 'Every hour accounted for. The Tomb will hate you.'],
       [0, 'kills:55', 'Scarab swarms are eating the caravan’s grain. Drive them off.', 'Dov says the next caravan’s on him.'],
       [1, 'dmg:4000', 'The Hourglass Tyrant keeps everyone anxious about time. Show it yours is spent well.', 'The sand stopped falling. Ninewells will tell this story for a hundred years.'],
+      // chapter 2
+      [1, 'INT:8', 'The mirages have a pattern. Help me find it: 8 INT things.', 'They only appear when you compare. Fascinating. And useful.'],
+      [0, 'kills:75', 'Dune wurms are shaking the wells loose. Drive them deeper.', 'The water’s clear. Cleanest it’s been in a generation.'],
+      [1, 'morning:5', 'The sun is kindest before it climbs. 5 good things before 10am.', 'Early and steady. That’s how you cross a desert.'],
+      [0, 'deed:12', 'Water shared is water doubled. Log 12 deeds.', 'Strangers stopped at the well and left gifts. That’s your doing.'],
+      [1, 'task:9', 'The Sphinx’s riddle is just a list of things you keep putting off. Finish 9 quests.', 'Riddle answered. The Sphinx bowed. I’ve never seen it bow.'],
+      [0, 'boss:3', 'The Pharaoh who never sleeps is waking the old tombs. Bring down 3 bosses.', 'Nine wells, all full. Ninewells is a city of ten wells now: one has your name.'],
     ],
   ],
   [
@@ -364,6 +462,13 @@ const T: TownRow[] = [
       [1, 'deed:12', 'Small kindnesses are seeds. Log 12 deeds.', 'Look. Flowers where there were thorns.'],
       [0, 'STR:7', 'A machete only works with an arm behind it. 7 STR things.', 'Thessaly approves. That’s rare.'],
       [1, 'boss:2', 'The hydra and the queen hold the heart of the jungle. Defeat 2 bosses.', 'The wilds breathe out. Canopy Rest owes you its roofs and its roots.'],
+      // chapter 2
+      [1, 'habit:12', 'The roots grow a little every day, or not at all. Check off 12 habits.', 'They reached the old stream. The whole forest drank tonight.'],
+      [0, 'kills:80', 'Strangler vines have swallowed the east path. Cut it open again.', 'Path’s clear. I can see the far canopy for the first time.'],
+      [1, 'WIS:8', 'The Queen of Thorns feeds on rushing. Slow down: 8 WIS things.', 'Her thorns are wilting. Calm is the sharpest blade.'],
+      [0, 'STR:9', 'Bridge-ropes don’t mend themselves. 9 STR things.', 'Solid as a giant’s handshake. Good work.'],
+      [1, 'night:4', 'The glow-moss blooms late. 4 good things after 9pm and see it.', 'Beautiful, isn’t it? It only blooms for the patient.'],
+      [0, 'dmg:5500', 'The Many-Mouthed Bloom is choking the heart-tree. Cut it back for good.', 'The heart-tree is breathing. Canopy Rest will grow around your name.'],
     ],
   ],
   [
@@ -380,6 +485,13 @@ const T: TownRow[] = [
       [0, 'timer:350', 'Focus without fussing. Earn 350 XP from tracked activities.', 'You didn’t check it twice once. I’m almost jealous.'],
       [1, 'deed:12', 'Little imperfect kindnesses count too. Log 12 deeds.', 'See? Nobody graded them.'],
       [0, 'dmg:4500', 'The Endless Revision runs this city. End it, and please don’t revise the ending.', 'Ledgerton shipped its first thing in a century. That was you.'],
+      // chapter 2
+      [0, 'deed:14', 'I’ve filed every complaint in Ledgerton twice. Now let’s file some good deeds: log 14.', 'Fourteen deeds, filed once. Only once! I’m growing.'],
+      [1, 'kills:85', 'Polish drones are buffing the same statue for the hundredth day. Scrap them.', 'The statue’s still a bit scuffed. It’s perfect.'],
+      [0, 'habit:12', 'Ambrose says a ledger is just a habit written down. Check off 12 habits.', 'Neat columns. Very satisfying. Dot doesn’t get it.'],
+      [1, 'task:10', 'Ship it! Finish 10 quests. They don’t need to be perfect, they need to be done.', 'TEN! Ambrose fainted. He’s fine. He’s filing it.'],
+      [0, 'WIS:8', 'Grand Inspector Vex finds fault in everything. Be gentle with yourself: 8 WIS things.', 'Good enough is good. I wrote it on the wall.'],
+      [1, 'boss:3', 'The Perfectionist Engine runs the foundry. Shut it down: bring down 3 bosses.', 'The foundry ships again. Ledgerton’s first product: a medal. It’s yours.'],
     ],
   ],
   [
@@ -396,6 +508,13 @@ const T: TownRow[] = [
       [1, 'kills:70', 'Dream eaters are swallowing whole villages’ plans. Hunt them.', 'The plans are coming back. Somebody’s building a boat!'],
       [0, 'habit:12', 'A routine is a lantern in the fog. Check off 12 habits.', 'The lanterns are lit all the way down the shore.'],
       [1, 'boss:2', 'The leviathan and the Mother of Maybes keep everyone dreaming. Defeat 2 bosses.', 'The whole town is awake. Lanternsleep should probably change its name.'],
+      // chapter 2
+      [1, 'timer:500', 'Hush steers the dream-ship by the hours you keep awake and focused. Earn 500 XP from tracked activities.', 'Full sails. The dream-tides are with us.'],
+      [0, 'VIT:8', 'Real sleep is the only shield against bad dreams. 8 VIT things.', 'The sleepers stirred and smiled. They felt it too.'],
+      [1, 'kills:90', 'Dream eaters are circling the ship. Drive them off.', 'They’ve gone to sulk in a nightmare somewhere. Good riddance.'],
+      [0, 'night:5', 'Wind down well and the dreams come gentle. 5 good things after 9pm.', 'Peaceful dreams all over town tonight.'],
+      [1, 'INT:9', 'The Dreamer leaves riddles in the stars. Help me read them: 9 INT things.', '“Wake up and do the thing.” Simple. Profound. Annoying.'],
+      [0, 'dmg:6500', 'The Dreamer Who Never Wakes sleeps under the town. Wake it, gently, with a hard hit.', 'Lanternsleep is awake. Every lantern in town is lit for you.'],
     ],
   ],
   [
@@ -412,6 +531,13 @@ const T: TownRow[] = [
       [1, 'deed:15', 'The old you didn’t do these. The new you does. Log 15 deeds.', 'They’re talking about you at the top already.'],
       [0, 'xp:3000', 'One last push. Earn 3000 XP.', 'The summit. Look at the sunrise. You did that.'],
       [1, 'dmg:6000', 'Your Old Self waits at the summit. Face it.', 'There’s nobody at the top now except you. Welcome to the dawn, hero.'],
+      // chapter 2
+      [1, 'morning:6', 'The spire’s shadow is shortest at dawn. Climb then: 6 good things before 10am.', 'Halfway already. The light is different up here.'],
+      [0, 'kills:100', 'Dawn Wardens test everyone who climbs. Prove yourself to them.', 'They saluted you. They don’t salute anyone.'],
+      [1, 'habit:15', 'Your Old Self lived on wishes. Your new one lives on habits. Check off 15.', 'Fifteen days of becoming. Can you feel it?'],
+      [0, 'VIT:10', 'Climbers who rest reach the top. 10 VIT things.', 'Strong legs, clear head. The summit is close.'],
+      [1, 'task:12', 'Every promise you made at the bottom, keep it at the top. Finish 12 quests.', 'Promises kept. That’s all the spire ever wanted.'],
+      [0, 'boss:3', 'The Ouroboros at the summit circles back every time you slip. Break the circle: 3 bosses.', 'The sun is rising, and it’s rising on you. Welcome to the top. Now keep going.'],
     ],
   ],
 ];

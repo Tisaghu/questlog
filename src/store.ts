@@ -1627,10 +1627,14 @@ export const useStore = create<State>()(
             const step = Number(id.split(':')[2]);
             say = t.story[step].done;
             h.story = { ...(h.story ?? {}), [q.zone]: Math.max(h.story?.[q.zone] ?? 0, step + 1) };
-            if (step === t.story.length - 1) {
+            // each 6-step chapter ends with an Epic Chest; later chapters add a unique from that zone
+            if ((step + 1) % 6 === 0) {
+              const ch = (step + 1) / 6;
               h.chests = addChest(h.chests, 3);
-              h.home = { ...homeOf(h), timber: homeOf(h).timber + 15 };
-              lines.push(`${CHESTS[3].emoji} ${CHESTS[3].name}`, '🪵 15 Timber', `📖 ${t.name}’s story is complete!`);
+              h.home = { ...homeOf(h), timber: homeOf(h).timber + 15 * ch };
+              lines.push(`${CHESTS[3].emoji} ${CHESTS[3].name}`, `🪵 ${15 * ch} Timber`);
+              if (ch >= 2) lines.push(`★ ${addGear(d, rollDrop(h, { uq: true, zone: q.zone }), false, t.name).name}`);
+              lines.push(step === t.story.length - 1 ? `📖 ${t.name}’s story is complete!` : `📖 Chapter ${ch} of ${t.name}’s story complete! There’s more to come.`);
             }
           } else if (Math.random() < 0.3) {
             const gid = randomGem(gemBase(q.zone), 0.2);

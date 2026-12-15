@@ -196,6 +196,35 @@ function spear(x: X, w: G, hx: number, hy: number): ReactNode {
   );
 }
 
+/** named staff heads around an orb at (hx, cy) of radius r; the pole ends at top + 16 */
+function staffHead(style: number, hx: number, top: number, cy: number, r: number): string {
+  const R = r + 4;
+  const b = top + 16;
+  switch (style) {
+    case 1: // crescent cradle
+      return `M${hx - 3} ${b} L${hx - 3} ${cy + R - 2} Q${hx - R - 8} ${cy + 4} ${hx - R - 4} ${cy - R - 6} Q${hx - R + 2} ${cy - 2} ${hx} ${cy + R} Q${hx + R - 2} ${cy - 2} ${hx + R + 4} ${cy - R - 6} Q${hx + R + 8} ${cy + 4} ${hx + 3} ${cy + R - 2} L${hx + 3} ${b}Z`;
+    case 2: // three prongs
+      return `M${hx - 3} ${b} L${hx - 3} ${cy + R} L${hx - R - 2} ${cy + R - 4} L${hx - R - 1} ${cy - R - 4} L${hx - R + 2} ${cy + R - 8} L${hx - 1.5} ${cy + R - 2} L${hx} ${cy - R - 10} L${hx + 1.5} ${cy + R - 2} L${hx + R - 2} ${cy + R - 8} L${hx + R + 1} ${cy - R - 4} L${hx + R + 2} ${cy + R - 4} L${hx + 3} ${cy + R} L${hx + 3} ${b}Z`;
+    case 3: // ring halo
+      return `M${hx - 3} ${b} L${hx - 3} ${cy + R} A${R} ${R} 0 1 1 ${hx + 3} ${cy + R} L${hx + 3} ${b}Z M${hx} ${cy + R - 2.4} A${R - 2.4} ${R - 2.4} 0 1 0 ${hx + 0.1} ${cy + R - 2.4}Z`;
+    case 4: // wings
+      return `M${hx - 3} ${b} L${hx - 3} ${cy + R} Q${hx - R - 10} ${cy + 2} ${hx - R - 14} ${cy - R - 8} Q${hx - R - 4} ${cy - 6} ${hx - R} ${cy - 2} Q${hx - R - 8} ${cy - 2} ${hx - R - 10} ${cy - R} Q${hx - 6} ${cy + 4} ${hx} ${cy + R - 2} Q${hx + 6} ${cy + 4} ${hx + R + 10} ${cy - R} Q${hx + R + 8} ${cy - 2} ${hx + R} ${cy - 2} Q${hx + R + 4} ${cy - 6} ${hx + R + 14} ${cy - R - 8} Q${hx + R + 10} ${cy + 2} ${hx + 3} ${cy + R} L${hx + 3} ${b}Z`;
+    case 5: // cage of bars
+      return `M${hx - 3} ${b} L${hx - 3} ${cy + R} L${hx - R} ${cy + R - 2} Q${hx - R - 3} ${cy} ${hx - 1} ${cy - R - 6} Q${hx - R + 1} ${cy} ${hx - R + 2} ${cy + R - 5} L${hx + R - 2} ${cy + R - 5} Q${hx + R - 1} ${cy} ${hx + 1} ${cy - R - 6} Q${hx + R + 3} ${cy} ${hx + R} ${cy + R - 2} L${hx + 3} ${cy + R} L${hx + 3} ${b}Z`;
+    case 6: // flame crown
+      return `M${hx - 3} ${b} L${hx - 3} ${cy + R} Q${hx - R - 6} ${cy + R - 4} ${hx - R - 2} ${cy - 4} Q${hx - R + 2} ${cy + 4} ${hx - R + 3} ${cy + R - 6} Q${hx - R} ${cy - 8} ${hx - R + 4} ${cy - R - 8} Q${hx - 2} ${cy + R - 6} ${hx} ${cy + R - 4} Q${hx + 2} ${cy + R - 6} ${hx + R - 4} ${cy - R - 8} Q${hx + R} ${cy - 8} ${hx + R - 3} ${cy + R - 6} Q${hx + R - 2} ${cy + 4} ${hx + R + 2} ${cy - 4} Q${hx + R + 6} ${cy + R - 4} ${hx + 3} ${cy + R} L${hx + 3} ${b}Z`;
+    default: { // star points around the orb
+      let d = `M${hx - 3} ${b} L${hx - 3} ${cy + R} `;
+      for (let i = 0; i < 8; i++) {
+        const a1 = Math.PI / 2 + ((i + 0.5) / 8) * Math.PI * 2;
+        const a2 = Math.PI / 2 + ((i + 1) / 8) * Math.PI * 2;
+        d += `L${f1(hx + Math.cos(a1) * (R + 9))} ${f1(cy + Math.sin(a1) * (R + 9))} L${f1(hx + Math.cos(a2) * R)} ${f1(cy + Math.sin(a2) * R)} `;
+      }
+      return d + `L${hx + 3} ${cy + R} L${hx + 3} ${b}Z M${hx} ${cy + R - 2} A${R - 2} ${R - 2} 0 1 0 ${hx + 0.1} ${cy + R - 2}Z`;
+    }
+  }
+}
+
 function staff(x: X, w: G, hx: number, hy: number): ReactNode {
   const { a } = x;
   const t = w.t;
@@ -207,8 +236,12 @@ function staff(x: X, w: G, hx: number, hy: number): ReactNode {
   return (
     <g>
       {pole(x, w, hx, top + 14, shaftOf(w))}
-      {/* curled head holding the orb */}
+      {/* head holding the orb: a curl, or a named staff's own shape */}
+      {w.style && w.style <= 7 ? (
+        <S a={a} d={staffHead(w.style, hx, top, cy, r)} m={w.style % 2 ? accent(w) : shaftOf(w)} />
+      ) : (
       <S a={a} d={`M${hx - 3} ${top + 16} Q${hx - 16} ${top + 4} ${hx - 12} ${top - 14} Q${hx - 4} ${top - 26} ${hx + 8} ${top - 18} Q${hx + 14} ${top - 8} ${hx + 8} ${top + 2} L${hx + 4} ${top - 2} Q${hx + 8} ${top - 10} ${hx + 3} ${top - 15} Q${hx - 4} ${top - 20} ${hx - 8} ${top - 12} Q${hx - 10} ${top + 2} ${hx + 3} ${top + 16}Z`} m={shaftOf(w)} />
+      )}
       {gl(x, <circle cx={hx} cy={cy} r={r} fill={orb} opacity="0.95" filter={a.url('glow')} />)}
       <circle cx={hx + r * 0.35} cy={cy - r * 0.35} r={r * 0.3} fill="#fff" opacity="0.8" />
       {t >= 4 &&
