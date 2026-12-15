@@ -9,6 +9,8 @@ import { lootById } from './bossloot';
 import { parseGem } from './gems';
 
 export const MAX_LEVEL = 200;
+/** ascension opens at the old level cap; climbing on to 200 is optional */
+export const ASCEND_LEVEL = 150;
 
 export function daysInMonth(t = Date.now()): number {
   const d = new Date(t);

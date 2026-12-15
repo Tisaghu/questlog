@@ -13,7 +13,7 @@ import type {
   Session, SessionRewards, EquipSlot, Slot, StatKey, Task, Toast,
 } from './types';
 import {
-  ACHIEVEMENTS, AchCtx, BOSSES, DEED_XP, DEFAULT_DEEDS, DIFFICULTY_XP, HABIT_XP, MAX_LEVEL, MILESTONES_H, NOTE_XP,
+  ACHIEVEMENTS, AchCtx, ASCEND_LEVEL, BOSSES, DEED_XP, DEFAULT_DEEDS, DIFFICULTY_XP, HABIT_XP, MAX_LEVEL, MILESTONES_H, NOTE_XP,
   BODY_MSG, bodyStage, heroPower, POTION, SUBTASK_XP, TRAIN, TRAIN_PER_POINT, bossAt, guessStat, critChance, gearScore, instItem, isClearUpgrade, itemPower, placeFor, foundKeys, itemById, legendaryItem, maxHp,
   monthlyGoal, titleFor, totalStats, weeklyGoal, xpToNext,
 } from './game';
@@ -2516,7 +2516,7 @@ export const useStore = create<State>()(
         },
         ascend: () => {
           const s = get();
-          if (s.hero.level < MAX_LEVEL) return;
+          if (s.hero.level < ASCEND_LEVEL) return;
           const hero = structuredClone(s.hero);
           hero.ascensions = (hero.ascensions ?? 0) + 1;
           hero.level = 1;

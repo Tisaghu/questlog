@@ -1,3 +1,4 @@
+import { CreatureIcon } from '../art/CreatureIcon';
 import { ZoneScene } from '../art/ZoneScene';
 import { ChestArt } from '../art/ChestArt';
 // World tab (bounties, chests, zones, boss, dungeon, shadow) and Items tab (pets, materials, crafting).
@@ -224,7 +225,7 @@ export function DungeonCard() {
       return (
         <div className="card dungeon-card slim">
           <div className="row gap">
-            <span className="boss-icon small-icon">{def.emoji}</span>
+            <span className="boss-icon small-icon"><CreatureIcon name={def.boss} size={44} fallback={def.emoji} /></span>
             <div className="grow">
               <b>{def.name}</b>
               <div className="small muted">Needs a 🗝️ key: craft one in Hero → Gear, or find one in chests.</div>
@@ -240,7 +241,7 @@ export function DungeonCard() {
       <div className="card dungeon-card">
         <div className="small upper muted">Dungeon · {z.name}</div>
         <div className="boss-row">
-          <span className="boss-icon">{def.emoji}</span>
+          <span className="boss-icon boss-art"><CreatureIcon name={def.boss} size={72} fallback={def.emoji} /></span>
           <div className="grow">
             <div className="boss-name">{def.name}</div>
             <div className="small muted">

@@ -3,7 +3,7 @@ import { CreatureIcon } from '../art/CreatureIcon';
 import { useState } from 'react';
 import { useStore } from '../store';
 import type { Slot } from '../types';
-import { MAX_LEVEL, instItem, slotsFor, type Item } from '../game';
+import { ASCEND_LEVEL, instItem, slotsFor, type Item } from '../game';
 import { MAX_PLUS, RARITIES, RARITY, affixText, implicitOf, salvageValue, setFor, upgradeCost, weaponKind, type GearInst, type Rarity } from '../gear';
 import { ADV_SIZE, ELITE_CHANCE, REROLL_COST, makeBoard } from '../adventures';
 import { RESPEC_COST, fxText, specsFor, spentIn, spentTotal, talentPoints, TALENT_EVERY } from '../talents';
@@ -265,13 +265,13 @@ export function AscendCard() {
   const hero = useStore((s) => s.hero);
   const ascend = useStore((s) => s.ascend);
   const n = hero.ascensions ?? 0;
-  if (hero.level < MAX_LEVEL && !n) {
+  if (hero.level < ASCEND_LEVEL && !n) {
     if (hero.level < 100) return null;
     return (
       <div className="card ascend-card dim">
-        <b>🌟 Ascension at level {MAX_LEVEL}</b>
+        <b>🌟 Ascension at level {ASCEND_LEVEL}</b>
         <div className="small muted">Restart at level 1 with permanent +10% XP, +5% gold and +3 talent points each time. Keep your gear and gold.</div>
-        <Bar value={hero.level} max={MAX_LEVEL} color="linear-gradient(90deg,#fbbf24,#f472b6)" height={6} />
+        <Bar value={hero.level} max={ASCEND_LEVEL} color="linear-gradient(90deg,#fbbf24,#f472b6)" height={6} />
       </div>
     );
   }
@@ -279,7 +279,7 @@ export function AscendCard() {
     <div className="card ascend-card">
       <div className="row between">
         <b>🌟 Ascension {n > 0 && `· ${'★'.repeat(Math.min(n, 10))}${n > 10 ? `×${n}` : ''}`}</b>
-        {hero.level >= MAX_LEVEL && (
+        {hero.level >= ASCEND_LEVEL && (
           <button className="btn tiny primary" onClick={() => confirm('Ascend? You go back to level 1 and your talents reset, but you keep gear, gold and stats, and gain permanent bonuses.') && ascend()}>
             Ascend
           </button>
@@ -287,7 +287,7 @@ export function AscendCard() {
       </div>
       <div className="small muted">
         {n > 0 ? `Permanent: +${10 * n}% XP, +${5 * n}% gold, +${3 * n} talent points.` : ''}
-        {hero.level >= MAX_LEVEL ? ' You’ve reached the peak. Ascend for permanent power.' : ` Next ascension at level ${MAX_LEVEL}.`}
+        {hero.level >= ASCEND_LEVEL ? ' You can ascend for permanent power now, or keep climbing toward level 200 first.' : ` Next ascension at level ${ASCEND_LEVEL}.`}
       </div>
     </div>
   );
