@@ -67,5 +67,15 @@ export function makeBoard(h: Hero, seedKey: string): AdventureDef[] {
   });
 }
 
+// ---------- rare elites ----------
+const ELITE_NAMES = ['Grimtooth', 'Old Gnash', 'Mother Murk', 'Skarr', 'Vexmaw', 'Hollowgut', 'the Unfinished', 'Bramblehide', 'Saltjaw', 'Ninefang', 'Duskmane', 'Ironbelly', 'Whisperclaw', 'Big Tuesday', 'Lady Later', 'the Snooze', 'Rotfang', 'Gloomhorn', 'Cinderback', 'Mirewail', 'Shardfist', 'Glimmerjaw', 'Thornmother', 'the Last Excuse'];
+const ELITE_TITLES = ['Alpha', 'Elder', 'Warlord', 'Matriarch', 'Tyrant', 'Champion'];
+/** chance a finished adventure ends with a rare elite */
+export const ELITE_CHANCE: Record<AdvSize, number> = { patrol: 0.15, hunt: 0.3, crusade: 0.55 };
+export function eliteName(mob: string, rnd = Math.random): string {
+  const one = mob.replace(/ies$/, 'y').replace(/(ch|sh|x)es$/, '$1').replace(/s$/, '');
+  return `${ELITE_NAMES[Math.floor(rnd() * ELITE_NAMES.length)]}, ${one} ${ELITE_TITLES[Math.floor(rnd() * ELITE_TITLES.length)]}`;
+}
+
 /** monsters slain by an action worth `baseXp` */
 export const killsFor = (baseXp: number, mobsPct: number) => Math.max(1, Math.round(baseXp / 8)) * (1 + mobsPct / 100);

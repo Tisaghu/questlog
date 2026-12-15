@@ -1,3 +1,4 @@
+import { CreatureIcon } from '../art/CreatureIcon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { haptic, silenceBreak } from '../native';
@@ -328,7 +329,7 @@ export function Celebration() {
       <div className="celebrate-backdrop" onClick={shift}>
         <Confetti count={50} />
         <div className="celebrate pop" onClick={(e) => e.stopPropagation()}>
-          <div className="ach-icon">{ev.emoji}</div>
+          <div className="ach-icon">{ev.mob ? <CreatureIcon name={ev.mob} size={84} fallback={ev.emoji} /> : ev.emoji}</div>
           <div className="small upper muted">Adventure complete</div>
           <div className="celebrate-title">{ev.title}</div>
           <div className="celebrate-gains">
@@ -342,6 +343,20 @@ export function Celebration() {
           {ev.loot && (
             <div className="celebrate-sub">
               🎁 Loot: <b style={{ color: ev.lootColor }}>{ev.loot}</b>
+            </div>
+          )}
+          {ev.elite && (
+            <div className="elite-box">
+              {ev.mob && <CreatureIcon name={ev.mob} size={64} fallback="💀" />}
+              <div>
+                <div className="small upper" style={{ color: '#f59e0b' }}>
+                  ⚠️ A rare elite appeared, and fell!
+                </div>
+                <b>{ev.elite}</b>
+                <div className="small">
+                  🎁 <b style={{ color: ev.eliteColor }}>{ev.eliteLoot}</b>
+                </div>
+              </div>
             </div>
           )}
           <button className="btn big primary" onClick={shift}>

@@ -199,6 +199,8 @@ export interface Hero {
   /** current adventure (mob hunt) */
   adventure?: import('./adventures').ActiveAdventure;
   adventuresDone?: number;
+  /** rare elites slain at the end of adventures */
+  elites?: number;
   /** actions since last loot drop (pity timer) */
   lootPity?: number;
   /** recent once-only reward keys (so un-check / re-check can't farm loot) */
@@ -279,7 +281,7 @@ export type CelebrationEvent =
   | { kind: 'boss'; name: string; icon: string; xp: number; gold: number; drop?: string; lines?: string[]; refight?: boolean }
   | { kind: 'knockout'; goldLost: number }
   | { kind: 'loot'; name: string; rarity: import('./gear').Rarity; icon: string; color: string; lines: string[]; big?: boolean; from?: string; uq?: boolean; uid?: string }
-  | { kind: 'adventure'; title: string; emoji: string; xp: number; gold: number; loot?: string; lootColor?: string }
+  | { kind: 'adventure'; title: string; emoji: string; xp: number; gold: number; loot?: string; lootColor?: string; elite?: string; eliteLoot?: string; eliteColor?: string; mob?: string }
   | { kind: 'ascend'; n: number }
   | {
       kind: 'report';

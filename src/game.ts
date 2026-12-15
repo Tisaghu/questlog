@@ -488,6 +488,8 @@ export interface AchCtx {
   gold: number;
   ownedCount: number;
   longestSession: number;
+  elites?: number;
+  adventures?: number;
 }
 
 export const ACHIEVEMENTS: { id: string; name: string; desc: string; icon: string; test: (c: AchCtx) => boolean }[] = [
@@ -520,6 +522,11 @@ export const ACHIEVEMENTS: { id: string; name: string; desc: string; icon: strin
   { id: 'lvl-100', name: 'Level 100', desc: 'Reach level 100', icon: '🌠', test: (c) => c.level >= 100 },
   { id: 'lvl-150', name: 'Level 150', desc: 'Reach level 150', icon: '☄️', test: (c) => c.level >= 150 },
   { id: 'lvl-200', name: 'Level 200', desc: 'Reach the level cap', icon: '🌅', test: (c) => c.level >= 200 },
+  { id: 'adv-10', name: 'Adventurer', desc: 'Finish 10 adventures', icon: '🗺️', test: (c) => (c.adventures ?? 0) >= 10 },
+  { id: 'adv-50', name: 'Seasoned Adventurer', desc: 'Finish 50 adventures', icon: '🧭', test: (c) => (c.adventures ?? 0) >= 50 },
+  { id: 'elite-1', name: 'Elite Slayer', desc: 'Defeat a rare elite at the end of an adventure', icon: '⚠️', test: (c) => (c.elites ?? 0) >= 1 },
+  { id: 'elite-10', name: 'Elite Hunter', desc: 'Defeat 10 rare elites', icon: '🎯', test: (c) => (c.elites ?? 0) >= 10 },
+  { id: 'elite-50', name: 'Bane of Champions', desc: 'Defeat 50 rare elites', icon: '💀', test: (c) => (c.elites ?? 0) >= 50 },
   { id: 'boss-1', name: 'Boss Slayer', desc: 'Defeat your first boss', icon: '⚔️', test: (c) => c.bosses >= 1 },
   { id: 'boss-6', name: 'Zone Clearer', desc: 'Defeat 6 bosses', icon: '🗺️', test: (c) => c.bosses >= 6 },
   { id: 'boss-24', name: 'Saga Complete', desc: 'Defeat The Unmade King', icon: '🐲', test: (c) => c.bosses >= 24 },

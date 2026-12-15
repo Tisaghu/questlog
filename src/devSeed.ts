@@ -437,6 +437,9 @@ export function devHash() {
       log('ERROR', String(e), (e as Error).stack);
     }
   }
+  if (p.has('elite')) {
+    useStore.setState({ events: [{ kind: 'adventure', title: '60 Wreck Ghouls slain!', emoji: '🧟', xp: 5400, gold: 2100, loot: 'Abyssal Greaves · 🔷 +7', lootColor: '#a855f7', elite: 'Saltjaw, Wreck Ghoul Warlord', eliteLoot: 'Tidewrought Visor · 🔷 +7', eliteColor: '#f59e0b', mob: 'Wreck Ghouls' }] });
+  }
   if (p.has('act2')) {
     const h = useStore.getState().hero;
     useStore.setState({ hero: { ...h, level: 170, xp: 0, bossIndex: 46, bossDmg: 0, zone: 15 } });

@@ -1,10 +1,11 @@
 // Talents, adventures, gear bag / upgrades / sets, ascension.
+import { CreatureIcon } from '../art/CreatureIcon';
 import { useState } from 'react';
 import { useStore } from '../store';
 import type { Slot } from '../types';
 import { MAX_LEVEL, instItem, slotsFor, type Item } from '../game';
 import { MAX_PLUS, RARITIES, RARITY, affixText, implicitOf, salvageValue, setFor, upgradeCost, weaponKind, type GearInst, type Rarity } from '../gear';
-import { ADV_SIZE, REROLL_COST, makeBoard } from '../adventures';
+import { ADV_SIZE, ELITE_CHANCE, REROLL_COST, makeBoard } from '../adventures';
 import { RESPEC_COST, fxText, specsFor, spentIn, spentTotal, talentPoints, TALENT_EVERY } from '../talents';
 import { stat, bonusesFor } from '../effects';
 import { classInfo } from '../classes';
@@ -205,7 +206,7 @@ function AdventureBoard({ onClose }: { onClose: () => void }) {
       </p>
       {offers.map((o) => (
         <div key={o.id} className={`adv-offer size-${o.size}`}>
-          <span className="adv-emoji">{o.emoji}</span>
+          <span className="adv-emoji"><CreatureIcon name={o.mob} size={44} fallback={o.emoji} /></span>
           <div className="grow">
             <div className="small upper muted">
               {ADV_SIZE[o.size].label} · {o.zoneName} · {ADV_SIZE[o.size].blurb}
@@ -215,6 +216,7 @@ function AdventureBoard({ onClose }: { onClose: () => void }) {
             </b>
             <div className="small">
               ⭐ {o.xp} XP · 🪙 {o.gold} · 🎁 <b style={{ color: RARITY[o.floor].color }}>{RARITY[o.floor].name}+</b>
+            <span className="muted"> · ⚠️ {Math.round(ELITE_CHANCE[o.size] * 100)}% elite</span>
             </div>
           </div>
           <button

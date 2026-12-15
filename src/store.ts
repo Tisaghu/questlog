@@ -6,7 +6,7 @@ import { RARITIES, RARITY, MAX_PLUS, rollAffixes, rollFixedAffixes, salvageValue
 import { BONUS_ROLL, MARKS, RARE_PITY, SIGNATURE_REPEAT, dungeonTable, lootById, markCost, markZone, pickLoot, rareChance, storyTable, tableKey, type BossLoot } from './bossloot';
 import { BONUS_GEMS, GEM_MAXQ, MAX_SOCKETS, STAT_GEM, actionGemChance, combineCost, gemEmoji, gemId, gemName, parseGem, rollGemQuality } from './gems';
 import { INVENTORY_CAP, PITY, dropChance, dungeonLootTier, repLootTier, makeBossLoot, migrateGear, rollDrop, storyLootTier, tierForLevel } from './loot';
-import { REROLL_COST, killsFor, makeBoard, type AdventureDef } from './adventures';
+import { ELITE_CHANCE, REROLL_COST, eliteName, killsFor, makeBoard, type AdventureDef } from './adventures';
 import { RESPEC_COST, specsFor, spentIn, spentTotal, talentById, talentPoints } from './talents';
 import type {
   Activity, BreakTimer, CelebrationEvent, Deed, DeedLog, Difficulty, Habit, Hero, Note, Running,
@@ -687,6 +687,21 @@ function actionExtras(d: Draft, baseXp: number, ctx: ActionCtx) {
     const it = addGear(d, rollDrop(h, { floor: a.def.floor, luck: stat(h, 'loot') }), false);
     const bonusMats = { patrol: 3, hunt: 7, crusade: 16 }[a.def.size];
     addMats(h, z.mat, bonusMats);
+    // a rare elite sometimes shows up at the end: more XP and gold, and a better drop
+    let elite: { name: string; loot: string; color?: string; xp: number; gold: number } | undefined;
+    if (Math.random() < ELITE_CHANCE[a.def.size]) {
+      const floor = RARITIES[Math.min(4, RARITIES.indexOf(a.def.floor) + 1)];
+      const eg = addGear(d, rollDrop(h, { floor, luck: stat(h, 'loot') + 25 }), false);
+      const ex = Math.round(a.def.xp * 0.5);
+      const eo = Math.round(a.def.gold * 0.5);
+      h.xp += ex;
+      h.totalXp += ex;
+      h.gold += eo;
+      d.xpByDay[k] = (d.xpByDay[k] ?? 0) + ex;
+      addMats(h, z.mat, bonusMats);
+      h.elites = (h.elites ?? 0) + 1;
+      elite = { name: eliteName(a.def.mob), loot: `${eg.name} · ${MATS[z.mat].emoji} +${bonusMats}`, color: eg.rarity ? RARITY[eg.rarity].color : undefined, xp: ex, gold: eo };
+    }
     h.adventure = undefined;
     h.focus = undefined;
     h.adventuresDone = (h.adventuresDone ?? 0) + 1;
@@ -694,10 +709,14 @@ function actionExtras(d: Draft, baseXp: number, ctx: ActionCtx) {
       kind: 'adventure',
       title: `${a.def.count} ${a.def.mob} slain!`,
       emoji: a.def.emoji,
-      xp: a.def.xp,
-      gold: a.def.gold,
+      xp: a.def.xp + (elite?.xp ?? 0),
+      gold: a.def.gold + (elite?.gold ?? 0),
       loot: `${it.name} · ${MATS[z.mat].emoji} +${bonusMats}`,
       lootColor: it.rarity ? RARITY[it.rarity].color : undefined,
+      elite: elite?.name,
+      eliteLoot: elite?.loot,
+      eliteColor: elite?.color,
+      mob: a.def.mob,
     });
   }
 }
@@ -1105,6 +1124,8 @@ function achCtx(s: Data): AchCtx {
     gold: s.hero.gold,
     ownedCount: (s.hero.inventory ?? []).length,
     longestSession: longest,
+    elites: s.hero.elites ?? 0,
+    adventures: s.hero.adventuresDone ?? 0,
   };
 }
 
