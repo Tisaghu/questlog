@@ -1,3 +1,4 @@
+import { INVASION_ELITE, invasion } from '../world';
 // Talents, adventures, gear bag / upgrades / sets, ascension.
 import { CreatureIcon } from '../art/CreatureIcon';
 import { useState } from 'react';
@@ -10,7 +11,7 @@ import { RESPEC_COST, fxText, specsFor, spentIn, spentTotal, talentPoints, TALEN
 import { stat, bonusesFor } from '../effects';
 import { classInfo } from '../classes';
 import { haptic } from '../native';
-import { dayKey } from '../time';
+import { dayKey, startOfWeek } from '../time';
 import { Bar, Chips, Sheet } from './ui';
 import { Creature } from '../art/creatures';
 
@@ -186,6 +187,7 @@ function AdventureBoard({ onClose }: { onClose: () => void }) {
   const n = board?.day === day ? board.n : 0;
   const offers = makeBoard(hero, `${day}-${n}`);
   const a = hero.adventure;
+  const invaded = invasion(hero.level, startOfWeek())?.id;
   return (
     <Sheet open onClose={onClose} title="🗺️ Adventures">
       {a && (
@@ -216,7 +218,7 @@ function AdventureBoard({ onClose }: { onClose: () => void }) {
             </b>
             <div className="small">
               ⭐ {o.xp} XP · 🪙 {o.gold} · 🎁 <b style={{ color: RARITY[o.floor].color }}>{RARITY[o.floor].name}+</b>
-            <span className="muted"> · ⚠️ {Math.round(ELITE_CHANCE[o.size] * 100)}% elite</span>
+            <span className="muted"> · ⚠️ {Math.round((ELITE_CHANCE[o.size] + (invaded === o.zone ? INVASION_ELITE : 0)) * 100)}% elite{invaded === o.zone ? ' · ⚔️ invasion: 2× materials' : ''}</span>
             </div>
           </div>
           <button

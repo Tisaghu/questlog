@@ -22,7 +22,7 @@ import { DAY, MIN, addDays, dayKey, keyToDate, fmtDate, fmtDur, minutesByDay, mi
 
 import { anchored, nextOccurrence } from './recur';
 import { DEFAULT_SLEEP_GOAL, sleptMin, type SleepEstimate, type SleepNight } from './sleep';
-import { ZONES, bossPower, currentZone, dungeonBossPower, powerFactor, zoneOf, zoneSpeed } from './world';
+import { INVASION_ELITE, ZONES, bossPower, currentZone, dungeonBossPower, invasion, powerFactor, zoneOf, zoneSpeed } from './world';
 import { MATS, RECIPES, STAT_MAT, canAfford, gatherFor, recipeById, type Cost } from './crafting';
 import { EGG, PET_MAX, hatchSpecies, petBonusText, petForm, petStage, petXpToNext, speciesById, type Egg, type EggRarity, type Pet } from './pets';
 import { FLOOR_TEXT, DUNGEON_DAYS, bossHp, dungeonOf, floorNeed, floorProgress, makeFloors } from './dungeons';
@@ -675,7 +675,8 @@ function actionExtras(d: Draft, baseXp: number, ctx: ActionCtx) {
     questTick(d, { kills: now - before, killZone: z.id });
     addRep(d, z.id, (now - before) * REP.kill);
     beastTick(d, a.def.mob, z.id, now - before);
-    const zn = Math.floor((now - before) * 0.3 * (1 + stat(h, 'mats') / 100) + Math.random());
+    const inv = invasion(h.level, startOfWeek())?.id === z.id;
+    const zn = Math.floor((now - before) * 0.3 * (1 + stat(h, 'mats') / 100) * (inv ? 2 : 1) + Math.random());
     if (zn > 0) addMats(h, z.mat, zn);
     if (now < a.def.count) note(d, `${a.def.emoji} +${now - before} ${a.def.mob} slain (${now}/${a.def.count})${zn > 0 ? ` · ${MATS[z.mat].emoji} +${zn}` : ''}`);
   }
@@ -686,11 +687,12 @@ function actionExtras(d: Draft, baseXp: number, ctx: ActionCtx) {
     const k = dayKey();
     d.xpByDay[k] = (d.xpByDay[k] ?? 0) + a.def.xp;
     const it = addGear(d, rollDrop(h, { floor: a.def.floor, luck: stat(h, 'loot') }), false);
-    const bonusMats = { patrol: 3, hunt: 7, crusade: 16 }[a.def.size];
+    const invaded = invasion(h.level, startOfWeek())?.id === z.id;
+    const bonusMats = { patrol: 3, hunt: 7, crusade: 16 }[a.def.size] * (invaded ? 2 : 1);
     addMats(h, z.mat, bonusMats);
     // a rare elite sometimes shows up at the end: more XP and gold, and a better drop
     let elite: { name: string; loot: string; color?: string; xp: number; gold: number } | undefined;
-    if (Math.random() < ELITE_CHANCE[a.def.size]) {
+    if (Math.random() < ELITE_CHANCE[a.def.size] + (invaded ? INVASION_ELITE : 0)) {
       const floor = RARITIES[Math.min(4, RARITIES.indexOf(a.def.floor) + 1)];
       const eg = addGear(d, rollDrop(h, { floor, luck: stat(h, 'loot') + 25 }), false);
       const ex = Math.round(a.def.xp * 0.5);

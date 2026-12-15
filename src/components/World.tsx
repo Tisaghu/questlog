@@ -8,7 +8,7 @@ import { snapshot, useStore } from '../store';
 import type { Slot } from '../types';
 import { bossAt, heroPower, slotsFor, titleFor } from '../game';
 import { WEAPON_KINDS, affixText, weaponKind } from '../gear';
-import { ZONES, currentZone, dungeonBossPower, mechText, powerFactor, zonePower, zoneRating } from '../world';
+import { ZONES, currentZone, dungeonBossPower, invasion, mechText, powerFactor, zonePower, zoneRating } from '../world';
 import { MATS, RECIPES, STAT_MAT, canAfford, costText, type Recipe } from '../crafting';
 import { EGG, PET_MAX, petBonusText, petForm, petStage, petXpToNext, speciesById, type Pet } from '../pets';
 import { FLOOR_TEXT, bossHp, dungeonOf, floorNeed } from '../dungeons';
@@ -134,6 +134,8 @@ export function ZoneCard() {
   const z = currentZone(hero);
   const power = heroPower(hero);
   const rating = zoneRating(power, z);
+  const inv = invasion(hero.level, startOfWeek());
+  const travel = useStore((s) => s.travel);
   return (
     <>
       <button className="card zone-card" style={{ ['--zc' as string]: z.color }} onClick={() => setMap(true)}>
@@ -157,6 +159,27 @@ export function ZoneCard() {
         <div className="small muted">
           Monsters: {z.mobs.map(([n, e]) => `${e} ${n}`).join(' · ')} · drop {MATS[z.mat].emoji} {MATS[z.mat].name}
         </div>
+        {inv && (
+          <div className={`invasion ${inv.id === z.id ? 'here' : ''}`} style={{ ['--ic' as string]: inv.color }}>
+            <span>⚔️</span>
+            <div className="grow small">
+              <b>Invasion this week: {inv.name}</b>
+              <div className="muted">Double materials and +20% rare elites there until Monday.</div>
+            </div>
+            {inv.id !== z.id && (
+              <span
+                className="btn tiny primary"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  haptic.tap();
+                  travel(inv.id);
+                }}
+              >
+                Go
+              </span>
+            )}
+          </div>
+        )}
       </button>
       {map && <WorldMap onClose={() => setMap(false)} />}
     </>

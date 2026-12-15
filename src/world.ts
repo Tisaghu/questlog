@@ -220,3 +220,15 @@ export function mechText(m: Mechanic): string {
       return '💚 Regenerates 15% HP each day you don’t hit it';
   }
 }
+
+// ---------- weekly invasion ----------
+/** each week, one of your unlocked lands (not the first) is invaded: double materials there and more rare elites */
+export function invasion(level: number, weekStart: number): Zone | undefined {
+  const open = unlocked(level).filter((z) => z.id > 0);
+  if (open.length < 2) return undefined;
+  let h = 0;
+  const key = `inv-${weekStart}`;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return open[h % open.length];
+}
+export const INVASION_ELITE = 0.2;
