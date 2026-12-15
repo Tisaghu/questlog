@@ -6,7 +6,9 @@ import { Calendar } from './Calendar';
 import { DIFFICULTY_XP, guessStat } from '../game';
 import { haptic } from '../native';
 import { DAY, HOUR, MIN, addDays, fmtDate, fmtDateTime, fmtTime, fromLocalInput, startOfDay, toLocalInput } from '../time';
-import { Chips, Empty, Sheet, StatPick } from '../components/ui';
+import { Bar, Chips, Empty, Sheet, StatPick } from '../components/ui';
+import { EPIC_MIN_SUBTASKS, epicReward } from '../homestead';
+import { subtreeIds } from '../store';
 
 type Filter = 'active' | 'today' | 'upcoming' | 'done';
 
@@ -198,6 +200,7 @@ function TaskNode({ task, depth, onEdit }: { task: Task; depth: number; onEdit: 
             )}
             {task.notes && <span className="pill dim">📝</span>}
           </div>
+          {task.epic && !task.parentId && <EpicBar task={task} all={all} />}
         </div>
         {kids.length > 0 && (
           <button className="btn tiny ghost" onClick={() => updateTask(task.id, { collapsed: !task.collapsed })}>
@@ -237,10 +240,25 @@ function TaskNode({ task, depth, onEdit }: { task: Task; depth: number; onEdit: 
   );
 }
 
+function EpicBar({ task, all }: { task: Task; all: Task[] }) {
+  const ids = subtreeIds(all, task.id);
+  ids.delete(task.id);
+  const kids = all.filter((x) => ids.has(x.id));
+  const done = kids.filter((x) => x.done).length;
+  const won = task.epic!.won;
+  return (
+    <div className="epic-bar">
+      <span>{won ? '🏆' : task.epic!.icon}</span>
+      <Bar value={won ? 0 : kids.length - done} max={Math.max(1, kids.length)} color="#ef4444" height={6} />
+      <span className="muted">{won ? 'Defeated' : `${done}/${kids.length}`}</span>
+    </div>
+  );
+}
+
 function TaskEditor({ id, onClose, onOpen }: { id: string; onClose: () => void; onOpen: (id: string) => void }) {
   const t = useStore((s) => s.tasks.find((x) => x.id === id));
   const all = useStore((s) => s.tasks);
-  const { updateTask, deleteTask, addTask, toggleTask, skipOccurrence } = useStore.getState();
+  const { updateTask, deleteTask, addTask, toggleTask, skipOccurrence, makeEpic } = useStore.getState();
   const [sub, setSub] = useState('');
   if (!t) return null;
   const kids = all.filter((x) => x.parentId === t.id);
@@ -336,6 +354,36 @@ function TaskEditor({ id, onClose, onOpen }: { id: string; onClose: () => void; 
           Add
         </button>
       </div>
+      {!t.parentId && !t.repeat && (
+        <div className="npc-offer" style={t.epic ? { borderColor: '#ef444488' } : undefined}>
+          {t.epic ? (
+            <>
+              <b>
+                {t.epic.icon} {t.epic.name}
+              </b>
+              <div className="small muted">
+                {t.epic.won
+                  ? 'Defeated! Its trophy is in your homestead.'
+                  : `Every subtask you finish is a hit. Finish this quest to defeat it: a guaranteed Epic item (${Math.round(epicReward(Math.max(EPIC_MIN_SUBTASKS, kids.length), t.difficulty, 1).jackpot * 100)}% chance of a unique or legendary instead), 🪵 ${epicReward(Math.max(EPIC_MIN_SUBTASKS, kids.length), t.difficulty, 1).timber} Timber and a trophy. More subtasks and higher difficulty = bigger rewards.`}
+              </div>
+              {!t.epic.won && (
+                <button className="btn tiny ghost" onClick={() => makeEpic(t.id, false)}>
+                  Make it a normal quest again
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="small">
+                <b>⚔️ Epic Quest</b>: turn this into a boss fight. Each subtask is a hit, and beating it gives a good item, 🪵 Timber for your homestead and a trophy.
+              </div>
+              <button className="btn" disabled={kids.length < EPIC_MIN_SUBTASKS} onClick={() => (haptic.good(), makeEpic(t.id, true))}>
+                {kids.length < EPIC_MIN_SUBTASKS ? `Needs ${EPIC_MIN_SUBTASKS}+ subtasks (${kids.length} so far)` : '⚔️ Make it an Epic Quest'}
+              </button>
+            </>
+          )}
+        </div>
+      )}
       <div className="row gap" style={{ marginTop: 16 }}>
         {parent && (
           <button className="btn ghost" onClick={() => onOpen(parent.id)}>

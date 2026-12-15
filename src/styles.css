@@ -749,3 +749,21 @@ button.codex-item { width: 100%; text-align: left; color: inherit; }
 .npc-offer.story { border-color: #fbbf2466; background: linear-gradient(180deg, #fbbf2414, #0004); }
 .npc-offer.taken { opacity: 0.6; }
 .npc-say { margin: 0; font-style: italic; color: #e2e8f0; }
+
+/* ---- homestead (v1.7) ---- */
+.home-card { display: flex; flex-direction: column; gap: 8px; }
+.home-scene { width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--line); display: block; touch-action: manipulation; }
+.home-bld { cursor: pointer; }
+.bubble-full { animation: bob 1.6s ease-in-out infinite; }
+.bld-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.bld-chip { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 12px; border: 1px solid var(--line); background: #0004; color: inherit; font-size: 18px; }
+.bld-chip.dim { opacity: 0.5; }
+.bld-levels { display: flex; align-items: center; gap: 4px; margin: 6px 0; }
+.bld-pip { width: 22px; height: 6px; border-radius: 3px; background: #ffffff1a; }
+.bld-pip.on { background: #fbbf24; }
+.cost-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.epic-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.epic-icon { font-size: 30px; }
+.epic-bar { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; }
+.epic-bar .bar { flex: 1; }
+.home-scene.night .win { fill: #fbbf24; filter: drop-shadow(0 0 3px #fbbf24); }

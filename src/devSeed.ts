@@ -354,6 +354,84 @@ export function devHash() {
       log('ERROR', String(e), (e as Error).stack);
     }
   }
+  if (p.has('home')) {
+    const h0 = useStore.getState().hero;
+    const now = Date.now();
+    useStore.setState({
+      hero: {
+        ...h0,
+        bossIndex: Math.max(h0.bossIndex, 14),
+        rep: { 0: 400, 1: 350, 2: 320 },
+        home: {
+          lv: { house: 3, garden: 2, mine: 2, vault: 1, library: 2, yard: 1, trophy: 1, forge: 1 },
+          at: { garden: now - 30 * 3600e3, mine: now - 5 * 3600e3, vault: now - 2 * 3600e3 },
+          timber: 42,
+          trophies: [
+            { id: 't1', name: 'The Move Apartments Hydra', icon: '🐉', what: 'Move apartments', at: now - 9 * 86400e3, kind: 'epic' },
+            { id: 't2', name: 'The Tax Return Golem', icon: '🪨', what: 'Tax return', at: now - 3 * 86400e3, kind: 'epic' },
+          ],
+        },
+      },
+    });
+    const s = useStore.getState();
+    if (!s.tasks.some((t) => t.epic)) {
+      const id = uid();
+      const kids = ['Pack kitchen', 'Book movers', 'Change address', 'Clean old place', 'Return keys'].map((title, i) => ({ id: uid(), parentId: id, title, difficulty: 'easy' as const, done: i < 2, createdAt: now + i }));
+      useStore.setState({ tasks: [...s.tasks, { id, parentId: null, title: 'Move to the new apartment', difficulty: 'hard', done: false, createdAt: now, epic: { name: 'The Move To The New Behemoth', icon: '🦣', at: now } }, ...kids] });
+    }
+  }
+  if (p.has('smoke4')) {
+    const g = () => useStore.getState();
+    const log = (...a: unknown[]) => console.log('SMOKE4', ...a);
+    try {
+      g().addTask('Plan the party');
+      const root = g().tasks.find((t) => t.title === 'Plan the party')!;
+      g().makeEpic(root.id, true);
+      log('too few subtasks', !g().tasks.find((t) => t.id === root.id)!.epic);
+      for (const s of ['Guests', 'Food', 'Music', 'Decor']) g().addTask(s, root.id);
+      g().makeEpic(root.id, true);
+      log('epic', JSON.stringify(g().tasks.find((t) => t.id === root.id)!.epic));
+      const kids = g().tasks.filter((t) => t.parentId === root.id);
+      g().toggleTask(kids[0].id);
+      g().toggleTask(kids[1].id);
+      log('toasts', JSON.stringify(g().toasts.slice(-2).map((t) => t.text)));
+      const timber0 = g().hero.home?.timber ?? 15;
+      g().toggleTask(root.id);
+      log('win', JSON.stringify(g().events.filter((e) => e.kind === 'reward').pop()), 'timber', timber0, '->', g().hero.home?.timber, 'trophies', g().hero.home?.trophies.length);
+      g().toggleTask(root.id);
+      g().toggleTask(root.id);
+      log('no double reward: trophies', g().hero.home?.trophies.length);
+      // jackpot rate
+      let jp = 0;
+      for (let i = 0; i < 400; i++) {
+        const id = uid();
+        useStore.setState({ tasks: [...g().tasks, { id, parentId: null, title: 'x', difficulty: 'medium', done: false, createdAt: Date.now(), epic: { name: 'X', icon: '🦣', at: 0 } }, ...[1, 2, 3, 4, 5].map((n) => ({ id: uid(), parentId: id, title: `s${n}`, difficulty: 'easy' as const, done: true, createdAt: n }))], hero: { ...g().hero, inventory: [] } });
+        g().toggleTask(id);
+        if (g().events.some((ev) => 'lines' in ev && ev.lines?.some((l) => l.includes('JACKPOT')))) jp++;
+        useStore.setState({ events: [] });
+      }
+      log('jackpots in 400 (5 subtasks, medium)', jp);
+      // buildings
+      useStore.setState({ hero: { ...g().hero, gold: 1e6, shards: 1e4, mats: { herb: 999, ore: 999, ink: 999, crystal: 999 }, home: { ...g().hero.home!, timber: 999 } } });
+      g().upgradeBuilding('garden');
+      g().upgradeBuilding('garden');
+      log('garden capped by house', g().hero.home?.lv.garden, g().toasts.slice(-1)[0]?.text);
+      for (let i = 0; i < 5; i++) for (const b of ['house', 'garden', 'mine', 'vault', 'library', 'yard', 'stable', 'forge', 'jeweler', 'trophy'] as const) g().upgradeBuilding(b);
+      log('levels', JSON.stringify(g().hero.home?.lv), 'boss%', stat(g().hero, 'boss'), 'petxp', stat(g().hero, 'petxp'));
+      useStore.setState({ hero: { ...g().hero, home: { ...g().hero.home!, at: { garden: Date.now() - 50 * 3600e3, mine: Date.now() - 50 * 3600e3, vault: Date.now() - 10 * 3600e3 } } } });
+      const before = JSON.stringify([g().hero.gold, g().hero.mats?.herb, Object.values(g().hero.gems ?? {}).reduce((a, b) => a + b, 0)]);
+      g().collectBuilding();
+      log('collect', before, '->', JSON.stringify([g().hero.gold, g().hero.mats?.herb, Object.values(g().hero.gems ?? {}).reduce((a, b) => a + b, 0)]), g().toasts.slice(-1)[0]?.text);
+      // forge at level 5
+      useStore.setState({ hero: { ...g().hero, mats: { ...g().hero.mats, [currentZone(g().hero).mat]: 99, ore: 99 } } });
+      const n0 = g().hero.inventory!.length;
+      g().craft('forge', { slot: 'boots' });
+      const fg = g().hero.inventory![n0];
+      log('forged', fg?.rarity, fg?.slot, 'sockets', fg?.gems?.length);
+    } catch (e) {
+      log('ERROR', String(e), (e as Error).stack);
+    }
+  }
   if (p.has('nights')) {
     const mins = [452, 395, 488, 501, 330, 470];
     const nights = mins.map((m, i) => {

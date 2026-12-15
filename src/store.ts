@@ -31,6 +31,7 @@ import { codexClaimable } from './codex';
 import { MAX_CONTRACTS, REP, REP_RANKS, contractsFor, goalGain, goalText, qmStock, questReward, repRank, townOf, type ActiveQuest, type Contract, type QuestEvent } from './town';
 import { BEAST_STEPS, BEAST_RANK, beastReward } from './bestiary';
 import { whenActive } from './gear';
+import { BUILDINGS, EPIC_MIN_SUBTASKS, FORGE_FLOOR, JEWELER, MAX_BLEVEL, buildingById, epicName, epicReward, homeOf, pending, upgradeCostB, type BuildingId } from './homestead';
 import { masteryLevel, masteryMatPct, masteryTitle, minutesOf, rankName } from './mastery';
 import { activityNowLine, activityWeekLine, compare, dataStart, diffText, toneIcon } from './insights';
 import { REP_MILESTONES, TIMES_MILESTONES, fmtDeedTotal, neglectBonus, parseDeed, tallyDeeds } from './deeds';
@@ -335,6 +336,10 @@ interface Actions {
   /** re-fight a beaten story boss for its loot (undefined = back to the story boss) */
   setRefight: (i: number | undefined) => void;
   acceptStory: (zone: number) => void;
+  makeEpic: (taskId: string, on: boolean) => void;
+  collectBuilding: (id?: BuildingId) => void;
+  upgradeBuilding: (id: BuildingId) => void;
+  toggleDecor: (id: string) => void;
   acceptContract: (c: Contract) => void;
   abandonQuest: (id: string) => void;
   turnInQuest: (id: string) => void;
@@ -803,6 +808,11 @@ function rollChest(d: Draft, tier: ChestTier): string[] {
     const gid = randomGem(gemBase(z.id) + (tier >= 2 ? 1 : 0) - (tier === 0 ? 1 : 0), tier >= 2 ? 0.35 : 0);
     giveGem(h, gid);
     lines.push(`${gemEmoji(gid)} ${gemName(gid)}`);
+  }
+  if (rnd() < [0, 0.2, 0.5, 1][tier]) {
+    const tb = [0, 2, 3, 6][tier] + Math.floor(rnd() * 3);
+    h.home = { ...homeOf(h), timber: homeOf(h).timber + tb };
+    lines.push(`🪵 ${tb} Timber`);
   }
   if (rnd() < [0.05, 0.15, 0.35, 0.7][tier]) {
     h.keys = (h.keys ?? 0) + 1;
@@ -1343,7 +1353,9 @@ export const useStore = create<State>()(
           else if (e.t === 'socket') h.pouch = { ...(h.pouch ?? {}), drill: (h.pouch?.drill ?? 0) + 1 };
           else if (e.t === 'forge') {
             const slot = opt?.slot ?? 'weapon';
-            const g = rollDrop(h, { floor: 'uncommon', luck: stat(h, 'loot') });
+            const fl = homeOf(h).lv.forge ?? 0;
+            const g = rollDrop(h, { floor: FORGE_FLOOR[fl], luck: stat(h, 'loot'), noUq: true });
+            if (fl >= 3) g.gems = [...(g.gems ?? []), null].slice(0, MAX_SOCKETS);
             g.slot = slot;
             g.tier = tierForLevel(h.level);
             g.wk = slot === 'weapon' ? (opt?.wk ?? 0) : undefined;
@@ -1369,6 +1381,80 @@ export const useStore = create<State>()(
           hero.pouch = { ...hero.pouch, reroll: hero.pouch!.reroll - 1 };
           set({ hero });
           get().toast('📜 New bonus effects rolled!', 'good');
+        },
+        makeEpic: (taskId, on) => {
+          const s = get();
+          const t = s.tasks.find((x) => x.id === taskId);
+          if (!t || t.parentId || t.done) return;
+          if (!on) return set({ tasks: s.tasks.map((x) => (x.id === taskId ? { ...x, epic: x.epic?.won ? x.epic : undefined } : x)) });
+          if (t.repeat) return get().toast('Repeating quests can’t be Epic Quests', 'bad');
+          const n = subtreeIds(s.tasks, taskId).size - 1;
+          if (n < EPIC_MIN_SUBTASKS) return get().toast(`An Epic Quest needs at least ${EPIC_MIN_SUBTASKS} subtasks`, 'bad');
+          const e = epicName(t.title, t.createdAt);
+          set({ tasks: s.tasks.map((x) => (x.id === taskId ? { ...x, epic: { ...e, at: Date.now() } } : x)) });
+          get().toast(`${e.icon} ${e.name} appears! Every subtask you finish is a hit.`, 'good');
+        },
+        collectBuilding: (id) => {
+          const s = get();
+          const hero = structuredClone(s.hero);
+          const home = homeOf(hero);
+          const now = Date.now();
+          const got: Record<string, number> = {};
+          for (const b of id ? [id] : (['garden', 'mine', 'vault'] as BuildingId[])) {
+            const p = pending(hero, b, now);
+            if (!Object.keys(p.got).length) continue;
+            for (const [k, v] of Object.entries(p.got)) got[k] = (got[k] ?? 0) + v;
+            home.at = { ...home.at, [b]: now };
+          }
+          if (!Object.keys(got).length) return get().toast('Nothing to collect yet', 'info');
+          const parts: string[] = [];
+          for (const [k, v] of Object.entries(got)) {
+            if (k === 'gold') hero.gold += v;
+            else if (k === 'gem') for (let i = 0; i < v; i++) {
+              const gid = randomGem(Math.max(0, Math.floor(currentZone(hero).id / 3) - 1), 0.15);
+              giveGem(hero, gid);
+            }
+            else addMats(hero, k, v);
+            parts.push(k === 'gold' ? `🪙 ${v}` : k === 'gem' ? `💎 ${v} gem${v > 1 ? 's' : ''}` : `${MATS[k].emoji} ${v}`);
+          }
+          hero.home = home;
+          set({ hero });
+          get().toast(`🏡 Collected ${parts.join(' · ')}`, 'good');
+        },
+        upgradeBuilding: (id) => {
+          const s = get();
+          const home = homeOf(s.hero);
+          const lv = home.lv[id] ?? 0;
+          if (lv >= MAX_BLEVEL) return;
+          if (id !== 'house' && lv >= (home.lv.house ?? 1)) return get().toast(`Upgrade your house first (buildings can’t pass its level)`, 'bad');
+          const c = upgradeCostB(id, lv);
+          if (s.hero.gold < c.gold) return get().toast(`Needs ${c.gold} 🪙`, 'bad');
+          if (home.timber < c.timber) return get().toast(`Needs ${c.timber} 🪵 Timber (from Epic Quests and chests)`, 'bad');
+          if ((s.hero.shards ?? 0) < c.shards) return get().toast(`Needs ${c.shards} 💎 shards`, 'bad');
+          for (const [k, v] of Object.entries(c.mats)) if ((s.hero.mats?.[k] ?? 0) < v) return get().toast(`Needs ${v} ${MATS[k].emoji} ${MATS[k].name}`, 'bad');
+          const hero = structuredClone(s.hero);
+          hero.gold -= c.gold;
+          hero.shards = (hero.shards ?? 0) - c.shards;
+          hero.mats = { ...(hero.mats ?? {}) };
+          for (const [k, v] of Object.entries(c.mats)) hero.mats[k] -= v;
+          const h2 = structuredClone(home);
+          h2.timber -= c.timber;
+          h2.lv[id] = lv + 1;
+          // producing buildings start counting from now when first built
+          if (!lv && (id === 'garden' || id === 'mine' || id === 'vault')) h2.at[id] = Date.now();
+          hero.home = h2;
+          set({ hero });
+          const b = buildingById(id);
+          get().toast(`${b.emoji} ${lv ? 'Upgraded to' : 'Built'} ${b.names[lv + 1]}!`, 'good');
+        },
+        toggleDecor: (id) => {
+          const hero = structuredClone(get().hero);
+          const home = homeOf(hero);
+          const hide = new Set(home.hide ?? []);
+          if (hide.has(id)) hide.delete(id);
+          else hide.add(id);
+          hero.home = { ...home, hide: [...hide] };
+          set({ hero });
         },
         acceptStory: (zone) => {
           const s = get();
@@ -1415,7 +1501,8 @@ export const useStore = create<State>()(
             h.story = { ...(h.story ?? {}), [q.zone]: Math.max(h.story?.[q.zone] ?? 0, step + 1) };
             if (step === t.story.length - 1) {
               h.chests = addChest(h.chests, 3);
-              lines.push(`${CHESTS[3].emoji} ${CHESTS[3].name}`, `📖 ${t.name}’s story is complete!`);
+              h.home = { ...homeOf(h), timber: homeOf(h).timber + 15 };
+              lines.push(`${CHESTS[3].emoji} ${CHESTS[3].name}`, '🪵 15 Timber', `📖 ${t.name}’s story is complete!`);
             }
           } else if (Math.random() < 0.3) {
             const gid = randomGem(gemBase(q.zone), 0.2);
@@ -1508,7 +1595,8 @@ export const useStore = create<State>()(
           const p = parseGem(gem);
           if (!p || p.q >= GEM_MAXQ) return;
           if ((s.hero.gems?.[gem] ?? 0) < 3) return get().toast('You need 3 of the same gem', 'bad');
-          const cost = combineCost(p.q);
+          const jl = homeOf(s.hero).lv.jeweler ?? 0;
+          const cost = Math.round(combineCost(p.q) * (1 - JEWELER.off[jl] / 100));
           if (s.hero.gold < cost) return get().toast(`Combining costs ${cost} 🪙`, 'bad');
           const hero = structuredClone(s.hero);
           hero.gold -= cost;
@@ -1516,8 +1604,10 @@ export const useStore = create<State>()(
           if (!hero.gems![gem]) delete hero.gems![gem];
           const up = gemId(p.t, p.q + 1);
           giveGem(hero, up);
+          const bonus = Math.random() * 100 < JEWELER.bonus[jl];
+          if (bonus) giveGem(hero, gem);
           set({ hero });
-          get().toast(`${gemEmoji(up)} Fused a ${gemName(up)}!`, 'good');
+          get().toast(`${gemEmoji(up)} Fused a ${gemName(up)}!${bonus ? ` 💎 The jeweler found a spare ${gemName(gem)} too!` : ''}`, 'good');
         },
         drillSocket: (gu) => {
           const s = get();
@@ -1805,7 +1895,40 @@ export const useStore = create<State>()(
           }
           if (isSub) {
             const siblings = tasks.filter((x) => x.parentId === t.parentId);
-            if (siblings.every((x) => x.done)) d.toasts.push('All subtasks done. Finish the main task!');
+            // epic quest: a subtask is a hit on the project-boss
+            let root = s.tasks.find((x) => x.id === t.parentId);
+            while (root?.parentId) root = s.tasks.find((x) => x.id === root!.parentId);
+            if (root?.epic && !root.epic.won) {
+              const ids = subtreeIds(tasks, root.id);
+              ids.delete(root.id);
+              const all = tasks.filter((x) => ids.has(x.id));
+              const hit = all.filter((x) => x.done).length;
+              d.toasts.push(`${root.epic.icon} ${root.epic.name}: ${hit}/${all.length} hits${hit >= all.length ? '. Finish the main quest to defeat it!' : ''}`);
+            } else if (siblings.every((x) => x.done)) d.toasts.push('All subtasks done. Finish the main task!');
+          }
+          if (!isSub && t.epic && !t.epic.won) {
+            const size = Math.max(EPIC_MIN_SUBTASKS, descendants.size);
+            const er = epicReward(size, t.difficulty, d.hero.level);
+            const h = d.hero;
+            h.xp += er.xp;
+            h.totalXp += er.xp;
+            h.gold += er.gold;
+            const k = dayKey();
+            d.xpByDay[k] = (d.xpByDay[k] ?? 0) + er.xp;
+            const jackpot = Math.random() < er.jackpot;
+            const g = jackpot ? rollDrop(h, Math.random() < 0.5 ? { uq: true } : { exact: 'legendary', luck: stat(h, 'loot') }) : rollDrop(h, { exact: 'epic', luck: stat(h, 'loot') });
+            const it = addGear(d, g, false);
+            const home = homeOf(h);
+            h.home = { ...home, timber: home.timber + er.timber, trophies: [...home.trophies, { id: t.id, name: t.epic.name, icon: t.epic.icon, what: t.title, at: now, kind: 'epic' }] };
+            levelLoop(d);
+            lines.push(
+              `${t.epic.icon} ${t.epic.name} is defeated!`,
+              `${jackpot ? '🌟 JACKPOT: ' : '🎁 '}${it.name}`,
+              `⭐ +${er.xp} XP · 🪙 +${er.gold}`,
+              `🪵 +${er.timber} Timber`,
+              '🏆 Trophy added to your homestead',
+            );
+            tasks = tasks.map((x) => (x.id === id ? { ...x, epic: { ...t.epic!, won: true } } : x));
           }
           commit(
             d,

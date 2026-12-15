@@ -30,14 +30,14 @@ function pickUnique(h: Hero, rnd: () => number) {
   return pool[pool.length - 1];
 }
 
-export function rollDrop(h: Hero, opts: { floor?: Rarity; luck?: number; leg?: number; uq?: boolean; rnd?: () => number } = {}): GearInst {
+export function rollDrop(h: Hero, opts: { floor?: Rarity; luck?: number; leg?: number; uq?: boolean; exact?: Rarity; noUq?: boolean; rnd?: () => number } = {}): GearInst {
   const rnd = opts.rnd ?? Math.random;
   const top = tierForLevel(h.level);
   let tier = top - (rnd() < 0.4 ? 1 : 0) - (rnd() < 0.15 ? 1 : 0) + (rnd() < 0.08 ? 1 : 0);
   tier = Math.max(0, Math.min(TIERS.length - 1, tier));
-  let rarity: Rarity = opts.leg !== undefined ? 'legendary' : rollRarity(rnd, opts.floor ?? 'common', opts.luck ?? 0);
+  let rarity: Rarity = opts.leg !== undefined ? 'legendary' : (opts.exact ?? rollRarity(rnd, opts.floor ?? 'common', opts.luck ?? 0));
   // uniques: a slice of epic+ drops (or forced), from your current zone
-  if (opts.leg === undefined && (opts.uq || (RARITIES.indexOf(rarity) >= 3 && rnd() < 0.2))) {
+  if (opts.leg === undefined && (opts.uq || (!opts.exact && !opts.noUq && RARITIES.indexOf(rarity) >= 3 && rnd() < 0.2))) {
     const u = pickUnique(h, rnd);
     return { uid: uid(), slot: u.slot, tier: top, rarity: 'legendary', plus: 0, affixes: [], uq: u.id, at: Date.now(), gems: sockets(4, rnd) };
   }

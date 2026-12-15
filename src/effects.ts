@@ -6,6 +6,7 @@ import { uniqueById } from './uniques';
 import { parseGem } from './gems';
 import { TOWNS, perkValue, repRank } from './town';
 import { masteredCount } from './bestiary';
+import { BONUS, TROPHY_SLOTS, homeOf } from './homestead';
 import { damageReduction, equippedGear } from './game';
 import { specsFor, type Fx } from './talents';
 import { petBonus } from './pets';
@@ -65,6 +66,14 @@ export function allFx(h: Hero): Fx[] {
   // bestiary: mastered monsters
   const m = masteredCount(h.bestiary);
   if (m) out.push({ k: 'mobs', v: m, src: 'all' } as Fx);
+  // homestead buildings + trophies on display
+  const home = homeOf(h);
+  for (const [id, b] of Object.entries(BONUS)) {
+    const v = b!.v[home.lv[id as keyof typeof home.lv] ?? 0];
+    if (v) out.push({ k: b!.k, v, src: b!.src ?? 'all' } as Fx);
+  }
+  const shown = Math.min(home.trophies.length, TROPHY_SLOTS[home.lv.trophy ?? 0]);
+  if (shown) out.push({ k: 'xp', v: shown * 0.5, src: 'all' });
   // ascension
   const asc = h.ascensions ?? 0;
   if (asc) out.push({ k: 'xp', v: 10 * asc, src: 'all' }, { k: 'gold', v: 5 * asc, src: 'all' });

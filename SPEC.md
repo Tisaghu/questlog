@@ -386,3 +386,20 @@ Hero tab has 3 sub-tabs: 🛡️ Hero · 🗺️ World · 🎒 Items. The nav ba
 - **Reputation:** Neutral 0 / Friendly 300 / Honored 900 / Revered 2000 / Exalted 4000. Sources: story 250, contracts 100, adventure kills in that zone 1 each, story boss kills 60 (re-fights 25), dungeon clear 150, bestiary milestones. Each town has a permanent perk that grows by rank; all towns stack.
 - **Quartermaster:** Friendly sells the Socket Drill and the Gem Satchel (3 gems); Honored sells a Dungeon Key and an Epic piece; Revered another Epic; Exalted a Legendary. The gear is fixed-bonus with rolled strength (like boss loot) at zone level + 6. Exalted reward (once): a Mythic Egg of the town's own pet species (12 zone pets, never from random eggs), a title, and 1000×(zone+1) gold.
 - **Bestiary (bestiary.ts):** kills per monster type from adventures. Milestones at 25 (lore + gold + rep), 100 and 500 (mastered: +1% adventure progress forever). Titles: Monster Hunter (10 monsters at 100), Loremaster (all 36 at 25).
+
+## Homestead & Epic Quests (v1.7)
+- **Home sub-tab (homestead.ts, components/Home.tsx):** a drawn SVG village. The sky follows the time of day (night windows glow), plots show signs until built, and the active pet wanders. Bubbles show stored production, bobbing when full. Below it: building chips and an Epic Quests card. The tab badge counts full stores.
+- **Buildings (levels 0–5; the house starts at 1 and caps the others):**
+  - Producers (stored up to 12+6×lv hours, Collect / Collect all): Garden (herbs + crystals), Mine (ore + a gem every ~40/lv h), Vault (gold, grows with your level)
+  - Bonuses: Library (+3/6/9/12/16% XP from quests & tracked time), Training Yard (+4…22% boss damage), Stable (+10…60% pet XP)
+  - Crafting: Forge (Forge Gear floor uncommon→rare at 2→epic at 4; an extra socket from 3), Jeweler (fusing 15–55% cheaper, 6–30% chance of a bonus gem)
+  - Trophy Hall (4/8/12/18/25 trophies on display, +0.5% XP each)
+  - Costs: gold (150×L^1.8; the house ×1.6), 🪵 Timber, the building's material, plus shards for the forge and jeweler.
+- **Timber:** new players start with 15; Epic Quests give the most; gold/epic chests give some; each finished town story gives 15.
+- **Decorations:** 10, earned automatically (flower beds, fountain, windmill, campfire, hero statue, dragon skull, banners, lanterns, pet house, shadow totem). They can be hidden or shown from the house's sheet.
+- **Epic Quests:** any non-repeating root task with 3+ subtasks can be made Epic from its details ("The <Title> <Hydra/Behemoth/…>"). Each subtask finished is a hit (shown on the task row). Completing the root defeats it, once only:
+  - a guaranteed Epic item, or a jackpot (unique or legendary) at min(30%, (6% + 1.2% per subtask) × difficulty)
+  - XP and gold
+  - Timber (6 + 3 per subtask) × difficulty
+  - a trophy
+  - Difficulty multipliers: trivial 0.7, easy 0.85, medium 1, hard 1.3.

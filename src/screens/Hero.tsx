@@ -19,6 +19,7 @@ import { RARITY } from '../gear';
 import { useCodexAlerts } from '../components/Gear';
 import { GemsCard } from '../components/Loot';
 import { TownCard } from '../components/Town';
+import { EpicQuestsCard, HomeCard, useHomeAlerts } from '../components/Home';
 import { BossCard, BountiesCard, ChestsCard, CraftingCard, DungeonCard, MasteryCard, PetBuddy, PetsCard, ShadowCard, TitlePicker, ZoneCard, useWorldAlerts } from '../components/World';
 
 function AvatarGallery() {
@@ -87,7 +88,8 @@ export function HeroScreen() {
   const [shop, setShop] = useState(() => import.meta.env.DEV && location.hash.includes('armory'));
   const [settings, setSettings] = useState(false);
   const [spending, setSpending] = useState(() => import.meta.env.DEV && location.hash.includes('spend'));
-  const [sub, setSub] = useState<'hero' | 'world' | 'items'>(() => (import.meta.env.DEV && location.hash.match(/sub=(\w+)/)?.[1]) as 'world' | 'items' || 'hero');
+  const [sub, setSub] = useState<'hero' | 'world' | 'items' | 'home'>(() => (import.meta.env.DEV && location.hash.match(/sub=(\w+)/)?.[1]) as 'world' | 'items' || 'hero');
+  const homeN = useHomeAlerts();
   const [titles, setTitles] = useState(false);
   const alerts = useWorldAlerts();
   const codexN = useCodexAlerts();
@@ -101,6 +103,7 @@ export function HeroScreen() {
         [
           ['hero', '🛡️ Hero', hero.statPoints + codexN],
           ['world', '🗺️ World', alerts],
+          ['home', '🏡 Home', homeN],
           ['items', '🎒 Items', 0],
         ] as const
       ).map(([id, label, n]) => (
@@ -124,6 +127,14 @@ export function HeroScreen() {
         <AdventureCard />
         <DungeonCard />
         <ShadowCard />
+      </div>
+    );
+  if (sub === 'home')
+    return (
+      <div className="screen">
+        {tabs}
+        <HomeCard />
+        <EpicQuestsCard />
       </div>
     );
   if (sub === 'items')

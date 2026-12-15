@@ -68,6 +68,8 @@ export interface Task {
   showBefore?: number;
   /** id of the next occurrence spawned when this recurring task was completed */
   nextId?: string;
+  /** Epic Quest: this task's subtasks are a boss fight */
+  epic?: { name: string; icon: string; at: number; won?: boolean };
 }
 
 export interface Habit {
@@ -222,6 +224,8 @@ export interface Hero {
   exalted?: number[];
   /** monsters slain per type */
   bestiary?: Record<string, number>;
+  // ---- homestead (v1.7) ----
+  home?: import('./homestead').HomeState;
 }
 
 export type CelebrationEvent =
