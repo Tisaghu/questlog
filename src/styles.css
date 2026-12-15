@@ -993,3 +993,5 @@ main[data-dir='prev'] .screen { animation: slideFromLeft 0.22s ease; }
 .duel-vs { font-weight: 900; font-size: 13px; color: #a78bfa; letter-spacing: 1px; margin-bottom: 34px; }
 .chest-inline { display: inline-block; vertical-align: -3px; }
 .chest-inline svg { display: inline-block; }
+.mob-inline { white-space: nowrap; }
+.mob-inline .creature-ico { display: inline-block; vertical-align: -5px; }

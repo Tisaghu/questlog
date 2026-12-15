@@ -1,9 +1,8 @@
 import { CHRONICLE_TOTAL, chronicleCount } from '../chronicle';
-import { CreatureIcon } from '../art/CreatureIcon';
 import { ZoneScene } from '../art/ZoneScene';
 import { ChestArt } from '../art/ChestArt';
 // World tab (bounties, chests, zones, boss, dungeon, shadow) and Items tab (pets, materials, crafting).
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { snapshot, useStore } from '../store';
 import type { Slot } from '../types';
 import { bossAt, heroPower, slotsFor, titleFor } from '../game';
@@ -29,7 +28,7 @@ import { TOWNS, repRank } from '../town';
 import { BEASTS, BEAST_STEPS } from '../bestiary';
 import { Creature } from '../art/creatures';
 import { PetArt } from '../art/pets';
-import { PetIcon } from '../art/CreatureIcon';
+import { CreatureIcon, PetIcon } from '../art/CreatureIcon';
 export { TownCard } from './Town';
 
 const hm = (ms: number) => {
@@ -161,7 +160,17 @@ export function ZoneCard() {
           <span className={`rating ${rating.tone}`}>{rating.label}</span>
         </div>
         <div className="small muted">
-          Monsters: {z.mobs.map(([n, e]) => `${e} ${n}`).join(' · ')} · drop <MatArt id={z.mat} size={14} /> {MATS[z.mat].name}
+          Monsters:{' '}
+          {z.mobs.map(([n, e]) => (
+            <Fragment key={n}>
+              <span className="mob-inline">
+                <CreatureIcon name={n} size={20} fallback={e} /> {n} ·
+              </span>{' '}
+            </Fragment>
+          ))}
+          <span className="mob-inline">
+            drop <MatArt id={z.mat} size={14} /> {MATS[z.mat].name}
+          </span>
         </div>
         {inv && (
           <div className={`invasion ${inv.id === z.id ? 'here' : ''}`} style={{ ['--ic' as string]: inv.color }}>
