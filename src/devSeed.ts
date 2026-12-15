@@ -442,7 +442,7 @@ export function devHash() {
   }
   if (p.has('act2')) {
     const h = useStore.getState().hero;
-    useStore.setState({ hero: { ...h, level: 170, xp: 0, bossIndex: 46, bossDmg: 0, zone: 15 } });
+    useStore.setState({ hero: { ...h, level: 170, xp: 0, bossIndex: p.has('alldecor') ? 55 : 46, bossDmg: 0, zone: 15, ...(p.has('alldecor') ? { elites: 12, story: { 14: 12 } } : {}) } });
   }
   if (p.has('grind')) {
     const h = useStore.getState().hero;

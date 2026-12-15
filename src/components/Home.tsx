@@ -52,6 +52,12 @@ const DECOR_SPOT: Record<string, P & { s?: number }> = {
   lanterns: { x: 160, y: 250, s: 13 },
   pethouse: { x: 22, y: 248, s: 20 },
   totem: { x: 340, y: 160, s: 18 },
+  anchor: { x: 330, y: 300, s: 18 },
+  hourglass: { x: 70, y: 186, s: 16 },
+  bigtree: { x: 346, y: 108, s: 30 },
+  lectern: { x: 96, y: 262, s: 14 },
+  elitehead: { x: 276, y: 196, s: 14 },
+  sunstone: { x: 300, y: 92, s: 22 },
 };
 
 function Sky({ hour }: { hour: number }) {

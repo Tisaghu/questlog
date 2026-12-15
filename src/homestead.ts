@@ -165,6 +165,12 @@ export const DECOR: Decor[] = [
   { id: 'lanterns', name: 'Lanterns', emoji: '🏮', how: 'Finish Lanternfen’s story', has: (h) => (h.story?.[5] ?? 0) >= 6 },
   { id: 'pethouse', name: 'Pet house', emoji: '🛖', how: 'Own 3 pets', has: (h) => (h.pets?.length ?? 0) >= 3 },
   { id: 'totem', name: 'Shadow totem', emoji: '🪬', how: 'Beat your Shadow', has: (h) => (h.shadow?.wins ?? 0) >= 1 },
+  { id: 'anchor', name: 'Wreck anchor', emoji: '⚓', how: 'Defeat Admiral Overcommit', has: (h) => h.bossIndex >= 39 },
+  { id: 'hourglass', name: 'Giant hourglass', emoji: '⏳', how: 'Defeat the Hourglass Tyrant', has: (h) => h.bossIndex >= 42 },
+  { id: 'bigtree', name: 'Heart-tree sapling', emoji: '🌳', how: 'Finish Canopy Rest’s first chapter', has: (h) => (h.story?.[14] ?? 0) >= 6 },
+  { id: 'lectern', name: 'Storyteller’s lectern', emoji: '📖', how: 'Finish any town’s second chapter', has: (h) => Object.values(h.story ?? {}).some((n) => n >= 12) },
+  { id: 'elitehead', name: 'Elite trophy', emoji: '💀', how: 'Defeat 10 rare elites', has: (h) => (h.elites ?? 0) >= 10 },
+  { id: 'sunstone', name: 'Sunstone', emoji: '🌅', how: 'Defeat Your Old Self', has: (h) => h.bossIndex >= 54 },
 ];
 
 // ---------- epic quests ----------
