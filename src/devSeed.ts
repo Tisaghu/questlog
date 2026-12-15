@@ -13,6 +13,16 @@ import { MIN, addDays, dayKey, startOfDay, startOfWeek, uid } from './time';
 
 export function devHash() {
   const p = new URLSearchParams(location.hash.slice(1));
+  if (p.has('artcheck')) {
+    Promise.all([import('./art/creatures'), import('./game'), import('./world')]).then(([c, gm, w]) => {
+      const names = new Set<string>();
+      gm.BOSSES.forEach((b) => names.add(b.name));
+      w.ZONES.forEach((z) => { names.add(z.dungeon.boss); z.mobs.forEach((m) => names.add(m[0])); });
+      const missing = [...names].filter((n) => !c.hasCreature(n));
+      console.log('ARTCHECK', names.size, 'missing', missing.length, JSON.stringify(missing));
+    });
+    return;
+  }
   if (p.has('playtest')) {
     const n = (k: string, d: number) => Number(p.get(k) ?? d);
     setTimeout(() => import('./playtest').then((m) => m.runPlaytest({ days: n('days', 120), deeds: n('deeds', 6), tasks: n('tasks', 3), cls: (p.get('cls') as never) ?? 'warrior', upgrade: p.has('upgrade') })), 100);
