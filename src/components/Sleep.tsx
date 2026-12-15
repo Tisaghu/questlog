@@ -1,3 +1,4 @@
+import { DateTimeSheet, Top } from './Pickers';
 import { useEffect, useState } from 'react';
 import { useStore } from '../store';
 import { haptic } from '../native';
@@ -174,6 +175,7 @@ function SleepHistory({ onClose }: { onClose: () => void }) {
 }
 
 function Nudge({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  const [open, setOpen] = useState(false);
   return (
     <div className="sleep-nudge">
       <span className="small muted">{label}</span>
@@ -184,7 +186,14 @@ function Nudge({ label, value, onChange }: { label: string; value: number; onCha
         <button className="btn tiny ghost" onClick={() => onChange(value - 5 * MIN)}>
           −5
         </button>
-        <b className="sleep-time">{fmtTime(value)}</b>
+        <button className="sleep-time picker-inline" onClick={() => setOpen(true)}>
+          {fmtTime(value)}
+        </button>
+        {open && (
+          <Top>
+            <DateTimeSheet title={label} value={value} start="time" onDone={onChange} onClose={() => setOpen(false)} />
+          </Top>
+        )}
         <button className="btn tiny ghost" onClick={() => onChange(value + 5 * MIN)}>
           +5
         </button>

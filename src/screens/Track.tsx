@@ -1,14 +1,15 @@
-import { useMemo, useRef, useState } from 'react';
-import { BANK_RATE, todayLimit, useStore } from '../store';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { RewardsSheet, useRewards } from '../components/Hub';
+import { BANK_RATE, isScheduled, todayLimit, useStore } from '../store';
 import type { Activity, StatKey } from '../types';
 import { ACTIVITY_COLORS, STAT_INFO, daysInMonth, monthlyGoal, weeklyGoal } from '../game';
 import { haptic } from '../native';
-import { DAY, MIN, addDays, dayKey, fmtClock, fmtDateTime, fmtDur, minutesByDay, minutesIn, startOfDay, startOfMonth, startOfWeek, uid } from '../time';
+import { DAY, MIN, addDays, dayKey, fmtClock, fmtDateTime, fmtDur, fmtTime, minutesByDay, minutesIn, startOfDay, startOfMonth, startOfWeek, uid } from '../time';
 import { Bar, Chips, Ring, Sheet, useNow } from '../components/ui';
 import { AppLinkField, UsageAccessWarning } from '../components/AppLinker';
 import { SleepCard } from '../components/Sleep';
 import { PinCard } from '../components/Pin';
-import { compare, dataStart, diffText, toneIcon, withRunning } from '../insights';
+import { compare, dataStart, dayStreak, diffText, toneIcon, withRunning } from '../insights';
 
 function useLongPress(onLong: () => void, onTap: () => void) {
   const t = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -50,7 +51,7 @@ function ActivityTile({ a, onOpen }: { a: Activity; onOpen: () => void }) {
   const now = useNow(running ? 1000 : 30000);
   const t0 = startOfDay();
   const logged = useMemo(() => minutesIn(sessions, t0, t0 + DAY, a.id), [sessions, a.id, t0]);
-  const live = running ? Math.max(0, (now - Math.max(running.start, t0)) / MIN) : 0;
+  const live = running ? Math.max(0, ((running.stopAt ?? now) - Math.max(running.start, t0)) / MIN) : 0;
   const today = logged + live;
   const boosts = useStore((s) => s.limitBoosts);
   const target = a.kind === 'bad' ? todayLimit({ limitBoosts: boosts }, a) : (a.dailyTarget ?? 0);
@@ -60,21 +61,27 @@ function ActivityTile({ a, onOpen }: { a: Activity; onOpen: () => void }) {
     toggle(a.id);
   });
   const over = a.kind === 'bad' && target && today > target;
+  const streak = useMemo(() => (a.kind === 'good' ? dayStreak(sessions, a) : { n: 0, today: false }), [sessions, a]);
   return (
     <button className={`tile ${a.kind} ${running ? 'running' : ''} ${over ? 'over' : ''}`} style={{ ['--c' as string]: a.color }} {...press}>
       <Ring value={today} max={target || 1} color={a.kind === 'bad' ? (over ? '#ef4444' : '#f97316') : a.color} size={58} stroke={5}>
         <span className="tile-emoji">{a.emoji}</span>
       </Ring>
+      {streak.n >= 2 && (
+        <span className={`tile-streak ${streak.today ? '' : 'at-risk'}`} title={streak.today ? `${streak.n} days in a row` : `${streak.n}-day streak: keep it alive today`}>
+          🔥{streak.n}
+        </span>
+      )}
       <div className="tile-name">{a.name}</div>
       {running ? (
-        <div className="tile-clock">{fmtClock(now - running.start)}</div>
+        <div className="tile-clock">{fmtClock((running.stopAt ?? now) - running.start)}</div>
       ) : (
         <div className="tile-sub">
           {fmtDur(today)}
           {target ? ` / ${fmtDur(target)}` : ''}
         </div>
       )}
-      <div className="tile-state">{running ? '■ tap to stop' : '▶ tap to start'}</div>
+      <div className="tile-state">{running?.stopAt ? '⏸ review' : running ? '■ tap to stop' : '▶ tap to start'}</div>
       <span
         className="tile-more"
         aria-label="More"
@@ -115,9 +122,6 @@ export function Track() {
       <UsageAccessWarning />
       <TodaySummary />
       <PinCard />
-      <SleepCard />
-      <TimeBank />
-      <VsUsual />
       <div className="section-head">
         <h2>⚔️ Good quests</h2>
         <button className="btn tiny ghost" onClick={() => setEditing(newActivity('good'))}>
@@ -144,6 +148,10 @@ export function Track() {
         ))}
       </div>
       <p className="hint">Tap to start or stop · long-press or ⋯ for stats, manual logging and history</p>
+
+      <VsUsual />
+      <SleepCard />
+      <TimeBank />
 
       {detail && (
         <ActivityDetail
@@ -177,24 +185,99 @@ function TodaySummary() {
     else bad += m;
   }
   for (const r of running) {
-    const m = (now - Math.max(r.start, t0)) / MIN;
+    const m = Math.max(0, ((r.stopAt ?? now) - Math.max(r.start, t0)) / MIN);
     if (kind.get(r.activityId) === 'good') good += m;
     else bad += m;
   }
   return (
-    <div className="today-card">
-      <div>
-        <div className="big-num good">{fmtDur(good)}</div>
-        <div className="small">good today</div>
+    <div className="card today-hub">
+      <div className="today-card">
+        <div>
+          <div className="big-num good">{fmtDur(good)}</div>
+          <div className="small">good today</div>
+        </div>
+        <div>
+          <div className="big-num bad">{fmtDur(bad)}</div>
+          <div className="small">wasted today</div>
+        </div>
+        <div>
+          <div className="big-num xp">{xpByDay[dayKey()] ?? 0}</div>
+          <div className="small">XP today</div>
+        </div>
       </div>
-      <div>
-        <div className="big-num bad">{fmtDur(bad)}</div>
-        <div className="small">wasted today</div>
-      </div>
-      <div>
-        <div className="big-num xp">{xpByDay[dayKey()] ?? 0}</div>
-        <div className="small">XP today</div>
-      </div>
+      <TodayNext />
+    </div>
+  );
+}
+
+/** what's next today: restart your last timer, the next due quest, habits left, rewards to collect */
+function TodayNext() {
+  const sessions = useStore((s) => s.sessions);
+  const activities = useStore((s) => s.activities);
+  const running = useStore((s) => s.running);
+  const tasks = useStore((s) => s.tasks);
+  const habits = useStore((s) => s.habits);
+  const { setTab, setOpenItem, startTimer } = useStore.getState();
+  const rewards = useRewards();
+  const [showRewards, setShowRewards] = useState(false);
+  const now = useNow(60_000);
+  const t0 = startOfDay(now);
+  // the good activity you timed most recently (not one that's running)
+  const last = useMemo(() => {
+    for (let i = sessions.length - 1; i >= 0; i--) {
+      const a = activities.find((x) => x.id === sessions[i].activityId);
+      if (a && a.kind === 'good' && !a.archived) return a;
+    }
+  }, [sessions, activities]);
+  const again = last && !running.some((r) => r.activityId === last.id) ? last : undefined;
+  const next = tasks
+    .filter((t) => !t.done && !t.parentId && t.due !== undefined && t.due < t0 + DAY)
+    .sort((a, b) => a.due! - b.due!)[0];
+  const todays = habits.filter((h) => !h.archived && isScheduled(h, now));
+  const left = todays.filter((h) => !h.completions[dayKey(now)]).length;
+  const rows: ReactNode[] = [];
+  if (again)
+    rows.push(
+      <button key="again" className="today-row" onClick={() => (haptic.good(), startTimer(again.id))}>
+        <span>▶</span>
+        <span className="grow">
+          Start <b>{again.emoji} {again.name}</b> again
+        </span>
+      </button>,
+    );
+  if (next)
+    rows.push(
+      <button key="quest" className="today-row" onClick={() => (haptic.tap(), setTab('tasks'), setOpenItem(next.id))}>
+        <span>📜</span>
+        <span className="grow ellipsis">
+          <b>{next.title}</b>
+        </span>
+        <span className={`small ${next.due! < now ? 'danger-text' : 'muted'}`}>{next.due! < now ? 'overdue' : fmtTime(next.due!)}</span>
+      </button>,
+    );
+  if (todays.length)
+    rows.push(
+      <button key="habits" className="today-row" onClick={() => (haptic.tap(), setTab('habits'))}>
+        <span>{left ? '🔁' : '✅'}</span>
+        <span className="grow">{left ? `${left} habit${left > 1 ? 's' : ''} left today` : 'All habits done today'}</span>
+        <span className="muted">›</span>
+      </button>,
+    );
+  if (rewards.length)
+    rows.push(
+      <button key="rewards" className="today-row gold" onClick={() => (haptic.tap(), setShowRewards(true))}>
+        <span>🎁</span>
+        <span className="grow">
+          {rewards.length === 1 ? rewards[0].text : `${rewards.length} kinds of rewards waiting`}
+        </span>
+        <span className="muted">›</span>
+      </button>,
+    );
+  if (!rows.length) return null;
+  return (
+    <div className="today-next">
+      {rows}
+      {showRewards && <RewardsSheet onClose={() => setShowRewards(false)} />}
     </div>
   );
 }
@@ -397,7 +480,7 @@ function ActivityDetail({ id, onClose, onEdit }: { id: string; onClose: () => vo
               <b>{fmtDur((s.end - s.start) / MIN)}</b>
               {s.manual && <span className="small muted">manual</span>}
               {s.auto && <span className="small muted">📱 {s.app ?? 'auto'}</span>}
-              <button className="btn tiny ghost" onClick={() => confirm('Delete this session?') && deleteSession(s.id)}>
+              <button className="btn tiny ghost" onClick={() => confirm(s.rw?.xp ? `Delete this session? Its ${s.rw.xp} XP and ${s.rw.gold ?? 0} gold will be taken back (loot is kept).` : 'Delete this session?') && deleteSession(s.id)}>
                 ✕
               </button>
             </div>

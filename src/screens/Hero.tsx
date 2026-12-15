@@ -8,7 +8,7 @@ import {
 import { alarmSoundName, exactAlarmHint, haptic, liveUpdateStatus, openExactAlarmSettings, openLiveUpdateSettings, pickAlarmSound } from '../native';
 import { uid } from '../time';
 import { Avatar } from '../components/Avatar';
-import { Bar, Chips, Sheet } from '../components/ui';
+import { Bar, Chips, Info, Sheet } from '../components/ui';
 import { DeedListEditor } from '../components/DeedEditor';
 import { NudgeSettingsBox } from '../components/AppLinker';
 import { ClassSkillsCard } from '../components/Skills';
@@ -16,12 +16,12 @@ import { AdventureCard, AscendCard, EquipmentCard, TalentsCard } from '../compon
 import { armorTotal, bonusesFor } from '../effects';
 import { classInfo } from '../classes';
 import { RARITY } from '../gear';
-import { useCodexAlerts } from '../components/Gear';
 import { GemsCard } from '../components/Loot';
 import { TownCard } from '../components/Town';
 import { BestDrops } from '../components/BestDrops';
-import { EpicQuestsCard, HomeCard, useHomeAlerts } from '../components/Home';
-import { BossCard, BountiesCard, ChestsCard, CraftingCard, DungeonCard, MasteryCard, PetBuddy, PetsCard, ShadowCard, TitlePicker, ZoneCard, useWorldAlerts } from '../components/World';
+import { EpicQuestsCard, HomeCard } from '../components/Home';
+import { BossCard } from '../components/Loot';
+import { BountiesCard, ChestsCard, CraftingCard, DungeonCard, MasteryCard, PetBuddy, PetsCard, ShadowCard, TitlePicker, ZoneCard } from '../components/World';
 
 function AvatarGallery() {
   const hero = useStore((s) => s.hero);
@@ -84,77 +84,15 @@ function AvatarGallery() {
 export function HeroScreen() {
   if (import.meta.env.DEV && location.hash.includes('avatars')) return <AvatarGallery />;
   const hero = useStore((s) => s.hero);
-  const achievements = useStore((s) => s.achievements);
-  const { allocate, buyPotion } = useStore.getState();
-  const [shop, setShop] = useState(() => import.meta.env.DEV && location.hash.includes('armory'));
-  const [settings, setSettings] = useState(false);
+  const { buyPotion } = useStore.getState();
   const [spending, setSpending] = useState(() => import.meta.env.DEV && location.hash.includes('spend'));
-  const [sub, setSub] = useState<'hero' | 'world' | 'items' | 'home'>(() => (import.meta.env.DEV && location.hash.match(/sub=(\w+)/)?.[1]) as 'world' | 'items' || 'hero');
-  const homeN = useHomeAlerts();
   const [titles, setTitles] = useState(false);
-  const alerts = useWorldAlerts();
-  const codexN = useCodexAlerts();
   const st = totalStats(hero);
-  const boss = bossAt(hero.bossIndex);
   const mhp = maxHp(hero);
-
-  const tabs = (
-    <div className="hero-tabs">
-      {(
-        [
-          ['hero', '🛡️ Hero', hero.statPoints + codexN],
-          ['world', '🗺️ World', alerts],
-          ['home', '🏡 Home', homeN],
-          ['items', '🎒 Items', 0],
-        ] as const
-      ).map(([id, label, n]) => (
-        <button key={id} className={sub === id ? 'on' : ''} onClick={() => (haptic.tap(), setSub(id), window.scrollTo(0, 0))}>
-          {label}
-          {n > 0 && <i className="badge">{n}</i>}
-        </button>
-      ))}
-    </div>
-  );
-
-  if (sub === 'world')
-    return (
-      <div className="screen">
-        {tabs}
-        <BountiesCard />
-        <ChestsCard />
-        <ZoneCard />
-        <TownCard />
-        <BossCard />
-        <AdventureCard />
-        <DungeonCard />
-        <ShadowCard />
-      </div>
-    );
-  if (sub === 'home')
-    return (
-      <div className="screen">
-        {tabs}
-        <HomeCard />
-        <EpicQuestsCard />
-      </div>
-    );
-  if (sub === 'items')
-    return (
-      <div className="screen">
-        {tabs}
-        <PetsCard />
-        <GemsCard />
-        <CraftingCard />
-      </div>
-    );
 
   return (
     <div className="screen">
-      {tabs}
       <div className="hero-card">
-        <button className="btn tiny ghost settings-btn" onClick={() => setSettings(true)}>
-          ⚙️
-        </button>
         <div className="avatar-wrap">
           <Avatar hero={hero} size={150} />
           <PetBuddy />
@@ -214,7 +152,6 @@ export function HeroScreen() {
                 </span>
               </div>
               <Bar value={hero.training[k]} max={TRAIN_PER_POINT} color={STAT_INFO[k].color} height={4} />
-              <div className="small muted">{STAT_INFO[k].desc}</div>
             </div>
             {hero.statPoints > 0 && (
               <button className="btn tiny primary" onClick={() => setSpending(true)}>
@@ -224,17 +161,45 @@ export function HeroScreen() {
           </div>
         ))}
         <div className="small muted">
-          Your hero’s look shows the stats you’ve earned (not gear): 💪 STR builds muscle, 🔮 INT summons runes, ❤️ VIT grows a life aura, 🦉 WIS brings an owl companion.
+          💥 {(critChance(hero) * 100).toFixed(1)}% crit · 🛡️ {(armorTotal(hero) * 100).toFixed(0)}% armor · ⭐ +{st.INT}% XP · 🪙 +{st.WIS}% gold
         </div>
-        <div className="small muted">
-          Crit chance {(critChance(hero) * 100).toFixed(1)}% · Damage reduction {(armorTotal(hero) * 100).toFixed(0)}% · XP bonus +{st.INT}% · Gold bonus +{st.WIS}%
-        </div>
+        <Info label="What stats do">
+          {(Object.keys(STAT_INFO) as StatKey[]).map((k) => (
+            <div key={k}>
+              {STAT_INFO[k].icon} <b>{STAT_INFO[k].name}</b>: {STAT_INFO[k].desc}
+            </div>
+          ))}
+          <div style={{ marginTop: 6 }}>Your hero’s look shows the stats you’ve earned (not gear): 💪 STR builds muscle, 🔮 INT summons runes, ❤️ VIT grows a life aura, 🦉 WIS brings an owl companion.</div>
+        </Info>
       </div>
 
+      {spending && <SpendPoints onClose={() => setSpending(false)} />}
+      {titles && <TitlePicker onClose={() => setTitles(false)} />}
+    </div>
+  );
+}
+
+/** gear: what you wear, the armory, gems and materials */
+export function GearScreen() {
+  const [shop, setShop] = useState(() => import.meta.env.DEV && location.hash.includes('armory'));
+  return (
+    <div className="screen">
       <EquipmentCard onArmory={() => setShop(true)} />
       <BestDrops />
-      <MasteryCard />
+      <GemsCard />
+      <CraftingCard />
+      {shop && <Shop onClose={() => setShop(false)} />}
+    </div>
+  );
+}
 
+/** trophies: pets, activity mastery and achievements */
+export function TrophiesScreen() {
+  const achievements = useStore((s) => s.achievements);
+  return (
+    <div className="screen">
+      <PetsCard />
+      <MasteryCard />
       <div className="card">
         <h3>
           Achievements {Object.keys(achievements).length}/{ACHIEVEMENTS.length}
@@ -249,11 +214,36 @@ export function HeroScreen() {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
 
-      {shop && <Shop onClose={() => setShop(false)} />}
-      {settings && <Settings onClose={() => setSettings(false)} />}
-      {spending && <SpendPoints onClose={() => setSpending(false)} />}
-      {titles && <TitlePicker onClose={() => setTitles(false)} />}
+/** the world, split three ways */
+export function FightScreen() {
+  return (
+    <div className="screen">
+      <ZoneCard />
+      <BossCard />
+      <AdventureCard />
+      <DungeonCard />
+      <ShadowCard />
+    </div>
+  );
+}
+export function TownScreen() {
+  return (
+    <div className="screen">
+      <ChestsCard />
+      <BountiesCard />
+      <TownCard />
+    </div>
+  );
+}
+export function HomeScreen() {
+  return (
+    <div className="screen">
+      <HomeCard />
+      <EpicQuestsCard />
     </div>
   );
 }
@@ -408,7 +398,7 @@ const BODY_LOOK: Record<StatKey, string> = { STR: '💪 Muscle', INT: '🔮 Rune
 const SKINS = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac', '#a1665e'];
 const HAIRS = ['#4a3020', '#1f1a17', '#d6b370', '#a0522d', '#e5e5e5', '#7c3aed', '#ef4444', '#22d3ee'];
 
-function Settings({ onClose }: { onClose: () => void }) {
+export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const hero = useStore((s) => s.hero);
   const settings = useStore((s) => s.settings);
   const deeds = useStore((s) => s.deeds);

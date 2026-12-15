@@ -96,9 +96,14 @@ export function devHash() {
     const def = makeBoard(h2, 'seed')[1];
     useStore.setState({ hero: { ...h2, inventory: inv, equipped, shards: 64, talents, adventure: p.has('noadv') ? undefined : { def, kills: Math.round(def.count * 0.45), startedAt: Date.now() } } });
   }
+  if (p.has('stopreview')) {
+    const a = useStore.getState().activities[2];
+    useStore.setState({ running: [{ activityId: a.id, start: Date.now() - 41 * MIN, stopAt: Date.now() }] });
+  }
   const tab = p.get('tab') as Tab | null;
   if (tab) s.setTab(tab);
   if (p.has('event')) s.logManual(s.activities[0].id, 35);
+  if (p.has('weekly')) useStore.setState({ lastDailyReport: dayKey(addDays(Date.now(), -1)), lastWeeklyReport: undefined });
   if (p.has('report')) useStore.getState().processReports();
   if (p.has('breakdue')) {
     const now = Date.now();

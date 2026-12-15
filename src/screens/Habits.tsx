@@ -1,3 +1,5 @@
+import { TimeField } from '../components/Pickers';
+import { useOpenItem } from '../components/Hub';
 import { useState } from 'react';
 import { habitStreak, isScheduled, streakMult, useStore } from '../store';
 import type { Habit } from '../types';
@@ -14,6 +16,7 @@ export function Habits() {
   const habits = allHabits.filter((h) => !h.archived);
   const [editing, setEditing] = useState<Habit | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
+  useOpenItem(setDetail);
   const today = startOfDay();
   const dueToday = habits.filter((h) => isScheduled(h, today));
   const doneToday = dueToday.filter((h) => h.completions[dayKey(today)]).length;
@@ -223,7 +226,7 @@ function HabitEditor({ initial, onClose }: { initial: Habit; onClose: () => void
       <StatPick value={h.stat} auto={guessStat(h.name, 'VIT')} onChange={(stat) => up({ stat })} />
       <label className="field">
         <span>Reminder time (optional)</span>
-        <input type="time" value={h.remindTime ?? ''} onChange={(e) => up({ remindTime: e.target.value || undefined })} />
+        <TimeField value={h.remindTime} onChange={(remindTime) => up({ remindTime })} placeholder="No reminder" title="🔔 Reminder time" clearable />
       </label>
       <button
         className="btn big primary"

@@ -15,7 +15,7 @@ import { classInfo } from '../classes';
 import { haptic } from '../native';
 import { stat } from '../effects';
 import { DAY, MIN, addDays, dayKey, fmtDur, minutesIn, startOfDay, startOfWeek } from '../time';
-import { Bar, Chips, Sheet, useNow } from './ui';
+import { Bar, Chips, Empty, Info, Sheet, useNow } from './ui';
 import { LootTableSheet } from './Loot';
 import { TOWNS, repRank } from '../town';
 import { BEASTS, BEAST_STEPS } from '../bestiary';
@@ -212,6 +212,23 @@ export function DungeonCard() {
     const z = currentZone(hero);
     const def = z.dungeon;
     const keys = hero.keys ?? 0;
+    // no key: a slim line instead of the full card
+    if (!keys)
+      return (
+        <div className="card dungeon-card slim">
+          <div className="row gap">
+            <span className="boss-icon small-icon">{def.emoji}</span>
+            <div className="grow">
+              <b>{def.name}</b>
+              <div className="small muted">Needs a 🗝️ key: craft one in Hero → Gear, or find one in chests.</div>
+            </div>
+            <button className="btn tiny" onClick={() => setLoot(true)}>
+              📜
+            </button>
+          </div>
+          {lootSheet}
+        </div>
+      );
     return (
       <div className="card dungeon-card">
         <div className="small upper muted">Dungeon · {z.name}</div>
@@ -226,7 +243,7 @@ export function DungeonCard() {
           </div>
         </div>
         <div className="row between">
-          <span className="small muted">Rewards: a piece from {def.boss}’s loot table, 2 gems, gold chest, lots of {MATS[z.mat].emoji}, maybe a unique, legendary or egg</span>
+          <Info label="Rewards">A piece from {def.boss}’s loot table, 2 gems, gold chest, lots of {MATS[z.mat].emoji}, maybe a unique, legendary or egg</Info>
           <div className="col gap">
             <button className="btn primary" disabled={!keys} onClick={() => (haptic.good(), enterDungeon())}>
               🗝️ Enter ({keys})
@@ -236,7 +253,6 @@ export function DungeonCard() {
             </button>
           </div>
         </div>
-        {!keys && <div className="small muted">No keys: craft one in Items, or find them in chests.</div>}
         {lootSheet}
       </div>
     );
@@ -323,10 +339,10 @@ export function ShadowCard() {
           Darkness <b>{sc.dark}</b> 🌑
         </span>
       </div>
-      <div className="small muted">
+      <Info>
         It grows from every time-sink minute (+{darkPerMin(sh.level).toFixed(1)} each, {fmtDur(sink)} this week) on top of {darkBase(sh.level, s.hero.level)} base. Your XP this week is the light. The fight settles Monday: win for a Gold Chest
         (Epic every 3rd win) plus {40 * sh.level} gold. If it wins, it grows stronger, and so do its rewards.
-      </div>
+      </Info>
     </div>
   );
 }
@@ -342,7 +358,11 @@ export function PetsCard() {
     return (
       <div className="card">
         <h3>🐾 Pets</h3>
-        <div className="small muted">Earn eggs from 7 / 30 / 100-day habit streaks, chests and dungeons, or craft a Mystery Egg.</div>
+        <Empty icon="🥚" text="No pets yet. Eggs come from 7 / 30 / 100-day habit streaks, chests and dungeons, or craft a Mystery Egg.">
+          <button className="btn tiny" onClick={() => useStore.getState().setTab('gear')}>
+            🧺 Go to crafting
+          </button>
+        </Empty>
       </div>
     );
   return (

@@ -1,3 +1,4 @@
+import { useOpenItem } from '../components/Hub';
 import { useMemo, useState } from 'react';
 import { useStore } from '../store';
 import type { Difficulty, Repeat, Task } from '../types';
@@ -5,7 +6,8 @@ import { SHOW_BEFORE_DEFAULT, firstOccurrence, nextOccurrence, parseRepeat, repe
 import { Calendar } from './Calendar';
 import { DIFFICULTY_XP, guessStat } from '../game';
 import { haptic } from '../native';
-import { DAY, HOUR, MIN, addDays, fmtDate, fmtDateTime, fmtTime, fromLocalInput, startOfDay, toLocalInput } from '../time';
+import { DAY, HOUR, MIN, addDays, fmtDate, fmtDateTime, fmtTime, startOfDay } from '../time';
+import { DateTimeField } from '../components/Pickers';
 import { Bar, Chips, Empty, Sheet, StatPick } from '../components/ui';
 import { EPIC_MIN_SUBTASKS, epicReward } from '../homestead';
 import { subtreeIds } from '../store';
@@ -55,6 +57,7 @@ export function Tasks() {
   const [text, setText] = useState('');
   const [filter, setFilter] = useState<Filter>('active');
   const [editing, setEditing] = useState<string | null>(null);
+  useOpenItem((id) => (setView('list'), setEditing(id)));
   const [view, setView] = useState<'list' | 'calendar'>(() => (import.meta.env.DEV && location.hash.includes('cal') ? 'calendar' : 'list'));
 
   const roots = useMemo(() => {
@@ -307,7 +310,7 @@ function TaskEditor({ id, onClose, onOpen }: { id: string; onClose: () => void; 
           </button>
         )}
       </div>
-      <input type="datetime-local" value={toLocalInput(t.due)} onChange={(e) => setDue(fromLocalInput(e.target.value))} />
+      <DateTimeField value={t.due} onChange={setDue} placeholder="Pick a deadline" title="⏳ Deadline" />
       <h3>Reminder</h3>
       <div className="chips">
         {remindOpts.map((o) => (
@@ -316,7 +319,7 @@ function TaskEditor({ id, onClose, onOpen }: { id: string; onClose: () => void; 
           </button>
         ))}
       </div>
-      <input type="datetime-local" value={toLocalInput(t.remindAt)} onChange={(e) => updateTask(t.id, { remindAt: fromLocalInput(e.target.value) })} />
+      <DateTimeField value={t.remindAt} onChange={(remindAt) => updateTask(t.id, { remindAt })} placeholder="Pick a reminder time" title="🔔 Reminder" />
       {t.remindAt && <div className="small muted">🔔 {fmtDateTime(t.remindAt)}</div>}
       {!t.parentId && (
         <RepeatEditor

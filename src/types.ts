@@ -33,11 +33,33 @@ export interface Session {
   auto?: boolean;
   /** app label for auto sessions */
   app?: string;
+  /** what this session gave/cost, so deleting it can take that back (loot and boss kills are kept) */
+  rw?: SessionRewards;
+}
+
+export interface SessionRewards {
+  xp?: number;
+  gold?: number;
+  /** day key the XP was counted on */
+  day?: string;
+  /** boss damage dealt, and which fight it went to (only kept if the boss survived) */
+  dmg?: number;
+  boss?: number;
+  rf?: boolean;
+  kc?: number;
+  kills?: number;
+  dprog?: number;
+  qp?: Record<string, number>;
+  bank?: number;
+  /** HP lost (time sinks) */
+  hp?: number;
 }
 
 export interface Running {
   activityId: string;
   start: number;
+  /** stopped, but ran long: waiting for the user to keep or trim it before rewards are given */
+  stopAt?: number;
 }
 
 export interface Repeat {
@@ -202,6 +224,8 @@ export interface Hero {
   shadow?: import('./shadow').ShadowState;
   /** today's / this week's kills and boss damage (for bounties) */
   counters?: import('./bounties').Counters;
+  /** last week's kills and boss damage, kept for the weekly recap when the counters roll over */
+  prevWeek?: { week: string; wdmg: number; wkills: number };
   /** chosen title shown under your name */
   title?: string;
   /** collection book: everything ever found ("set:<id>:<slot>", "uq:<id>", "leg:<i>") */
@@ -266,6 +290,8 @@ export type CelebrationEvent =
       slips: number;
       xp: number;
       gold: number;
+      /** weekly recap: XP per day (Mon..Sun) and highlights */
+      recap?: { bars: number[]; best: number; lines: string[] };
     };
 
 export interface Toast {

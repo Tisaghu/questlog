@@ -9,7 +9,7 @@ import {
 } from '../homestead';
 import { haptic } from '../native';
 import { fmtDate } from '../time';
-import { Bar, Sheet, useNow } from './ui';
+import { Bar, Empty, Sheet, useNow } from './ui';
 import { PinButton } from './Pin';
 
 /** the current hour (sky colour); dev: #hour=22 */
@@ -489,6 +489,13 @@ export function EpicQuestsCard() {
   return (
     <div className="card">
       <h3>⚔️ Epic Quests</h3>
+      {!epics.length && (
+        <Empty icon="🐉" text="No epic quests yet.">
+          <button className="btn tiny" onClick={() => useStore.getState().setTab('tasks')}>
+            📜 Open Quests
+          </button>
+        </Empty>
+      )}
       {!epics.length && (
         <p className="small muted">
           Turn a big task with {EPIC_MIN_SUBTASKS}+ subtasks into a boss: open it in Quests and tap <b>⚔️ Make it an Epic Quest</b>. Each subtask is a hit; finishing the task defeats it for a guaranteed Epic item (sometimes much better), 🪵 Timber and a trophy.

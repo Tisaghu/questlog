@@ -1,5 +1,5 @@
 import type { Activity, Running, Session } from './types';
-import { DAY, addDays, fmtDur, minutesIn, startOfDay, startOfMonth, startOfWeek } from './time';
+import { DAY, addDays, dayKey, fmtDur, minutesByDay, minutesIn, startOfDay, startOfMonth, startOfWeek } from './time';
 
 export type Tone = 'win' | 'slip' | 'even';
 export type Period = 'today' | 'yesterday' | 'week' | 'month' | 'lastweek';
@@ -37,7 +37,7 @@ export function dataStart(sessions: Session[], installedAt: number): number {
 
 /** sessions + running timers as if stopped now */
 export function withRunning(sessions: Session[], running: Running[], now = Date.now()): Session[] {
-  return running.length ? [...sessions, ...running.map((r) => ({ id: 'run-' + r.activityId, activityId: r.activityId, start: r.start, end: now }))] : sessions;
+  return running.length ? [...sessions, ...running.map((r) => ({ id: 'run-' + r.activityId, activityId: r.activityId, start: r.start, end: r.stopAt ?? now }))] : sessions;
 }
 
 export function judge(kind: 'good' | 'bad', cur: number, base: number): Pick<Row, 'tone' | 'diff' | 'pct'> {
@@ -144,4 +144,20 @@ export function activityWeekLine(a: Activity, sessions: Session[], start: number
   const r = c.rows[0];
   if (!c.ready || !r || r.tone === 'even') return null;
   return `${toneIcon(r.tone, a.kind)} This week: ${diffText(r, c.baseLabel)}`;
+}
+
+/** days in a row an activity hit its daily goal (or 5+ min with no goal). Today counts once it's met;
+ *  until then the streak from yesterday is still alive, and `today` says whether it's been kept yet. */
+export function dayStreak(sessions: Session[], a: { id: string; dailyTarget?: number }): { n: number; today: boolean } {
+  const need = a.dailyTarget || 5;
+  const byDay = minutesByDay(sessions, (x) => x.activityId === a.id);
+  let t = startOfDay();
+  const today = (byDay.get(dayKey(t)) ?? 0) >= need;
+  if (!today) t = addDays(t, -1);
+  let n = 0;
+  while ((byDay.get(dayKey(t)) ?? 0) >= need) {
+    n++;
+    t = addDays(t, -1);
+  }
+  return { n, today };
 }

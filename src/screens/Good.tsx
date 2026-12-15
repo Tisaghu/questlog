@@ -8,7 +8,6 @@ import { AddDeedSheet, DeedEditorSheet } from '../components/DeedEditor';
 export function Good() {
   return (
     <div className="screen">
-      <h2 className="screen-title">✨ Deeds</h2>
       <GoodGrid />
       <Week />
       <TodayLog />

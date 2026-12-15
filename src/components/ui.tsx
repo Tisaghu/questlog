@@ -118,3 +118,16 @@ export function StatPick({ value, auto, onChange }: { value?: StatKey; auto: Sta
     </label>
   );
 }
+
+/** long explanations stay folded behind a small "how it works" toggle */
+export function Info({ children, label = 'How it works' }: { children: ReactNode; label?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={`info ${open ? 'open' : ''}`}>
+      <button className="info-toggle" onClick={() => setOpen(!open)}>
+        ⓘ {label} {open ? '▴' : '▾'}
+      </button>
+      {open && <div className="info-body small muted">{children}</div>}
+    </div>
+  );
+}

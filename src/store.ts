@@ -10,7 +10,7 @@ import { REROLL_COST, killsFor, makeBoard, type AdventureDef } from './adventure
 import { RESPEC_COST, specsFor, spentIn, spentTotal, talentById, talentPoints } from './talents';
 import type {
   Activity, BreakTimer, CelebrationEvent, Deed, DeedLog, Difficulty, Habit, Hero, Note, Running,
-  Session, EquipSlot, Slot, StatKey, Task, Toast,
+  Session, SessionRewards, EquipSlot, Slot, StatKey, Task, Toast,
 } from './types';
 import {
   ACHIEVEMENTS, AchCtx, DEED_XP, DEFAULT_DEEDS, DIFFICULTY_XP, HABIT_XP, MAX_LEVEL, MILESTONES_H, NOTE_XP,
@@ -148,6 +148,8 @@ export interface UIState {
   tab: Tab;
   /** last night's sleep waiting for a ✓ (not persisted) */
   sleepReview: SleepEstimate | null;
+  /** a quest/habit/note to open once its screen shows (from search) */
+  openItem: string | null;
 }
 export interface NudgeSettings {
   enabled: boolean;
@@ -205,7 +207,9 @@ export function todayLimit(s: { limitBoosts?: Record<string, Record<string, numb
   return a.dailyTarget + (s.limitBoosts?.[dayKey()]?.[a.id] ?? 0);
 }
 
-export type Tab = 'track' | 'good' | 'tasks' | 'habits' | 'notes' | 'hero' | 'stats';
+/** pages that existed before v1.9, so only the new ones get a 'new' dot */
+export const OLD_PAGES = ['track', 'good', 'tasks', 'habits', 'notes', 'hero', 'stats', 'home'];
+export type Tab = 'track' | 'good' | 'tasks' | 'habits' | 'notes' | 'hero' | 'gear' | 'trophies' | 'fight' | 'town' | 'home' | 'stats';
 
 export interface Data {
   /** adventure board: day + reroll count seed the offers */
@@ -250,7 +254,7 @@ export interface Data {
   sleepAsked?: string;
   /** minutes you moved "fell asleep" later than a phone-down bedtime (learns your wind-down) */
   sleepLags?: number[];
-  settings: { haptics: boolean; sounds: boolean; nudges?: NudgeSettings };
+  settings: { haptics: boolean; sounds: boolean; nudges?: NudgeSettings; /** pages opened at least once (others get a small 'new' dot) */ seen?: string[] };
 }
 
 interface Actions {
@@ -261,12 +265,18 @@ interface Actions {
   dropToast: (id: number) => void;
   setQuickNote: (open: boolean) => void;
   setBreakPrompt: (id: string | null) => void;
+  setOpenItem: (id: string | null) => void;
   // activities
   toggleTimer: (activityId: string) => void;
   startTimer: (activityId: string) => void;
   stopTimer: (activityId: string, endAt?: number) => void;
   logManual: (activityId: string, minutes: number, endAt?: number) => void;
+  /** deleting takes back the session's XP, gold and boss damage (loot is kept) */
   deleteSession: (id: string) => void;
+  /** drop a stopped-for-review timer without logging it */
+  discardTimer: (activityId: string) => void;
+  /** a stop held for review was a mistake: keep the timer running */
+  resumeTimer: (activityId: string) => void;
   chooseClass: (cls: ClassId) => void;
   // gear / talents / adventures / ascension
   upgradeGear: (uid: string) => void;
@@ -598,7 +608,10 @@ function counters(h: Hero): Counters {
   const day = dayKey();
   const week = dayKey(startOfWeek());
   let c = h.counters;
-  if (!c || c.week !== week) c = { day, kills: 0, dmg: 0, week, wkills: 0, wdmg: 0 };
+  if (!c || c.week !== week) {
+    if (c) h.prevWeek = { week: c.week, wdmg: c.wdmg, wkills: c.wkills };
+    c = { day, kills: 0, dmg: 0, week, wkills: 0, wdmg: 0 };
+  }
   else if (c.day !== day) c = { ...c, day, kills: 0, dmg: 0 };
   h.counters = c;
   return c;
@@ -811,7 +824,7 @@ function hatchEgg(d: Draft) {
     tone: 'good',
     title: `${sp.stages[0]} Your egg hatched!`,
     subtitle: `It’s a ${sp.stageNames[0]}${sp.rarity !== 'common' ? ` (${sp.rarity}!)` : ''}`,
-    lines: [`✨ ${petBonusText(pet)} (grows with its level)`, `💗 Loves ${sp.stat} actions: double pet XP from them`, first ? '🐾 It’s now your companion' : '🐾 Make it your companion from the Items tab'],
+    lines: [`✨ ${petBonusText(pet)} (grows with its level)`, `💗 Loves ${sp.stat} actions: double pet XP from them`, first ? '🐾 It’s now your companion' : '🐾 Make it your companion in Hero → Trophies'],
   });
 }
 
@@ -865,6 +878,64 @@ function rollChest(d: Draft, tier: ChestTier): string[] {
 
 function draftOf(s: State): Draft {
   return { hero: structuredClone(s.hero), events: [], xpByDay: { ...s.xpByDay }, toasts: [] };
+}
+
+/** last week at a glance, for the weekly report. Undefined if nothing happened. */
+function weekRecap(s: State, w0: number): { bars: number[]; best: number; lines: string[] } | undefined {
+  const w1 = addDays(w0, 7);
+  const bars = Array.from({ length: 7 }, (_, i) => s.xpByDay[dayKey(addDays(w0, i))] ?? 0);
+  const xp = bars.reduce((a, b) => a + b, 0);
+  const inWeek = (t?: number) => t !== undefined && t >= w0 && t < w1;
+  const quests = s.tasks.filter((t) => t.done && inWeek(t.doneAt)).length;
+  let checks = 0;
+  for (const h of s.habits) for (let i = 0; i < 7; i++) if (h.completions[dayKey(addDays(w0, i))]) checks++;
+  const deeds = s.deedLog.filter((l) => inWeek(l.at)).length;
+  const good = new Set(s.activities.filter((a) => a.kind === 'good').map((a) => a.id));
+  const goodMin = minutesIn(s.sessions.filter((x) => good.has(x.activityId)), w0, w1);
+  const h = s.hero;
+  const wk = dayKey(w0);
+  const fight = h.counters?.week === wk ? h.counters : h.prevWeek?.week === wk ? h.prevWeek : undefined;
+  if (!xp && !quests && !checks && !deeds) return undefined;
+  const best = bars.indexOf(Math.max(...bars));
+  const lines = [
+    xp > 0 && `⭐ ${xp} XP earned`,
+    goodMin >= 1 && `⏱️ ${fmtDur(goodMin)} of good time`,
+    quests > 0 && `📜 ${quests} quest${quests > 1 ? 's' : ''} done`,
+    checks > 0 && `🔁 ${checks} habit check${checks > 1 ? 's' : ''}`,
+    deeds > 0 && `✨ ${deeds} deed${deeds > 1 ? 's' : ''}`,
+    fight && fight.wdmg > 0 && `⚔️ ${fight.wdmg} boss damage`,
+    fight && fight.wkills > 0 && `💀 ${Math.floor(fight.wkills)} monsters slain`,
+  ].filter(Boolean) as string[];
+  return { bars, best, lines };
+}
+
+/** what a timer session changed, so deleting it can take that back */
+function sessionRewards(h0: Hero, d: Draft, r: { xp: number; gold: number; dmg: number }): SessionRewards {
+  const rw: SessionRewards = { xp: r.xp, gold: r.gold, day: dayKey() };
+  const t = bossTarget(h0);
+  const kc = h0.bossKills?.[t.i] ?? 0;
+  // only remember damage on a boss that survived it
+  if (r.dmg && (d.hero.bossKills?.[t.i] ?? 0) === kc) Object.assign(rw, { dmg: r.dmg, boss: t.i, rf: t.refight || undefined, kc });
+  const a0 = h0.adventure;
+  const a1 = d.hero.adventure;
+  if (a0 && a1 && a0.def.id === a1.def.id && a1.kills > a0.kills) rw.kills = a1.kills - a0.kills;
+  const g0 = h0.dungeon;
+  const g1 = d.hero.dungeon;
+  if (g0 && g1 && g0.at === g1.at && g1.prog > g0.prog) rw.dprog = g1.prog - g0.prog;
+  if (d.qp) rw.qp = { ...d.qp };
+  return rw;
+}
+
+/** a timer stopped after this many minutes asks to be kept or trimmed first: about twice your usual session, never under 20 min */
+export function reviewMin(sessions: Session[], a: Activity): number {
+  const recent = sessions
+    .filter((x) => x.activityId === a.id && !x.manual && !x.auto)
+    .slice(-15)
+    .map((x) => (x.end - x.start) / MIN)
+    .sort((p, q) => p - q);
+  if (recent.length < 3) return a.maxMin;
+  const median = recent[Math.floor(recent.length / 2)];
+  return Math.min(a.maxMin, Math.max(20, Math.round(median * 2)));
 }
 
 function levelLoop(d: Draft) {
@@ -1159,6 +1230,8 @@ export const useStore = create<State>()(
           const bank0 = s.timeBank ?? 0;
           const timeBank = Math.min(BANK_CAP, bank0 + (minutes / BANK_RATE) * (1 + stat(s.hero, 'bank') / 100));
           if (timeBank - bank0 >= 1) lines.push(`🏦 +${fmtDur(timeBank - bank0)} banked (${fmtDur(timeBank)} total)`);
+          session.rw = sessionRewards(s.hero, d, r);
+          if (timeBank > bank0) session.rw.bank = timeBank - bank0;
           commit(
             d,
             { sessions, timeBank },
@@ -1203,6 +1276,7 @@ export const useStore = create<State>()(
             if (weekLine) lines.push(weekLine);
             else lines.push(`${fmtDur(weekMin)} this week${lastWeek ? ` · ${fmtDur(lastWeek)} all last week` : ''}`);
           }
+          if (dmg) session.rw = { hp: dmg };
           if (dmg) lines.push(`${bossTarget(s.hero).boss.icon} ${bossTarget(s.hero).boss.name} hits you for ${dmg}`);
           else if (!limit) lines.push('Tip: set a daily limit and time under it is free');
           commit(
@@ -1227,6 +1301,7 @@ export const useStore = create<State>()(
         toasts: [],
         quickNoteOpen: false,
         breakPromptId: null,
+        openItem: null,
         tab: 'track',
         deedTimer: null,
         sleepReview: null,
@@ -1335,7 +1410,7 @@ export const useStore = create<State>()(
             d.hero.chests = addChest(d.hero.chests, 2);
             lines.push(`🌟 All of today’s bounties done: bonus ${CHESTS[2].emoji} ${CHESTS[2].name}!`);
           }
-          commit(d, { bounty: nb }, { kind: 'reward', tone: 'good', title: weekly ? '🏆 Weekly bounty complete!' : '🎯 Bounty complete!', subtitle: 'Open chests from the World tab', lines });
+          commit(d, { bounty: nb }, { kind: 'reward', tone: 'good', title: weekly ? '🏆 Weekly bounty complete!' : '🎯 Bounty complete!', subtitle: 'Open chests in World → Town', lines });
         },
         rerollBounty: (id) => {
           const s = get();
@@ -1753,12 +1828,17 @@ export const useStore = create<State>()(
           else get().logDeed(t.deed);
         },
 
-        setTab: (tab) => set({ tab }),
+        setTab: (tab) =>
+          set((s) => {
+            const seen = s.settings.seen ?? OLD_PAGES;
+            return seen.includes(tab) ? { tab } : { tab, settings: { ...s.settings, seen: [...seen, tab] } };
+          }),
         shiftEvent: () => set((s) => ({ events: s.events.slice(1) })),
         toast: (text, tone = 'info') => set((s) => ({ toasts: [...s.toasts, { id: toastSeq++, text, tone }] })),
         dropToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
         setQuickNote: (quickNoteOpen) => set({ quickNoteOpen }),
         setBreakPrompt: (breakPromptId) => set({ breakPromptId }),
+        setOpenItem: (openItem) => set({ openItem }),
 
         // ---------- activities ----------
         toggleTimer: (id) => (get().running.some((r) => r.activityId === id) ? get().stopTimer(id) : get().startTimer(id)),
@@ -1769,6 +1849,17 @@ export const useStore = create<State>()(
         stopTimer: (id, endAt) => {
           const r = get().running.find((x) => x.activityId === id);
           if (!r) return;
+          if (endAt === undefined) {
+            // already waiting on a review: the sheet is showing
+            if (r.stopAt) return;
+            // ran much longer than usual: hold it so a forgotten timer can be trimmed before rewards land
+            const a = get().activities.find((x) => x.id === id);
+            if (a && Date.now() - r.start > reviewMin(get().sessions, a) * MIN) {
+              const now = Date.now();
+              set((s) => ({ running: s.running.map((x) => (x.activityId === id ? { ...x, stopAt: now } : x)) }));
+              return;
+            }
+          }
           const end = Math.min(Date.now(), Math.max(r.start, endAt ?? Date.now()));
           set((s) => ({ running: s.running.filter((x) => x.activityId !== id) }));
           if (end - r.start < 30_000) {
@@ -1782,7 +1873,41 @@ export const useStore = create<State>()(
           const end = endAt ?? Date.now();
           logSession(id, end - minutes * MIN, end, true);
         },
-        deleteSession: (id) => set((s) => ({ sessions: s.sessions.filter((x) => x.id !== id) })),
+        discardTimer: (id) => set((s) => ({ running: s.running.filter((x) => x.activityId !== id) })),
+        resumeTimer: (id) => set((s) => ({ running: s.running.map((x) => (x.activityId === id ? { activityId: x.activityId, start: x.start } : x)) })),
+        deleteSession: (id) => {
+          const s = get();
+          const x = s.sessions.find((y) => y.id === id);
+          if (!x) return;
+          const sessions = s.sessions.filter((y) => y.id !== id);
+          const rw = x.rw;
+          if (!rw) return set({ sessions });
+          const hero = structuredClone(s.hero);
+          hero.xp = Math.max(0, hero.xp - (rw.xp ?? 0));
+          hero.totalXp = Math.max(0, hero.totalXp - (rw.xp ?? 0));
+          hero.gold = Math.max(0, hero.gold - (rw.gold ?? 0));
+          if (rw.hp) hero.hp = Math.min(maxHp(hero), hero.hp + rw.hp);
+          if (rw.dmg && rw.boss !== undefined) {
+            // heal the boss only if it's still the same fight (a kill stays a kill)
+            const t = bossTarget(hero);
+            if (t.i === rw.boss && t.refight === !!rw.rf && (hero.bossKills?.[t.i] ?? 0) === (rw.kc ?? 0)) {
+              if (hero.refight) hero.refight.dmg = Math.max(0, hero.refight.dmg - rw.dmg);
+              else hero.bossDmg = Math.max(0, hero.bossDmg - rw.dmg);
+            }
+          }
+          if (rw.kills && hero.adventure) hero.adventure.kills = Math.max(0, hero.adventure.kills - rw.kills);
+          if (rw.dprog && hero.dungeon) hero.dungeon.prog = Math.max(0, hero.dungeon.prog - rw.dprog);
+          for (const [qid, n] of Object.entries(rw.qp ?? {})) {
+            const q = hero.quests?.find((y) => y.id === qid);
+            if (q) q.prog = Math.max(0, q.prog - n);
+          }
+          const xpByDay = { ...s.xpByDay };
+          if (rw.xp && rw.day) xpByDay[rw.day] = Math.max(0, (xpByDay[rw.day] ?? 0) - rw.xp);
+          const timeBank = rw.bank ? Math.max(0, (s.timeBank ?? 0) - rw.bank) : s.timeBank;
+          const back = [rw.xp && `${rw.xp} XP`, rw.gold && `${rw.gold} gold`].filter(Boolean).join(' and ');
+          set({ sessions, hero, xpByDay, timeBank });
+          if (back) get().toast(`Session deleted: took back ${back}`, 'info');
+        },
         chooseClass: (cls) => {
           const s = get();
           const h = s.hero;
@@ -2319,7 +2444,7 @@ export const useStore = create<State>()(
           const s = get();
           if (s.hero.adventure) return get().toast('Finish or abandon your current adventure first', 'bad');
           set({ hero: { ...s.hero, adventure: { def, kills: 0, startedAt: Date.now() }, focus: focus ? 'adventure' : 'boss' } });
-          get().toast(`${def.emoji} Adventure started: slay ${def.count} ${def.mob}!${focus ? ' Your actions now hunt monsters.' : ' Focus on it from the World tab when you’re ready.'}`);
+          get().toast(`${def.emoji} Adventure started: slay ${def.count} ${def.mob}!${focus ? ' Your actions now hunt monsters.' : ' Focus on it in World → Fight when you’re ready.'}`);
         },
         abandonAdventure: () => set((s) => ({ hero: { ...s.hero, adventure: undefined, focus: undefined } })),
         buyLoot: (id) => {
@@ -2592,14 +2717,16 @@ export const useStore = create<State>()(
           if (s.lastWeeklyReport !== wKey && addDays(startOfWeek(now), -7) >= ds) {
             patch.lastWeeklyReport = wKey;
             const c = compare(s.activities, s.sessions, ds, 'lastweek', now);
-            if (c.ready && c.rows.length) {
+            const recap = weekRecap(s, addDays(startOfWeek(now), -7));
+            if ((c.ready && c.rows.length) || recap) {
               const bonus = Math.min(100, c.wins * 25);
               const g = bonus ? grant(d, bonus, Math.round(bonus / 2), { boss: true }) : { xp: 0, gold: 0 };
               reports.push({
                 kind: 'report',
-                title: c.wins > c.slips ? '🏆 Last week was a better week!' : c.wins === c.slips ? '📅 Weekly report' : '📅 Last week slipped a bit',
-                subtitle: `Compared to ${c.baseLabel}`,
-                rows: toRows(c),
+                title: c.wins > c.slips ? '🏆 Last week was a better week!' : c.wins === c.slips ? '📅 Your week' : '📅 Last week slipped a bit',
+                subtitle: c.ready && c.rows.length ? `Compared to ${c.baseLabel}` : 'Here’s what your hero got up to',
+                rows: c.ready ? toRows(c) : [],
+                recap,
                 wins: c.wins,
                 slips: c.slips,
                 xp: g.xp,
@@ -2635,7 +2762,7 @@ export const useStore = create<State>()(
         return st as State;
       },
       partialize: (s) => {
-        const { events, toasts, quickNoteOpen, breakPromptId, tab, deedTimer, sleepReview, ...rest } = s;
+        const { events, toasts, quickNoteOpen, breakPromptId, tab, deedTimer, sleepReview, openItem, ...rest } = s;
         const out: Record<string, unknown> = {};
         for (const [k, v] of Object.entries(rest)) if (typeof v !== 'function') out[k] = v;
         return out as unknown as State;

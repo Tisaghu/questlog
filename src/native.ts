@@ -2,7 +2,7 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
 import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/local-notifications';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { App } from '@capacitor/app';
-import { useStore, isScheduled, todayLimit } from './store';
+import { useStore, isScheduled, todayLimit, reviewMin } from './store';
 import { backStack } from './components/ui';
 import { MIN, addDays, dayKey, fmtDur, fmtTime, hashId, minutesIn, startOfDay } from './time';
 
@@ -81,7 +81,7 @@ function desiredNotifications(): LocalNotificationSchema[] {
 
   for (const r of s.running) {
     const a = s.activities.find((x) => x.id === r.activityId);
-    if (!a) continue;
+    if (!a || r.stopAt) continue;
     // time-sink limit warnings while the timer runs: approaching, reached, then every 15m over
     const limit = todayLimit(s, a);
     if (limit && (s.settings.nudges?.dailyAlerts ?? true)) {
@@ -99,6 +99,12 @@ function desiredNotifications(): LocalNotificationSchema[] {
       for (let o = 15; o <= 240; o += 15)
         add(`${key}-o${o}`, at(limit + o), `🚨 ${fmtDur(o)} over your ${a.name} limit`, `${fmtDur(limit + o)} today. Your hero is taking damage. Time to stop?`, CH_TIMER, r1);
     }
+    // an early nudge at about twice your usual session, so a forgotten timer gets caught sooner
+    const usual = reviewMin(s.sessions, a);
+    if (usual < a.maxMin)
+      add(`still0-${r.activityId}-${r.start}`, r.start + usual * MIN, `${a.emoji} Still doing ${a.name}?`, `That's ${usual} min, longer than usual. Tap if you forgot to stop it.`, CH_TIMER, {
+        route: 'track',
+      });
     add(`still-${r.activityId}-${r.start}`, r.start + a.maxMin * MIN, `${a.emoji} Still doing ${a.name}?`, `Timer has been running ${a.maxMin} min. Tap to stop or keep going.`, CH_TIMER, {
       route: 'track',
     });
@@ -238,7 +244,7 @@ export function syncTimerNotification() {
   const timers = s.running
     .map((r) => {
       const a = s.activities.find((x) => x.id === r.activityId);
-      if (!a) return null;
+      if (!a || r.stopAt) return null;
       return {
         id: a.id,
         title: `${a.emoji} ${a.name}`,

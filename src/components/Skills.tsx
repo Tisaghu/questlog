@@ -19,6 +19,7 @@ function fmtLeft(ms: number) {
 export function ClassSkillsCard() {
   const hero = useStore((s) => s.hero);
   const [picking, setPicking] = useState(() => import.meta.env.DEV && location.hash.includes('classpick'));
+  const [all, setAll] = useState(false);
   const c = classInfo(hero.cls);
   useNow(30_000);
   if (!c)
@@ -36,6 +37,12 @@ export function ClassSkillsCard() {
       </>
     );
   const buffs = liveBuffs(hero);
+  // unlocked skills plus the next one to unlock; the rest wait behind a toggle
+  const skills = classSkills(hero.cls);
+  const firstLocked = skills.findIndex((sk) => skillRank(sk, hero.level) === 0);
+  const cut = firstLocked < 0 ? skills.length : firstLocked + 1;
+  const shown = all ? skills : skills.slice(0, cut);
+  const later = skills.slice(cut);
   return (
     <div className="card class-card" style={{ ['--c' as string]: c.color }}>
       <div className="row between">
@@ -67,10 +74,15 @@ export function ClassSkillsCard() {
         </div>
       )}
       <div className="skill-list">
-        {classSkills(hero.cls).map((sk) => (
+        {shown.map((sk) => (
           <SkillRow key={sk.id} sk={sk} hero={hero} />
         ))}
       </div>
+      {later.length > 0 && (
+        <button className="info-toggle" onClick={() => setAll(!all)}>
+          {all ? '▴ Hide locked skills' : `🔒 ${later.length} more skill${later.length > 1 ? 's' : ''} unlock at level ${later.map((x) => x.unlock).join(', ')} ▾`}
+        </button>
+      )}
       {picking && <ClassPicker onClose={() => setPicking(false)} />}
     </div>
   );

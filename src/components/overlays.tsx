@@ -6,6 +6,7 @@ import { maxHp, titleFor, xpToNext } from '../game';
 import { Bar, Sheet, useNow } from './ui';
 import { DeedEditorSheet, Stepper } from './DeedEditor';
 import { parseDeed, parseDuration } from '../deeds';
+import { TopActions } from './Hub';
 
 // ---------- count-up number ----------
 function CountUp({ to, prefix = '' }: { to: number; prefix?: string }) {
@@ -210,10 +211,29 @@ export function Celebration() {
         <div className="celebrate pop report" onClick={(e) => e.stopPropagation()}>
           <div className="celebrate-title">{ev.title}</div>
           <div className="celebrate-sub">{ev.subtitle}</div>
-          <div className="report-score">
-            <span className="good">✓ {ev.wins} better</span>
-            <span className="bad">✗ {ev.slips} worse</span>
-          </div>
+          {ev.recap && (
+            <div className="recap">
+              <div className="recap-bars">
+                {ev.recap.bars.map((v, i) => (
+                  <div key={i} className={`recap-bar ${i === ev.recap!.best && v > 0 ? 'best' : ''}`}>
+                    <i style={{ height: `${Math.max(4, (v / Math.max(1, ...ev.recap!.bars)) * 100)}%`, animationDelay: `${0.1 + i * 0.05}s` }} />
+                    <small>{'MTWTFSS'[i]}</small>
+                  </div>
+                ))}
+              </div>
+              <div className="recap-lines">
+                {ev.recap.lines.map((l) => (
+                  <span key={l}>{l}</span>
+                ))}
+              </div>
+            </div>
+          )}
+          {ev.rows.length > 0 && (
+            <div className="report-score">
+              <span className="good">✓ {ev.wins} better</span>
+              <span className="bad">✗ {ev.slips} worse</span>
+            </div>
+          )}
           <div className="report-rows">
             {ev.rows.map((r, i) => (
               <div key={i} className={`report-row ${r.tone}`} style={{ animationDelay: `${0.1 + i * 0.06}s` }}>
@@ -290,7 +310,7 @@ export function Celebration() {
               {l}
             </div>
           ))}
-          <div className="small muted">It’s in your bag (Hero → Equipment).</div>
+          <div className="small muted">It’s in your bag (Hero → Gear).</div>
           <button className="btn big primary" onClick={shift}>
             Sweet!
           </button>
@@ -396,14 +416,24 @@ export function RunningBanner() {
   const stop = useStore((s) => s.stopTimer);
   const now = useNow(1000);
   const [trimFor, setTrimFor] = useState<string | null>(null);
+  const [reviewFor, setReviewFor] = useState<string | null>(null);
+  // a held stop opens its review by itself; closing it leaves a Review button in the banner
+  const pending = running.find((r) => r.stopAt)?.activityId ?? null;
+  const [seen, setSeen] = useState<string | null>(null);
+  useEffect(() => {
+    if (pending && pending !== seen) {
+      setSeen(pending);
+      setReviewFor(pending);
+    }
+  }, [pending, seen]);
   if (!running.length && !breaks.length) return null;
   return (
     <div className="running-banner">
       {running.map((r) => {
         const a = activities.find((x) => x.id === r.activityId);
         if (!a) return null;
-        const elapsed = now - r.start;
-        const long = elapsed > a.maxMin * MIN;
+        const elapsed = (r.stopAt ?? now) - r.start;
+        const long = !r.stopAt && elapsed > a.maxMin * MIN;
         return (
           <div key={r.activityId} className={`running-row ${a.kind} ${long ? 'long' : ''}`} style={{ ['--c' as string]: a.color }}>
             <span className="pulse-dot" />
@@ -416,15 +446,21 @@ export function RunningBanner() {
                 Trim
               </button>
             )}
-            <button
-              className="btn tiny stop"
-              onClick={() => {
-                haptic.tap();
-                stop(a.id);
-              }}
-            >
-              ■ Stop
-            </button>
+            {r.stopAt ? (
+              <button className="btn tiny primary" onClick={() => setReviewFor(a.id)}>
+                Review
+              </button>
+            ) : (
+              <button
+                className="btn tiny stop"
+                onClick={() => {
+                  haptic.tap();
+                  stop(a.id);
+                }}
+              >
+                ■ Stop
+              </button>
+            )}
           </div>
         );
       })}
@@ -438,6 +474,7 @@ export function RunningBanner() {
           </div>
         ))}
       <TrimSheet activityId={trimFor} onClose={() => setTrimFor(null)} />
+      <StopReview activityId={reviewFor} onClose={() => setReviewFor(null)} />
     </div>
   );
 }
@@ -472,6 +509,62 @@ export function TrimSheet({ activityId, onClose }: { activityId: string | null; 
       <button className="btn big primary" disabled={!mins || mins > elapsedMin} onClick={() => (stop(a.id, r.start + mins * MIN), onClose())}>
         Stop with {mins || '…'} min
       </button>
+    </Sheet>
+  );
+}
+
+/** a timer stopped after running much longer than usual: keep it, trim it, or drop it before any rewards */
+function StopReview({ activityId, onClose }: { activityId: string | null; onClose: () => void }) {
+  const r = useStore((s) => s.running.find((x) => x.activityId === activityId));
+  const a = useStore((s) => s.activities.find((x) => x.id === activityId));
+  const { stopTimer, discardTimer, resumeTimer } = useStore.getState();
+  const [mins, setMins] = useState(0);
+  if (!r?.stopAt || !a) return null;
+  const total = Math.floor((r.stopAt - r.start) / MIN);
+  const end = (m: number) => {
+    haptic.tap();
+    stopTimer(a.id, r.start + m * MIN);
+    setMins(0);
+    onClose();
+  };
+  const chips = [5, 10, 15, 20, 30, 45, 60, 90].filter((m) => m < total).slice(-5);
+  return (
+    <Sheet open onClose={onClose} title={`${a.emoji} ${total} min of ${a.name}?`}>
+      <p className="muted">
+        Started {fmtTime(r.start)}. That's a lot longer than your usual {a.name} session. Did the timer keep running after you'd finished?
+      </p>
+      <button className="btn big primary" onClick={() => end(total)}>
+        ✓ Keep all {total} min
+      </button>
+      {chips.length > 0 && (
+        <>
+          <p className="muted small">I actually did about:</p>
+          <div className="chips">
+            {chips.map((m) => (
+              <button key={m} className="chip" onClick={() => end(m)}>
+                {m} min
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <label className="field">
+        <span>Or type the minutes</span>
+        <input type="number" inputMode="numeric" value={mins || ''} onChange={(e) => setMins(Number(e.target.value))} />
+      </label>
+      {mins > 0 && (
+        <button className="btn" disabled={mins > total} onClick={() => end(mins)}>
+          Log {mins} min
+        </button>
+      )}
+      <div className="row gap">
+        <button className="btn ghost" onClick={() => (resumeTimer(a.id), onClose())}>
+          ▶ Oops, keep it running
+        </button>
+        <button className="btn ghost danger-text" onClick={() => confirm(`Don't log this ${a.name} session at all?`) && (discardTimer(a.id), onClose())}>
+          🗑 Don't log it
+        </button>
+      </div>
     </Sheet>
   );
 }
@@ -632,6 +725,7 @@ export function HeroStrip() {
           <Bar value={hero.hp} max={maxHp(hero)} color="linear-gradient(90deg,#ef4444,#f87171)" height={5} />
         </div>
       </div>
+      <TopActions />
     </div>
   );
 }

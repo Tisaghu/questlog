@@ -11,7 +11,7 @@ import { GEMS, GEM_MAXQ, GEM_QUALITIES, GEM_TYPES, combineCost, gemEmoji, gemId,
 import { dungeonLootTier, storyLootTier } from '../loot';
 import { ZONES, bossPower, powerFactor } from '../world';
 import { haptic } from '../native';
-import { Bar, Sheet } from './ui';
+import { Bar, Info, Sheet } from './ui';
 
 const SRC_NAME: Record<string, string> = { timer: 'tracked time', task: 'quests', habit: 'habits', deed: 'deeds', note: 'notes' };
 /** "+8–14% XP from quests" */
@@ -209,11 +209,11 @@ export function BossCard() {
           </button>
         )}
       </div>
-      <div className="small muted">
+      <Info>
         {t.refight
           ? 'Every good action hits this boss instead of the story boss. It comes back after each kill, so you can farm its loot.'
           : 'Every good action deals damage. Better gear = more power = more damage. Time sinks and missed habits let it hit back.'}
-      </div>
+      </Info>
       {sheet === 'loot' && <LootTableSheet kind="story" i={t.i} onClose={() => setSheet(null)} />}
       {sheet === 'refight' && <RefightSheet onClose={() => setSheet(null)} />}
     </div>
@@ -373,9 +373,9 @@ export function GemsCard() {
           );
         })}
       </div>
-      <div className="small muted">
+      <Info>
         Socket gems into gear from the item’s page. Gems move with you when you swap gear, and taking one out is free. Ruby/Sapphire/Emerald/Amethyst add STR/INT/VIT/WIS; Topaz, Diamond and Onyx add gold, XP and boss damage.
-      </div>
+      </Info>
       {open && (
         <div className="shop-list">
           {!list.length && <p className="small muted">No gems yet: actions that train a stat sometimes turn one up, and chests and bosses drop them.</p>}

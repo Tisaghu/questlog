@@ -219,7 +219,7 @@ function AdventureBoard({ onClose }: { onClose: () => void }) {
           <button
             className="btn tiny primary"
             disabled={!!a}
-            onClick={() => (startAdventure(o, confirm('Focus on this adventure now?\n\nOK: your actions slay monsters (the boss waits).\nCancel: keep hitting the boss; switch any time on the World tab.')), haptic.good(), onClose())}
+            onClick={() => (startAdventure(o, confirm('Focus on this adventure now?\n\nOK: your actions slay monsters (the boss waits).\nCancel: keep hitting the boss; switch any time in World → Fight.')), haptic.good(), onClose())}
           >
             Start
           </button>
