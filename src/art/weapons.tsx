@@ -1,6 +1,6 @@
 // Weapons (16 kinds) and off-hands (shields, spellbook, nature orb, off-hand dagger), per tier.
 import type { ReactNode } from 'react';
-import { S, Edge, Seam, Stitch, Rivets, limb, ellipse, spark, xf, frame, light, dark, f1, tierMat, emblemD, type Material, type Fn, type Pt } from './kit';
+import { S, Edge, Seam, Stitch, Rivets, limb, ellipse, spark, xf, frame, light, dark, f1, tierMat, emblemD, mix, type Material, type Fn, type Pt } from './kit';
 import { BLK, accent, gl, glowOf, type X, type G } from './hero';
 
 const WOOD = tierMat(0);
@@ -924,6 +924,58 @@ export function offhand(x: X): ReactNode {
     const [ox, oy] = [j.hL[0] - 6, j.hL[1] - 22];
     const r = 7 + Math.min(4, t * 0.3);
     const c = glow;
+    const st = s.style ?? 0;
+    if (st >= 1 && st <= 6) {
+      // named druid charms: crescent, blossom, acorn, caged geode, lantern, feather fetish
+      const K = BLK;
+      const node =
+        st === 1 ? (
+          <g>
+            <circle cx={ox} cy={oy} r={r + 7} fill={c} opacity="0.2" filter="url(#fxsoft)" />
+            <path d={`M${ox + r * 0.3} ${oy - r * 1.2} Q${ox - r * 1.5} ${oy - r} ${ox - r * 0.9} ${oy + r * 0.7} Q${ox - r * 0.2} ${oy + r * 1.4} ${ox + r * 0.9} ${oy + r * 0.8} Q${ox - r * 0.4} ${oy + r * 0.6} ${ox - r * 0.4} ${oy - r * 0.1} Q${ox - r * 0.3} ${oy - r * 0.8} ${ox + r * 0.3} ${oy - r * 1.2}Z`} fill={c} stroke={K} strokeWidth="0.8" />
+          </g>
+        ) : st === 2 ? (
+          <g>
+            {[0, 72, 144, 216, 288].map((d) => (
+              <ellipse key={d} cx={ox} cy={oy - r * 0.8} rx={r * 0.45} ry={r * 0.8} fill={mix(c, '#ffffff', 0.35)} stroke={K} strokeWidth="0.6" transform={`rotate(${d} ${ox} ${oy})`} />
+            ))}
+            <circle cx={ox} cy={oy} r={r * 0.45} fill="#fde047" stroke={K} strokeWidth="0.6" />
+          </g>
+        ) : st === 3 ? (
+          <g>
+            <path d={`M${ox - r} ${oy - r * 0.2} Q${ox - r} ${oy + r * 1.3} ${ox} ${oy + r * 1.4} Q${ox + r} ${oy + r * 1.3} ${ox + r} ${oy - r * 0.2}Z`} fill={c} stroke={K} strokeWidth="0.8" />
+            <path d={`M${ox - r * 1.15} ${oy - r * 0.1} Q${ox} ${oy - r * 1.3} ${ox + r * 1.15} ${oy - r * 0.1}Z`} fill="#78350f" stroke={K} strokeWidth="0.8" />
+            <path d={`M${ox} ${oy - r * 0.75} L${ox + 2} ${oy - r * 1.3}`} stroke="#78350f" strokeWidth="1.6" />
+          </g>
+        ) : st === 4 ? (
+          <g>
+            <path d={`M${ox} ${oy - r} L${ox + r * 0.8} ${oy - r * 0.2} L${ox + r * 0.5} ${oy + r} L${ox - r * 0.5} ${oy + r} L${ox - r * 0.8} ${oy - r * 0.2}Z`} fill={c} stroke={K} strokeWidth="0.8" />
+            <path d={`M${ox - r * 1.2} ${oy + r * 1.3} Q${ox - r * 1.4} ${oy - r * 0.4} ${ox - r * 0.2} ${oy - r * 1.3} M${ox + r * 1.2} ${oy + r * 1.3} Q${ox + r * 1.4} ${oy - r * 0.4} ${ox + r * 0.2} ${oy - r * 1.3} M${ox} ${oy + r * 1.4} L${ox} ${oy + r}`} stroke="#5e4428" strokeWidth="2" fill="none" strokeLinecap="round" />
+          </g>
+        ) : st === 5 ? (
+          <g>
+            <path d={`M${ox} ${oy - r * 1.9} L${ox} ${oy - r * 1.3}`} stroke="#57534e" strokeWidth="1.2" />
+            <path d={`M${ox - r * 0.6} ${oy - r * 1.3} L${ox + r * 0.6} ${oy - r * 1.3} L${ox + r * 0.9} ${oy + r} L${ox - r * 0.9} ${oy + r}Z`} fill="none" stroke="#57534e" strokeWidth="1.4" />
+            <ellipse cx={ox} cy={oy} rx={r * 0.65} ry={r * 0.85} fill={c} opacity="0.95" />
+            <path d={`M${ox - r} ${oy + r} L${ox + r} ${oy + r} M${ox} ${oy - r * 1.3} L${ox} ${oy + r}`} stroke="#57534e" strokeWidth="1.2" />
+          </g>
+        ) : (
+          <g>
+            <circle cx={ox} cy={oy - r * 0.4} r={r * 0.55} fill={c} stroke={K} strokeWidth="0.7" />
+            {[-1, 0, 1].map((i) => (
+              <path key={i} d={`M${ox + i * 4} ${oy} Q${ox + i * 6 + 2} ${oy + r} ${ox + i * 5} ${oy + r * 2} Q${ox + i * 5 - 2} ${oy + r} ${ox + i * 4} ${oy}Z`} fill={i ? '#e7e5e4' : mix(c, '#ffffff', 0.3)} stroke={K} strokeWidth="0.5" />
+            ))}
+            <path d={`M${ox} ${oy - r * 1.4} L${ox} ${oy - r * 0.9}`} stroke="#78350f" strokeWidth="1" />
+          </g>
+        );
+      x.fx.push(
+        <g key="orb" className="av-bob">
+          <circle cx={ox} cy={oy} r={r + 7} fill={c} opacity="0.18" filter="url(#fxsoft)" />
+          {node}
+        </g>,
+      );
+      return null;
+    }
     x.fx.push(
       <g key="orb" className="av-bob">
         <circle cx={ox} cy={oy} r={r + 7} fill={c} opacity="0.22" filter="url(#fxsoft)" />
@@ -933,6 +985,7 @@ export function offhand(x: X): ReactNode {
         <circle cx={ox} cy={oy} r={r} fill={c} opacity="0.9" stroke={BLK} strokeWidth="0.8" />
         <path d={`M${ox} ${oy - r * 0.6} Q${ox + r * 0.5} ${oy} ${ox} ${oy + r * 0.6} Q${ox - r * 0.5} ${oy} ${ox} ${oy - r * 0.6}Z`} fill="#ecfccb" opacity="0.8" />
         <circle cx={ox + r * 0.35} cy={oy - r * 0.4} r={r * 0.22} fill="#fff" opacity="0.8" />
+        {st ? <path d={emblemD(st, ox, oy, r * 0.55)} fill="#fff" opacity="0.6" /> : null}
       </g>,
     );
     return null;
