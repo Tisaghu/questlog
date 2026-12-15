@@ -1,6 +1,6 @@
 // Weapons (16 kinds) and off-hands (shields, spellbook, nature orb, off-hand dagger), per tier.
 import type { ReactNode } from 'react';
-import { S, Edge, Seam, Stitch, Rivets, limb, ellipse, spark, xf, frame, light, dark, f1, tierMat, type Material, type Fn } from './kit';
+import { S, Edge, Seam, Stitch, Rivets, limb, ellipse, spark, xf, frame, light, dark, f1, tierMat, emblemD, type Material, type Fn } from './kit';
 import { BLK, accent, gl, glowOf, type X, type G } from './hero';
 
 const WOOD = tierMat(0);
@@ -755,33 +755,6 @@ export function backGear(x: X): ReactNode {
 // off-hands
 // ============================================================================================
 /** heraldic devices for named shields, centered on (cx, cy), about r across */
-function emblemD(style: number, cx: number, cy: number, r: number): string {
-  const p = (u: number, v: number) => `${f1(cx + u * r)} ${f1(cy + v * r)}`;
-  switch (style) {
-    case 1: // chevron
-      return `M${p(-0.9, 0.2)} L${p(0, -0.6)} L${p(0.9, 0.2)} L${p(0.9, 0.6)} L${p(0, -0.2)} L${p(-0.9, 0.6)}Z`;
-    case 2: // sun
-      return Array.from({ length: 8 }, (_, i) => {
-        const a1 = (i / 8) * Math.PI * 2, a2 = a1 + Math.PI / 8, a3 = a1 + Math.PI / 4;
-        return `${i ? 'L' : 'M'}${p(Math.cos(a1) * 0.95, Math.sin(a1) * 0.95)} L${p(Math.cos(a2) * 0.5, Math.sin(a2) * 0.5)} L${p(Math.cos(a3) * 0.95, Math.sin(a3) * 0.95)}`;
-      }).join(' ') + 'Z';
-    case 3: // tree
-      return `M${p(-0.12, 0.9)} L${p(-0.12, 0.2)} L${p(-0.7, 0.3)} L${p(-0.2, -0.1)} L${p(-0.6, -0.15)} L${p(0, -0.9)} L${p(0.6, -0.15)} L${p(0.2, -0.1)} L${p(0.7, 0.3)} L${p(0.12, 0.2)} L${p(0.12, 0.9)}Z`;
-    case 4: // star
-      return Array.from({ length: 10 }, (_, i) => {
-        const an = (i / 10) * Math.PI * 2 - Math.PI / 2, rr = i % 2 ? 0.4 : 0.95;
-        return `${i ? 'L' : 'M'}${p(Math.cos(an) * rr, Math.sin(an) * rr)}`;
-      }).join(' ') + 'Z';
-    case 5: // crescent
-      return `M${p(0.2, -0.9)} Q${p(-1.1, -0.6)} ${p(-0.7, 0.5)} Q${p(-0.2, 1.1)} ${p(0.5, 0.7)} Q${p(-0.4, 0.6)} ${p(-0.4, -0.1)} Q${p(-0.3, -0.7)} ${p(0.2, -0.9)}Z`;
-    case 6: // flame
-      return `M${p(0, -1)} Q${p(0.7, -0.3)} ${p(0.55, 0.4)} Q${p(0.4, 0.95)} ${p(0, 0.95)} Q${p(-0.45, 0.95)} ${p(-0.55, 0.4)} Q${p(-0.6, -0.1)} ${p(-0.2, -0.35)} Q${p(-0.1, 0)} ${p(0.1, -0.1)} Q${p(0.25, -0.5)} ${p(0, -1)}Z`;
-    case 7: // eye
-      return `M${p(-1, 0)} Q${p(0, -0.85)} ${p(1, 0)} Q${p(0, 0.85)} ${p(-1, 0)}Z M${p(-0.3, 0)} Q${p(-0.3, 0.3)} ${p(0, 0.3)} Q${p(0.3, 0.3)} ${p(0.3, 0)} Q${p(0.3, -0.3)} ${p(0, -0.3)} Q${p(-0.3, -0.3)} ${p(-0.3, 0)}Z`;
-    default: // wings
-      return `M${p(0, 0.5)} Q${p(-0.4, -0.1)} ${p(-1, -0.5)} Q${p(-0.8, 0.1)} ${p(-0.9, 0.2)} Q${p(-0.5, 0.3)} ${p(-0.6, 0.5)} Q${p(-0.3, 0.5)} ${p(0, 0.8)} Q${p(0.3, 0.5)} ${p(0.6, 0.5)} Q${p(0.5, 0.3)} ${p(0.9, 0.2)} Q${p(0.8, 0.1)} ${p(1, -0.5)} Q${p(0.4, -0.1)} ${p(0, 0.5)}Z`;
-  }
-}
 
 export function offhand(x: X): ReactNode {
   const { a, j, k } = x;

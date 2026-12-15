@@ -2,7 +2,7 @@
 // in absolute canvas coordinates (so the light sweep stays put); glowing bits are also pushed to x.glows
 // so they shine through the shadow pass.
 import type { ReactNode } from 'react';
-import { S, Edge, Seam, Stitch, Rivets, Glow, limb, along, cuff, ellipse, flip, spark, xf, frame, mix, light, dark, litSide, across, f1, tierMat, type Art, type Material, type Pt, type Fn } from './kit';
+import { S, Edge, Seam, Stitch, Rivets, Glow, limb, along, cuff, ellipse, flip, spark, xf, frame, mix, light, dark, litSide, across, f1, tierMat, emblemD, type Art, type Material, type Pt, type Fn } from './kit';
 import type { Cls, Grip, Joints } from './pose';
 
 export type VSlot = 'weapon' | 'helmet' | 'armor' | 'shield' | 'boots' | 'cape' | 'gloves' | 'belt' | 'amulet';
@@ -364,10 +364,69 @@ export function cape(x: X): ReactNode {
 // ============================================================================================
 export function torso(x: X): ReactNode {
   const k = x.k;
-  if (k === 'mage') return robe(x);
-  if (k === 'druid') return hide(x);
-  if (k === 'rogue') return leathers(x);
-  return plate(x);
+  const base = k === 'mage' ? robe(x) : k === 'druid' ? hide(x) : k === 'rogue' ? leathers(x) : plate(x);
+  const st = x.g.armor.on ? x.g.armor.style ?? 0 : 0;
+  if (!st) return base;
+  return (
+    <g>
+      {base}
+      {armorStyle(x, st)}
+    </g>
+  );
+}
+
+/** named body armor: a device on the chest, and a feature that fits the armor's kind */
+function armorStyle(x: X, st: number): ReactNode {
+  const { a, j, k } = x;
+  const ar = x.g.armor;
+  const acc = accent(ar);
+  const glow = glowOf(x, ar);
+  const [nx, ny] = j.neck;
+  const sy = j.sL[1];
+  const hy = j.hipL[1];
+  const hl = j.hipL[0];
+  const hr = j.hipR[0];
+  const sL = j.sL[0];
+  const sR = j.sR[0];
+  const feat = ((st - 1) % 4) + 1;
+  const cy = k === 'mage' ? sy + 46 : sy + 42;
+  const dev = emblemD(st, 120, cy, k === 'warrior' || k === 'none' ? 10 : 8.5);
+  const sash = `M${sL + 2} ${sy - 4} L${sL + 14} ${sy - 8} L${hr + 6} ${hy - 6} L${hr - 6} ${hy + 2}Z`;
+  const out: ReactNode[] = [];
+  if (k === 'mage') {
+    if (feat === 1) out.push(<S key="f" a={a} d={sash} m={acc} sw={0.8} />);
+    if (feat === 2)
+      out.push(
+        ...[-1, 1].map((sd) => <S key={'stole' + sd} a={a} d={`M${120 + sd * 8} ${ny + 2} L${120 + sd * 16} ${ny + 2} L${120 + sd * 15} ${hy + 40} L${120 + sd * 11} ${hy + 46} L${120 + sd * 7} ${hy + 40}Z`} m={acc} sw={0.8} />),
+        ...[0, 1, 2, 3].map((i) => gl(x, <path key={'rn' + i} d={`M${125} ${sy + 50 + i * 18} l3 -4 l3 4 M${109} ${sy + 50 + i * 18} l3 -4 l3 4`} stroke={glow} strokeWidth="0.9" fill="none" filter={a.url('glow')} />)),
+      );
+    if (feat === 3) out.push(<S key="f" a={a} d={`M${nx - 16} ${ny} L${nx - 30} ${ny - 34} Q${nx - 12} ${ny - 18} ${nx} ${ny - 4} Q${nx + 12} ${ny - 18} ${nx + 30} ${ny - 34} L${nx + 16} ${ny}Z`} m={ar.f} fabric sw={0.9} />);
+    if (feat === 4) out.push(...[[100, sy + 60], [140, sy + 80], [104, hy + 30], [138, hy + 10], [112, hy + 60], [132, hy + 70]].map(([px, py], i) => gl(x, <path key={'st' + i} d={spark(px, py, 2.6)} fill={glow} opacity="0.9" />)));
+    out.push(<path key="dev" d={dev} fill="none" stroke={acc.c[2]} strokeWidth="1.3" />);
+  } else if (k === 'druid') {
+    if (feat === 1) out.push(...Array.from({ length: 7 }, (_, i) => { const u = (i - 3) / 3; const px = nx + u * 16; const py = ny + 8 + (1 - u * u) * 8; return <path key={'tooth' + i} d={`M${f1(px - 1.8)} ${f1(py)} L${f1(px)} ${f1(py + 8)} L${f1(px + 1.8)} ${f1(py)}Z`} fill="#f5f5f4" stroke={BLK} strokeWidth="0.5" />; }), <path key="cord" d={`M${nx - 18} ${ny + 6} Q${nx} ${ny + 18} ${nx + 18} ${ny + 6}`} stroke="#78350f" strokeWidth="1" fill="none" />);
+    if (feat === 2) out.push(...[-1, 1].flatMap((sd) => [0, 1, 2].map((i) => <path key={'lf' + sd + i} d={`M${(sd < 0 ? sL : sR) + sd * (i * 4 - 4)} ${sy - 6 + i * 6} q${sd * 10} -6 ${sd * 16} 2 q${-sd * 8} 6 ${-sd * 16} -2Z`} fill={i % 2 ? '#4d7c0f' : '#65a30d'} stroke={BLK} strokeWidth="0.5" />)));
+    if (feat === 3) out.push(<S key="f" a={a} d={`M${sL - 6} ${sy - 2} Q${sL - 4} ${sy - 18} ${nx} ${ny - 6} Q${sR + 4} ${sy - 18} ${sR + 6} ${sy - 2} Q${sR - 4} ${sy + 12} ${nx} ${ny + 14} Q${sL + 4} ${sy + 12} ${sL - 6} ${sy - 2}Z`} m={ar.f} fabric="fur" sw={0.9} />);
+    if (feat === 4) out.push(...[-10, -3, 4, 11].map((dx, i) => <g key={'fth' + i}><path d={`M${120 + dx} ${hy - 4} l0 6`} stroke="#78350f" strokeWidth="0.8" /><path d={`M${120 + dx} ${hy + 2} q3 6 0 14 q-3 -8 0 -14Z`} fill={i % 2 ? acc.c[2] : '#e7e5e4'} stroke={BLK} strokeWidth="0.5" /></g>));
+    out.push(<path key="dev" d={dev} fill="none" stroke={acc.c[2]} strokeWidth="1.4" opacity="0.85" />);
+  } else if (k === 'rogue') {
+    if (feat === 1) out.push(<S key="b" a={a} d={`M${sR - 2} ${sy - 6} L${sR - 12} ${sy - 8} L${hl - 4} ${hy - 4} L${hl + 6} ${hy}Z`} m="leather" fabric="leather" sw={0.8} />, ...[0.3, 0.5, 0.7].map((u, i) => { const px = sR - 6 + (hl + 2 - sR + 6) * u; const py = sy - 6 + (hy - 2 - sy + 6) * u; return <S key={'kn' + i} a={a} d={`M${f1(px - 1.4)} ${f1(py + 2)} L${f1(px + 1.4)} ${f1(py + 2)} L${f1(px + 0.6)} ${f1(py - 9)} L${f1(px)} ${f1(py - 11)} L${f1(px - 0.6)} ${f1(py - 9)}Z`} m={tierMat(9)} sw={0.5} />; }));
+    if (feat === 2) out.push(<S key="f" a={a} d={`M${nx - 18} ${ny - 6} Q${nx} ${ny + 4} ${nx + 18} ${ny - 6} L${nx + 20} ${ny + 6} Q${nx + 6} ${ny + 16} ${nx + 10} ${ny + 34} L${nx + 2} ${ny + 32} Q${nx - 2} ${ny + 18} ${nx - 20} ${ny + 6}Z`} m={acc} sw={0.8} />);
+    if (feat === 3) out.push(...[sy + 14, sy + 34, hy - 20].map((yy, i) => <g key={'strap' + i}><S a={a} d={`M${hl - 4} ${yy} L${hr + 4} ${yy} L${hr + 4} ${yy + 4} L${hl - 4} ${yy + 4}Z`} m="leather" fabric="leather" sw={0.6} /><S a={a} d={`M117 ${yy - 1} L123 ${yy - 1} L123 ${yy + 5} L117 ${yy + 5}Z`} m={acc} sw={0.5} /></g>));
+    if (feat === 4) out.push(<S key="f" a={a} d={`M${nx - 16} ${ny + 2} L${nx - 20} ${ny - 22} Q${nx} ${ny - 12} ${nx + 20} ${ny - 22} L${nx + 16} ${ny + 2}Z`} m={ar.f} fabric sw={0.8} />);
+    out.push(<S key="dev" a={a} d={dev} m={acc} sw={0.7} />);
+  } else {
+    if (feat === 1)
+      out.push(
+        ...Array.from({ length: 4 }, (_, r) => Array.from({ length: 6 }, (_, c) => { const px = hl + 2 + c * ((hr - hl - 4) / 5); const py = hy - 40 + r * 7; return <path key={`sc${r}-${c}`} d={`M${f1(px - 3.4)} ${f1(py)} Q${f1(px)} ${f1(py + 7)} ${f1(px + 3.4)} ${f1(py)}`} stroke={dark(ar.m.c[1], 0.4)} strokeWidth="0.8" fill="none" opacity="0.8" />; })).flat(),
+      );
+    if (feat === 2) out.push(<S key="f" a={a} d={sash} m={ar.f} fabric sw={0.8} />);
+    if (feat === 3) out.push(...[-1, 1].map((sd) => <S key={'flare' + sd} a={a} d={`M${nx + sd * 12} ${ny + 2} L${nx + sd * 26} ${ny - 16} L${nx + sd * 22} ${ny + 4}Z`} m={ar.m} sw={0.8} />));
+    if (feat === 4) out.push(...[-16, -8, 0, 8, 16].map((dx) => <S key={'sp' + dx} a={a} d={`M${120 + dx - 2} ${hy - 3} L${120 + dx} ${hy + 6 + (dx ? 0 : 3)} L${120 + dx + 2} ${hy - 3}Z`} m={acc} sw={0.5} />));
+    out.push(<S key="dev" a={a} d={dev} m={acc} sw={0.9} />);
+  }
+  out.push(gl(x, <path key="devglow" d={dev} fill="none" stroke={glow} strokeWidth="0.6" opacity="0.7" filter={a.url('glow')} />));
+  return <g>{out}</g>;
 }
 
 function plate(x: X): ReactNode {
@@ -455,11 +514,11 @@ function plate(x: X): ReactNode {
       })}
       <Seam d={`M120 ${hy - 6} L120 ${hy - 6 + tassRows * 11 + 8}`} w={1.1} />
       {/* emblem */}
-      {t >= 3 && (
+      {t >= 3 && !ar.style && (
         <S a={a} d={`M120 ${sy + 8} L${t >= 8 ? 130 : 127} ${sy + 22} L120 ${sy + 46} L${t >= 8 ? 110 : 113} ${sy + 22}Z`} m={acc} sw={1} />
       )}
-      {t >= 6 && <S a={a} d={ellipse(120, sy + 22, 3.4, 3.4)} m={acc} sw={0.8} />}
-      {t >= 7 && gl(x, <circle cx="120" cy={sy + 22} r="2.6" fill={glow} filter={a.url('glow')} />)}
+      {t >= 6 && !ar.style && <S a={a} d={ellipse(120, sy + 22, 3.4, 3.4)} m={acc} sw={0.8} />}
+      {t >= 7 && !ar.style && gl(x, <circle cx="120" cy={sy + 22} r="2.6" fill={glow} filter={a.url('glow')} />)}
       {t >= 10 &&
         gl(
           x,
