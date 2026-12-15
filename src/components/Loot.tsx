@@ -12,6 +12,7 @@ import { dungeonLootTier, storyLootTier } from '../loot';
 import { ZONES, bossPower, powerFactor } from '../world';
 import { haptic } from '../native';
 import { Bar, Info, Sheet } from './ui';
+import { Creature } from '../art/creatures';
 
 const SRC_NAME: Record<string, string> = { timer: 'tracked time', task: 'quests', habit: 'habits', deed: 'deeds', note: 'notes' };
 /** "+8–14% XP from quests" */
@@ -164,7 +165,7 @@ export function BossCard() {
         {(hero.bossKills?.[t.i] ?? 0) > 0 && <span className="small muted">Killed ×{hero.bossKills![t.i]}</span>}
       </div>
       <div className="boss-row">
-        <span className="boss-icon">{t.boss.icon}</span>
+        <span className="boss-art"><Creature name={t.boss.name} size={92} /></span>
         <div className="grow">
           <div className="boss-name">{t.boss.name}</div>
           <div className="bar" style={{ height: 12 }}>
@@ -241,7 +242,7 @@ function RefightSheet({ onClose }: { onClose: () => void }) {
           const saved = hero.refightProg?.[i];
           return (
             <div key={i} className={`shop-item ${on ? 'sel' : ''}`}>
-              <span className="codex-icon">{b.icon}</span>
+              <span className="codex-art"><Creature name={b.name} size={46} ring={false} /></span>
               <div className="grow">
                 <b>{b.name}</b>
                 <div className="small muted">

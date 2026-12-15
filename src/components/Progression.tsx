@@ -11,6 +11,7 @@ import { classInfo } from '../classes';
 import { haptic } from '../native';
 import { dayKey } from '../time';
 import { Bar, Chips, Sheet } from './ui';
+import { Creature } from '../art/creatures';
 
 const statStr = (it: Item) =>
   Object.entries(it.stats)
@@ -132,7 +133,7 @@ export function AdventureCard() {
             Adventure · {a.def.zoneName} · {ADV_SIZE[a.def.size].label}
           </div>
           <div className="boss-row">
-            <span className="boss-icon">{a.def.emoji}</span>
+            <span className="boss-art"><Creature name={a.def.mob} size={80} /></span>
             <div className="grow">
               <div className="boss-name">
                 Slay {a.def.count} {a.def.mob}

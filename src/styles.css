@@ -904,3 +904,27 @@ main[data-dir='prev'] .screen { animation: slideFromLeft 0.22s ease; }
 .clock-knob { fill: var(--accent); opacity: 0.9; }
 .clock-num { fill: var(--muted); font-size: 14px; font-weight: 700; pointer-events: none; }
 .clock-num.on { fill: #fff; }
+
+/* ---------- hero art (lit silhouette) ---------- */
+.av { position: relative; display: block; flex: none; }
+.av > svg { display: block; overflow: visible; }
+.av .av-fx { position: absolute; inset: 0; pointer-events: none; }
+.av .av-static { animation: avBreathe 5.5s ease-in-out infinite; transform-origin: 50% 92%; will-change: transform; }
+@keyframes avBreathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.006, 1.012); } }
+.av .av-twinkle { animation: twinkle 2.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.av .av-rune { animation: runeGlow 3.2s ease-in-out infinite; }
+.av .av-mote { animation: lifeRise 3s ease-in infinite; }
+.av .av-bob { animation: floaty 3s ease-in-out infinite; }
+.av .av-pulse { animation: avPulse 2.6s ease-in-out infinite; }
+.av .av-flicker { animation: avFlicker 1.6s ease-in-out infinite; transform-box: fill-box; }
+.av .av-spin { animation: avSpin 9s linear infinite; }
+@keyframes avPulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@keyframes avFlicker { 0%, 100% { transform: scale(1, 1); opacity: 0.9; } 30% { transform: scale(0.94, 1.08); opacity: 1; } 60% { transform: scale(1.05, 0.95); opacity: 0.85; } }
+@keyframes avSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .av * , .av .av-static { animation: none !important; } }
+.av .av-dash { animation: avDash 2.4s linear infinite; }
+@keyframes avDash { to { stroke-dashoffset: -20; } }
+.boss-art { flex: none; display: grid; place-items: center; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--c, #8b5cf6) 45%, transparent)); }
+.boss-art .creature, .codex-art .creature { display: block; }
+.codex-art { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 12px; background: #0006; }
+.codex-icon .creature { display: block; }

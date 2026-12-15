@@ -9,7 +9,7 @@ import { CHESTS } from '../bounties';
 import { ZONES } from '../world';
 import { SET_PAGE_NEED, codexClaimable, codexGoals, codexSets, codexTotal, legsFound, setPiecesFound, uniquesFound } from '../codex';
 import { haptic } from '../native';
-import { Avatar } from './Avatar';
+import { Avatar } from '../art/Avatar';
 import { Bar, Chips, Sheet } from './ui';
 import { BonusSummary } from './Progression';
 import { SocketRow, LootTableSheet } from './Loot';
@@ -40,6 +40,7 @@ import { ALL_LOOT, lootById } from '../bossloot';
 import { gemEmoji } from '../gems';
 import { townOf } from '../town';
 import { LOOT_COUNT, lootFound, zoneLoot } from '../codex';
+import { Creature } from '../art/creatures';
 
 const statStr = (it: Item) =>
   Object.entries(it.stats)
@@ -657,7 +658,7 @@ function CodexSheet({ onClose }: { onClose: () => void }) {
             return (
               <div key={i} className={`codex-item ${got ? 'on' : ''}`}>
                 <span className="codex-icon" style={got ? { borderColor: b.color, boxShadow: `0 0 10px ${b.color}66` } : undefined}>
-                  {got ? b.icon : '❔'}
+                  {got ? <Creature name={b.name} size={40} ring={false} /> : '❔'}
                 </span>
                 <div className="grow">
                   <b style={{ color: got ? RARITY.legendary.color : undefined }}>{got ? it.name : '???'}</b>

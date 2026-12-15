@@ -1,0 +1,610 @@
+// Weapons (16 kinds) and off-hands (shields, spellbook, nature orb, off-hand dagger), per tier.
+import type { ReactNode } from 'react';
+import { S, Edge, Seam, Stitch, Rivets, limb, ellipse, spark, xf, frame, light, dark, f1, tierMat, type Material, type Fn } from './kit';
+import { BLK, accent, gl, glowOf, type X, type G } from './hero';
+
+const WOOD = tierMat(0);
+
+/** shaft material: wood low, the tier's own material higher up */
+const shaftOf = (w: G) => (w.t >= 8 ? w.m : WOOD);
+
+// ============================================================================================
+// planted weapons (warrior / classless with greatsword, axe, hammer): standing on the ground in front
+// ============================================================================================
+function greatsword(x: X, w: G, hy: number): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const bw = 4.6 + Math.min(3, t * 0.2);
+  const g0 = hy + 12;
+  const bTop = g0 + 8;
+  const tip = 352;
+  const flare = t >= 10 ? 3 : 0;
+  const blade = `M${120 - bw - flare} ${bTop} L${120 + bw + flare} ${bTop} L${120 + bw} ${bTop + 16} L${120 + bw - 0.6} ${tip - 16} L120 ${tip} L${120 - bw + 0.6} ${tip - 16} L${120 - bw} ${bTop + 16}Z`;
+  const gw = 20 + Math.min(10, t * 0.9);
+  const guard =
+    t >= 8
+      ? `M${120 - gw} ${g0 - 8} Q${120 - gw + 6} ${g0 + 2} ${120 - 8} ${g0} L${120 - 6} ${g0 + 9} L${120 + 6} ${g0 + 9} L${120 + 8} ${g0} Q${120 + gw - 6} ${g0 + 2} ${120 + gw} ${g0 - 8} Q${120 + gw - 2} ${g0 + 8} ${120 + 10} ${g0 + 10} L${120 - 10} ${g0 + 10} Q${120 - gw + 2} ${g0 + 8} ${120 - gw} ${g0 - 8}Z`
+      : t >= 4
+        ? `M${120 - gw} ${g0 + 6} Q${120 - gw - 2} ${g0 - 2} ${120 - gw + 4} ${g0 - 2} L${120 + gw - 4} ${g0 - 2} Q${120 + gw + 2} ${g0 - 2} ${120 + gw} ${g0 + 6} L${120 + gw - 3} ${g0 + 8} L${120 - gw + 3} ${g0 + 8}Z`
+        : `M${120 - gw} ${g0} L${120 + gw} ${g0} L${120 + gw - 1} ${g0 + 7} L${120 - gw + 1} ${g0 + 7}Z`;
+  return (
+    <g>
+      <S a={a} d={blade} m={w.m} />
+      <Seam d={`M120 ${bTop + 4} L120 ${tip - 20}`} w={0.9} />
+      <Edge a={a} d={`M${120 + bw - 0.8} ${bTop + 6} L${120 + bw - 1.2} ${tip - 18}`} w={1} />
+      {t >= 7 &&
+        gl(
+          x,
+          <g stroke={glow} strokeWidth="0.9" fill="none" filter={a.url('glow')} opacity="0.9">
+            {Array.from({ length: 6 }, (_, i) => {
+              const y = bTop + 14 + i * 16;
+              return <path key={i} d={`M118.4 ${y} L121.6 ${y + 3} L118.4 ${y + 6} M121.6 ${y + 8} L118.4 ${y + 10}`} />;
+            })}
+          </g>,
+        )}
+      <S a={a} d={guard} m={t >= 3 ? accent(w) : w.m} />
+      <Edge a={a} d={`M${120 + 8} ${g0} L${120 + gw - 2} ${g0 + (t >= 8 ? -4 : 1)}`} w={0.9} />
+      {/* grip, wrapped */}
+      <S a={a} d={`M116.4 ${hy - 10} L123.6 ${hy - 10} L123.6 ${g0} L116.4 ${g0}Z`} m="leather" fabric="leather" />
+      {[0, 1, 2, 3, 4].map((i) => (
+        <path key={i} d={`M116.4 ${hy - 8 + i * 4.4} L123.6 ${hy - 5 + i * 4.4}`} stroke={BLK} strokeWidth="0.8" />
+      ))}
+      <S a={a} d={ellipse(120, hy - 15, t >= 6 ? 6.6 : 5.6, t >= 6 ? 6.6 : 5.6)} m={t >= 3 ? accent(w) : w.m} />
+      {t >= 6 && gl(x, <circle cx="120" cy={hy - 15} r="2.8" fill={glow} filter={a.url('glow')} />)}
+      {t >= 12 && gl(x, <path d={`M${120 + bw + 1} ${bTop + 10} L${120 + bw} ${tip - 20}`} stroke={glow} strokeWidth="1.4" filter={a.url('glow')} opacity="0.7" />)}
+    </g>
+  );
+}
+
+function plantedHaft(x: X, hy: number, w: G, bottom = 352): ReactNode {
+  const { a } = x;
+  const sh = shaftOf(w);
+  return (
+    <g>
+      <S a={a} d={`M116.6 ${hy - 14} L123.4 ${hy - 14} L123.4 ${bottom} L116.6 ${bottom}Z`} m={sh} />
+      {[0, 1, 2, 3].map((i) => (
+        <path key={i} d={`M116.6 ${hy - 8 + i * 5} L123.4 ${hy - 5 + i * 5}`} stroke={BLK} strokeWidth="0.8" />
+      ))}
+      <S a={a} d={ellipse(120, hy - 17, 4.6, 4.6)} m={accent(w)} />
+    </g>
+  );
+}
+
+function axe(x: X, w: G, hy: number): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const top = 278 - Math.min(14, t);
+  const R = 158 + Math.min(10, t * 0.8);
+  const bit = `M123 ${top + 6} Q${R} ${top - 6} ${R} ${top + 28} Q${R} ${top + 66} 123 ${top + 54}Z`;
+  const back = t >= 4 ? `M117 ${top + 10} Q${240 - R} ${top} ${240 - R} ${top + 28} Q${240 - R} ${top + 58} 117 ${top + 50}Z` : `M117 ${top + 14} Q100 ${top + 20} 104 ${top + 30} Q100 ${top + 44} 117 ${top + 46}Z`;
+  return (
+    <g>
+      {plantedHaft(x, hy, w)}
+      <S a={a} d={back} m={w.m} />
+      <S a={a} d={bit} m={w.m} />
+      <Edge a={a} d={`M${R - 8} ${top + 2} Q${R + 2} ${top + 28} ${R - 4} ${top + 56}`} w={1.8} />
+      <path d={`M${R - 4} ${top + 4} Q${R + 1} ${top + 28} ${R - 3} ${top + 56}`} stroke={light(w.m.c[3], 0.3)} strokeWidth="0.8" fill="none" opacity="0.6" />
+      <S a={a} d={`M114 ${top + 8} L126 ${top + 8} L126 ${top + 52} L114 ${top + 52}Z`} m={accent(w)} sw={0.9} />
+      <Rivets a={a} pts={[[120, top + 16], [120, top + 30], [120, top + 44]]} r={1.3} />
+      {t >= 8 && <S a={a} d={`M117 ${top + 8} L120 ${top - 18} L123 ${top + 8}Z`} m={w.m} sw={0.8} />}
+      {t >= 7 && gl(x, <path d={`M${R - 10} ${top + 10} Q${R - 4} ${top + 28} ${R - 9} ${top + 48}`} stroke={glow} strokeWidth="1.2" fill="none" filter={a.url('glow')} />)}
+      {t >= 10 && gl(x, <path d={`M134 ${top + 22} L140 ${top + 28} L134 ${top + 34} M144 ${top + 20} L144 ${top + 36}`} stroke={glow} strokeWidth="1" fill="none" filter={a.url('glow')} />)}
+    </g>
+  );
+}
+
+function hammer(x: X, w: G, hy: number): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const hw = 22 + Math.min(8, t * 0.6);
+  const top = 300 - Math.min(10, t * 0.8);
+  const bot = 342;
+  return (
+    <g>
+      {plantedHaft(x, hy, w, top + 4)}
+      {t >= 4 && <S a={a} d={`M117 ${top + 2} L120 ${top - 16 - Math.min(10, t)} L123 ${top + 2}Z`} m={w.m} sw={0.8} />}
+      <S a={a} d={`M${120 - hw} ${top} L${120 + hw} ${top} L${120 + hw + 2} ${bot} L${120 - hw - 2} ${bot}Z`} m={w.m} />
+      <S a={a} d={`M${120 - hw - 4} ${top + 4} L${120 - hw} ${top} L${120 - hw - 2} ${bot} L${120 - hw - 6} ${bot - 4}Z`} m={w.m} sw={0.8} />
+      <S a={a} d={`M${120 + hw + 4} ${top + 4} L${120 + hw} ${top} L${120 + hw + 2} ${bot} L${120 + hw + 6} ${bot - 4}Z`} m={w.m} sw={0.8} />
+      <Edge a={a} d={`M${120 + hw + 1} ${top + 4} L${120 + hw + 2} ${bot - 4}`} w={1.6} />
+      {[0.33, 0.66].map((u) => (
+        <S key={u} a={a} d={`M${120 - hw - 1} ${top + (bot - top) * u - 3} L${120 + hw + 1} ${top + (bot - top) * u - 3} L${120 + hw + 1} ${top + (bot - top) * u + 3} L${120 - hw - 1} ${top + (bot - top) * u + 3}Z`} m={accent(w)} sw={0.8} />
+      ))}
+      <Rivets a={a} pts={[[120 - hw + 6, top + 6], [120 + hw - 6, top + 6], [120 - hw + 6, bot - 6], [120 + hw - 6, bot - 6]]} r={1.3} />
+      {t >= 8 &&
+        [-1, 1].map((s) => <S key={s} a={a} d={`M${120 + s * (hw + 4)} ${top + 14} L${120 + s * (hw + 16)} ${top + 21} L${120 + s * (hw + 4)} ${top + 28}Z`} m={w.m} sw={0.8} />)}
+      {t >= 6 && <S a={a} d={ellipse(120, (top + bot) / 2, 6, 6)} m={accent(w)} sw={0.8} />}
+      {t >= 7 && gl(x, <circle cx="120" cy={(top + bot) / 2} r="3.6" fill={glow} filter={a.url('glow')} />)}
+      {t >= 10 && gl(x, <path d={`M${120 - hw + 4} ${(top + bot) / 2} L${120 - 10} ${(top + bot) / 2} M${120 + 10} ${(top + bot) / 2} L${120 + hw - 4} ${(top + bot) / 2}`} stroke={glow} strokeWidth="1.2" filter={a.url('glow')} />)}
+    </g>
+  );
+}
+
+// ============================================================================================
+// upright pole weapons held at the side (spear/halberd, staffs, totem)
+// ============================================================================================
+function pole(x: X, w: G, px: number, top: number, sh: Material, wraps = true): ReactNode {
+  const { a } = x;
+  return (
+    <g>
+      <S a={a} d={`M${px - 3.2} ${top} L${px + 3.2} ${top} L${px + 3} 350 L${px - 3} 350Z`} m={sh} />
+      <Edge a={a} d={`M${px + 2.2} ${top + 6} L${px + 2} 346`} w={0.7} op={0.7} />
+      {wraps && (
+        <g>
+          <S a={a} d={`M${px - 3.8} 338 L${px + 3.8} 338 L${px + 3.4} 350 L${px - 3.4} 350Z`} m={w.m} sw={0.8} />
+        </g>
+      )}
+    </g>
+  );
+}
+
+function spear(x: X, w: G, hx: number, hy: number): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const top = hy - 150 - Math.min(12, t);
+  const halberd = t >= 4;
+  return (
+    <g>
+      {pole(x, w, hx, top + 34, shaftOf(w))}
+      {/* tassel */}
+      <S a={a} d={`M${hx - 2} ${top + 40} Q${hx - 10} ${top + 52} ${hx - 6} ${top + 68} L${hx - 1} ${top + 58} L${hx + 2} ${top + 70} L${hx + 4} ${top + 52}Z`} m={x.g.cape.on ? x.g.cape.f : tierMat(0)} fabric />
+      <S a={a} d={`M${hx - 4.4} ${top + 28} L${hx + 4.4} ${top + 28} L${hx + 4} ${top + 42} L${hx - 4} ${top + 42}Z`} m={accent(w)} sw={0.9} />
+      {/* spear head */}
+      <S a={a} d={`M${hx} ${top - 12} Q${hx + 9} ${top + 8} ${hx + 3.4} ${top + 28} L${hx - 3.4} ${top + 28} Q${hx - 9} ${top + 8} ${hx} ${top - 12}Z`} m={w.m} />
+      <Seam d={`M${hx} ${top - 8} L${hx} ${top + 26}`} w={0.8} />
+      <Edge a={a} d={`M${hx + 1.6} ${top - 6} Q${hx + 7} ${top + 8} ${hx + 3} ${top + 24}`} w={1} />
+      {halberd && (
+        <g>
+          <S a={a} d={`M${hx + 3} ${top + 30} Q${hx + 28} ${top + 22} ${hx + 30} ${top + 46} Q${hx + 28} ${top + 66} ${hx + 3} ${top + 58}Z`} m={w.m} />
+          <Edge a={a} d={`M${hx + 26} ${top + 30} Q${hx + 31} ${top + 46} ${hx + 26} ${top + 62}`} w={1.4} />
+          <S a={a} d={`M${hx - 3} ${top + 36} L${hx - 18} ${top + 44} L${hx - 3} ${top + 50}Z`} m={w.m} sw={0.8} />
+        </g>
+      )}
+      {t >= 8 && <S a={a} d={`M${hx + 3} ${top + 30} Q${hx + 16} ${top + 10} ${hx + 12} ${top - 4} Q${hx + 20} ${top + 14} ${hx + 6} ${top + 34}Z`} m={w.m} sw={0.8} />}
+      {t >= 7 && gl(x, <path d={`M${hx} ${top - 4} L${hx} ${top + 22}`} stroke={glow} strokeWidth="1.2" filter={a.url('glow')} />)}
+      {t >= 10 && halberd && gl(x, <path d={`M${hx + 24} ${top + 32} Q${hx + 28} ${top + 46} ${hx + 24} ${top + 58}`} stroke={glow} strokeWidth="1.2" fill="none" filter={a.url('glow')} />)}
+    </g>
+  );
+}
+
+function staff(x: X, w: G, hx: number, hy: number): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const top = hy - 136 - Math.min(10, t);
+  const orb = w.on ? glow : x.cc;
+  const r = 6 + Math.min(4, t * 0.3);
+  const cy = top - 4;
+  return (
+    <g>
+      {pole(x, w, hx, top + 14, shaftOf(w))}
+      {/* curled head holding the orb */}
+      <S a={a} d={`M${hx - 3} ${top + 16} Q${hx - 16} ${top + 4} ${hx - 12} ${top - 14} Q${hx - 4} ${top - 26} ${hx + 8} ${top - 18} Q${hx + 14} ${top - 8} ${hx + 8} ${top + 2} L${hx + 4} ${top - 2} Q${hx + 8} ${top - 10} ${hx + 3} ${top - 15} Q${hx - 4} ${top - 20} ${hx - 8} ${top - 12} Q${hx - 10} ${top + 2} ${hx + 3} ${top + 16}Z`} m={shaftOf(w)} />
+      {gl(x, <circle cx={hx} cy={cy} r={r} fill={orb} opacity="0.95" filter={a.url('glow')} />)}
+      <circle cx={hx + r * 0.35} cy={cy - r * 0.35} r={r * 0.3} fill="#fff" opacity="0.8" />
+      {t >= 4 &&
+        [-1, 1].map((s) => <S key={s} a={a} d={`M${hx + s * 3} ${top + 8} Q${hx + s * (r + 6)} ${cy} ${hx + s * 2} ${cy - r - 6}`} m={accent(w)} sw={0.8} />)}
+      {t >= 2 && <S a={a} d={`M${hx - 4} ${top + 16} L${hx + 4} ${top + 16} L${hx + 4} ${top + 24} L${hx - 4} ${top + 24}Z`} m={accent(w)} sw={0.8} />}
+      {t >= 8 &&
+        x.fx.push(
+          <g key="staffring">
+            <ellipse className="av-dash" cx={hx} cy={cy} rx={r + 10} ry={(r + 10) * 0.32} fill="none" stroke={glow} strokeWidth="1.2" strokeDasharray="6 4" opacity="0.8" filter="url(#fxglow)" />
+          </g>,
+        ) && null}
+    </g>
+  );
+}
+
+function crystalstaff(x: X, w: G, hx: number, hy: number): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const top = hy - 136 - Math.min(10, t);
+  const c = w.on ? glow : '#a5f3fc';
+  const big = 1 + Math.min(14, t) * 0.04;
+  const shard = (ox: number, oy: number, h: number, wd: number, tilt: number) => xf(`M0 0 L${wd} ${-h * 0.6} L0 ${-h} L${-wd} ${-h * 0.6}Z`, frame(hx + ox, oy, big, tilt));
+  return (
+    <g>
+      {pole(x, w, hx, top + 12, w.m)}
+      <S a={a} d={`M${hx - 8} ${top + 14} Q${hx} ${top + 22} ${hx + 8} ${top + 14} L${hx + 10} ${top + 2} L${hx + 4} ${top + 10} L${hx} ${top} L${hx - 4} ${top + 10} L${hx - 10} ${top + 2}Z`} m={accent(w)} />
+      {gl(
+        x,
+        <g filter={a.url('glow')}>
+          <path d={shard(-6, top + 8, 18, 4, -18)} fill={c} opacity="0.75" stroke={BLK} strokeWidth="0.6" />
+          <path d={shard(6, top + 8, 18, 4, 18)} fill={c} opacity="0.75" stroke={BLK} strokeWidth="0.6" />
+          <path d={shard(0, top + 6, 34, 6, 0)} fill={c} opacity="0.9" stroke={BLK} strokeWidth="0.7" />
+          <path d={shard(0.8, top + 4, 26, 2, 0)} fill="#fff" opacity="0.55" />
+        </g>,
+      )}
+    </g>
+  );
+}
+
+function livingstaff(x: X, w: G, hx: number, hy: number): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const top = hy - 140 - Math.min(10, t);
+  const sh: Material = t >= 9 ? w.m : tierMat(0);
+  const gnarl = `M${hx - 3.6} 350 Q${hx - 6} 300 ${hx - 2} 250 Q${hx + 3} 200 ${hx - 3} 150 Q${hx - 7} ${top + 40} ${hx - 2} ${top + 10} L${hx + 4} ${top + 10} Q${hx} ${top + 40} ${hx + 3.6} 150 Q${hx + 8} 200 ${hx + 3} 250 Q${hx} 300 ${hx + 3.6} 350Z`;
+  return (
+    <g>
+      <S a={a} d={gnarl} m={sh} fabric={t >= 9 ? undefined : 'bark'} />
+      {/* branches cradling a seed */}
+      <path d={`M${hx} ${top + 12} Q${hx - 16} ${top} ${hx - 12} ${top - 20} M${hx + 1} ${top + 12} Q${hx + 18} ${top} ${hx + 12} ${top - 22} M${hx} ${top + 10} L${hx + 2} ${top - 26}`} stroke={BLK} strokeWidth="4.6" fill="none" strokeLinecap="round" />
+      <path d={`M${hx} ${top + 12} Q${hx - 16} ${top} ${hx - 12} ${top - 20} M${hx + 1} ${top + 12} Q${hx + 18} ${top} ${hx + 12} ${top - 22} M${hx} ${top + 10} L${hx + 2} ${top - 26}`} stroke={t >= 9 ? w.m.c[2] : '#6b4a2b'} strokeWidth="2.8" fill="none" strokeLinecap="round" />
+      {gl(x, <circle cx={hx} cy={top - 6} r={4.6 + Math.min(3, t * 0.25)} fill={w.on ? glow : '#a3e635'} filter={a.url('glow')} />)}
+      {Array.from({ length: 4 + Math.min(8, t) }, (_, i) => {
+        const ang = i * 2.4;
+        const r = 12 + (i % 3) * 4;
+        const lx = hx + Math.cos(ang) * r;
+        const ly = top - 4 + Math.sin(ang) * r * 0.9;
+        return <path key={i} d={`M${f1(lx)} ${f1(ly)} Q${f1(lx + 4)} ${f1(ly - 5)} ${f1(lx + 8)} ${f1(ly)} Q${f1(lx + 4)} ${f1(ly + 3)} ${f1(lx)} ${f1(ly)}Z`} fill={i % 2 ? '#4d7c0f' : '#65a30d'} stroke={BLK} strokeWidth="0.5" />;
+      })}
+      {/* vine coiling down */}
+      <path d={`M${hx - 2} ${top + 20} Q${hx + 8} ${top + 40} ${hx - 6} ${top + 60} Q${hx + 8} ${top + 80} ${hx - 4} ${top + 100}`} stroke="#3f6212" strokeWidth="1.4" fill="none" />
+      {t >= 6 && gl(x, <path d={`M${hx - 2} ${top + 20} Q${hx + 8} ${top + 40} ${hx - 6} ${top + 60}`} stroke={glow} strokeWidth="0.7" fill="none" filter={a.url('glow')} opacity="0.8" />)}
+    </g>
+  );
+}
+
+function totem(x: X, w: G, hx: number, hy: number): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const top = hy - 120 - Math.min(10, t);
+  const sh: Material = t >= 9 ? w.m : tierMat(0);
+  const faces = t >= 6 ? 3 : 2;
+  const fw = 11 + Math.min(4, t * 0.3);
+  return (
+    <g>
+      {pole(x, w, hx, top + faces * 22, sh)}
+      {Array.from({ length: faces }, (_, i) => {
+        const y = top + i * 22;
+        const face = `M${hx - fw} ${y} Q${hx} ${y - 5} ${hx + fw} ${y} L${hx + fw - 1} ${y + 20} Q${hx} ${y + 24} ${hx - fw + 1} ${y + 20}Z`;
+        return (
+          <g key={i}>
+            <S a={a} d={face} m={sh} fabric={t >= 9 ? undefined : 'bark'} />
+            <path d={`M${hx - 7} ${y + 7} L${hx - 2} ${y + 8} M${hx + 7} ${y + 7} L${hx + 2} ${y + 8}`} stroke={BLK} strokeWidth="2.4" strokeLinecap="round" />
+            <path d={`M${hx - 5} ${y + 15} L${hx + 5} ${y + 15}`} stroke={BLK} strokeWidth="1.8" />
+            {i === 0 && t >= 4 && gl(x, <path d={`M${hx - 7} ${y + 7} L${hx - 2} ${y + 8} M${hx + 7} ${y + 7} L${hx + 2} ${y + 8}`} stroke={glow} strokeWidth="1.4" strokeLinecap="round" filter={a.url('glow')} />)}
+          </g>
+        );
+      })}
+      {/* wings / feathers on top */}
+      {[-1, 1].map((s) => (
+        <S key={s} a={a} d={`M${hx + s * 6} ${top + 2} Q${hx + s * 26} ${top - 10} ${hx + s * (30 + t)} ${top - 24} Q${hx + s * 20} ${top - 6} ${hx + s * 8} ${top + 8}Z`} m={t >= 8 ? w.m : 'cloth'} fabric={t >= 8 ? undefined : true} sw={0.8} />
+      ))}
+    </g>
+  );
+}
+
+function bow(x: X, w: G, hx: number, hy: number): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const L = 86 + Math.min(12, t);
+  const bend = 16 + Math.min(6, t * 0.4);
+  const sh: Material = t >= 8 ? w.m : tierMat(0);
+  const limbD = `M${hx - 2} ${hy - L} Q${hx + bend + 4} ${hy - L / 2} ${hx + 3} ${hy} Q${hx + bend + 4} ${hy + L / 2} ${hx - 2} ${hy + L} L${hx - 4} ${hy + L - 2} Q${hx + bend - 2} ${hy + L / 2} ${hx - 1} ${hy} Q${hx + bend - 2} ${hy - L / 2} ${hx - 4} ${hy - L + 2}Z`;
+  return (
+    <g>
+      <path d={`M${hx - 3} ${hy - L + 1} L${hx - 3} ${hy + L - 1}`} stroke="#d6cbb2" strokeWidth="0.7" opacity="0.8" />
+      <S a={a} d={limbD} m={sh} fabric={t >= 8 ? undefined : 'bark'} />
+      {t >= 4 &&
+        [-1, 1].map((s) => <S key={s} a={a} d={`M${hx - 4} ${hy + s * (L - 2)} L${hx - 10} ${hy + s * (L + 8)} L${hx} ${hy + s * (L - 6)}Z`} m={t >= 8 ? w.m : tierMat(9)} sw={0.6} />)}
+      {t >= 6 && gl(x, <path d={`M${hx + bend - 2} ${hy - L / 2 + 6} Q${hx + bend + 1} ${hy - L / 4} ${hx + 5} ${hy - 10}`} stroke={glow} strokeWidth="1" fill="none" filter={a.url('glow')} />)}
+      {/* leaves at the grip */}
+      <path d={`M${hx + 4} ${hy - 12} Q${hx + 14} ${hy - 18} ${hx + 16} ${hy - 8} Q${hx + 8} ${hy - 6} ${hx + 4} ${hy - 12}Z`} fill="#4d7c0f" stroke={BLK} strokeWidth="0.5" />
+    </g>
+  );
+}
+
+function quiver(x: X): ReactNode {
+  const { a, j } = x;
+  const [sx, sy] = j.sR;
+  return (
+    <g>
+      {[-6, -1, 4, 8].map((dx, i) => (
+        <g key={i}>
+          <path d={`M${sx - 8 + dx} ${sy - 14} L${sx - 2 + dx} ${sy - 40}`} stroke="#3b2a18" strokeWidth="1.2" />
+          <path d={`M${sx - 2 + dx} ${sy - 40} L${sx - 6 + dx} ${sy - 50} L${sx + 1 + dx} ${sy - 44}Z`} fill={i % 2 ? '#e7e5e4' : '#65a30d'} stroke={BLK} strokeWidth="0.5" />
+        </g>
+      ))}
+      <S a={a} d={`M${sx - 18} ${sy - 20} L${sx - 4} ${sy - 26} L${sx + 6} ${sy + 4} L${sx - 8} ${sy + 10}Z`} m="leather" fabric="leather" />
+      <Stitch d={`M${sx - 15} ${sy - 18} L${sx - 4} ${sy + 6}`} />
+    </g>
+  );
+}
+
+// ============================================================================================
+// one-handed weapons drawn in a local frame (origin = fist, blade up = -y)
+// ============================================================================================
+function bladeAt(x: X, w: G, f: Fn, len: number, wd: number, kind: 'dagger' | 'short'): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const H = (d: string) => xf(d, f);
+  const curve = kind === 'dagger' && t >= 6 ? 4 : 0;
+  const blade = `M${-wd} -7 L${wd} -7 L${wd + curve * 0.3} ${-len * 0.6} Q${wd * 0.6 + curve} ${-len * 0.9} 0 ${-len} Q${-wd * 0.4} ${-len * 0.8} ${-wd} ${-len * 0.55}Z`;
+  const gw = wd + 5 + Math.min(4, t * 0.3);
+  return (
+    <g>
+      <S a={a} d={H(`M-2.4 -4 L2.4 -4 L2.4 10 L-2.4 10Z`)} m="leather" fabric="leather" />
+      <S a={a} d={H(blade)} m={w.m} />
+      <Seam d={H(`M0 -9 L0 ${-len * 0.8}`)} w={0.6} op={0.7} />
+      <Edge a={a} d={H(`M${wd - 0.6} -9 L${wd * 0.6} ${-len * 0.75}`)} w={0.8} />
+      {kind === 'dagger' && t >= 4 && <Seam d={H(`M${-wd} ${-len * 0.3} L${-wd - 1.6} ${-len * 0.34} L${-wd} ${-len * 0.38} L${-wd - 1.6} ${-len * 0.42} L${-wd} ${-len * 0.46}`)} w={0.6} />}
+      <S a={a} d={H(t >= 6 ? `M${-gw} -10 Q${-gw - 2} -4 ${-gw + 2} -3 L${gw - 2} -3 Q${gw + 2} -4 ${gw} -10 L${gw - 3} -6 L${-gw + 3} -6Z` : `M${-gw} -8 L${gw} -8 L${gw} -4 L${-gw} -4Z`)} m={t >= 3 ? accent(w) : w.m} sw={0.8} />
+      <S a={a} d={ellipse(f(0, 12)[0], f(0, 12)[1], 2.8, 2.8)} m={t >= 3 ? accent(w) : w.m} sw={0.7} />
+      {t >= 7 && gl(x, <path d={H(`M0 -12 L0 ${-len * 0.75}`)} stroke={glow} strokeWidth="1" filter={a.url('glow')} />)}
+      {t >= 9 && gl(x, <path d={H(`M${wd} -9 L${wd * 0.6} ${-len * 0.7}`)} stroke={glow} strokeWidth="0.8" filter={a.url('glow')} opacity="0.8" />)}
+    </g>
+  );
+}
+
+function wand(x: X, w: G, f: Fn, scepter: boolean): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = w.on ? glowOf(x, w) : x.cc;
+  const H = (d: string) => xf(d, f);
+  const len = scepter ? 54 : 46;
+  const tip = f(0, -len - 4);
+  return (
+    <g>
+      <S a={a} d={H(`M-2.4 10 L2.4 10 L1.8 ${-len} L-1.8 ${-len}Z`)} m={scepter ? accent(w) : t >= 8 ? w.m : tierMat(0)} />
+      {[-30, -18, -6].map((yy) => (
+        <path key={yy} d={H(`M-2.2 ${yy} L2.2 ${yy - 2}`)} stroke={BLK} strokeWidth="0.7" />
+      ))}
+      {scepter ? (
+        <g>
+          <S a={a} d={H(`M-8 ${-len} L-10 ${-len - 12} L-4 ${-len - 6} L0 ${-len - 18} L4 ${-len - 6} L10 ${-len - 12} L8 ${-len}Z`)} m={accent(w)} />
+          {gl(x, <circle cx={f(0, -len - 6)[0]} cy={f(0, -len - 6)[1]} r={3.4 + Math.min(2, t * 0.15)} fill={glow} filter={a.url('glow')} />)}
+          {t >= 6 && <S a={a} d={H(`M-6 ${-len + 6} L6 ${-len + 6} L5 ${-len + 2} L-5 ${-len + 2}Z`)} m={w.m} sw={0.6} />}
+        </g>
+      ) : (
+        <g>
+          {t >= 4 && <S a={a} d={H(`M-4 ${-len + 4} Q0 ${-len - 6} 4 ${-len + 4} Q0 ${-len} -4 ${-len + 4}Z`)} m={accent(w)} sw={0.6} />}
+          {gl(x, <circle cx={tip[0]} cy={tip[1]} r={3 + Math.min(2.4, t * 0.18)} fill={glow} filter={a.url('glow')} />)}
+        </g>
+      )}
+      {t >= 9 &&
+        x.fx.push(
+          <g key="wandspark" className="av-twinkle">
+            <path d={spark(tip[0] + 8, tip[1] - 6, 3)} fill={glow} />
+            <path d={spark(tip[0] - 7, tip[1] + 4, 2)} fill={glow} />
+          </g>,
+        ) && null}
+    </g>
+  );
+}
+
+function sickle(x: X, w: G, f: Fn): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const H = (d: string) => xf(d, f);
+  const r = 22 + Math.min(8, t * 0.6);
+  return (
+    <g>
+      <S a={a} d={H('M-2.6 12 L2.6 12 L2.4 -14 L-2.4 -14Z')} m={tierMat(0)} fabric="bark" />
+      <S a={a} d={H(`M-2 -14 Q-${r * 0.2} ${-r * 1.6} ${r} ${-r * 1.4} Q${r * 0.2} ${-r * 1.2} 2.4 -12Z`)} m={w.m} />
+      <Edge a={a} d={H(`M${r * 0.2} ${-r * 1.42} Q${r * 0.6} ${-r * 1.5} ${r - 2} ${-r * 1.4}`)} w={1} />
+      <S a={a} d={H('M-4 -16 L4 -16 L4 -10 L-4 -10Z')} m={accent(w)} sw={0.7} />
+      {t >= 5 && gl(x, <path d={H(`M2 -16 Q${-r * 0.1} ${-r * 1.4} ${r * 0.7} ${-r * 1.35}`)} stroke={glow} strokeWidth="0.9" fill="none" filter={a.url('glow')} />)}
+    </g>
+  );
+}
+
+function claws(x: X, w: G, f: Fn): ReactNode {
+  const { a } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const H = (d: string) => xf(d, f);
+  const len = 26 + Math.min(12, t);
+  return (
+    <g>
+      {[-4, 0, 4].map((dx, i) => (
+        <S key={i} a={a} d={H(`M${dx - 1.6} -4 L${dx + 1.6} -4 Q${dx + 3} ${-len * 0.6} ${dx + 6} ${-len} Q${dx} ${-len * 0.6} ${dx - 1.6} -4Z`)} m={w.m} sw={0.8} />
+      ))}
+      <S a={a} d={H('M-7 -6 L7 -6 L7 2 L-7 2Z')} m={accent(w)} sw={0.8} />
+      {t >= 7 && gl(x, <path d={H(`M4 -8 Q5 ${-len * 0.6} 9 ${-len + 2}`)} stroke={glow} strokeWidth="0.8" fill="none" filter={a.url('glow')} />)}
+    </g>
+  );
+}
+
+function crossbow(x: X, w: G): ReactNode {
+  const { a, j } = x;
+  const t = w.t;
+  const glow = glowOf(x, w);
+  const f = frame(j.hR[0], j.hR[1], 1, -78);
+  const H = (d: string) => xf(d, f);
+  const sh: Material = t >= 8 ? w.m : tierMat(0);
+  const span = 34 + Math.min(10, t);
+  return (
+    <g>
+      {/* stock along the forearm, prod at the front (pointing left/down) */}
+      <S a={a} d={H('M-4 14 L4 14 L4 -56 L-4 -56Z')} m={sh} fabric={t >= 8 ? undefined : 'bark'} />
+      <S a={a} d={H(`M-2 -50 Q${-span * 0.5} -44 ${-span} -36 L${-span} -40 Q${-span * 0.5} -50 -2 -56Z M2 -50 Q${span * 0.5} -44 ${span} -36 L${span} -40 Q${span * 0.5} -50 2 -56Z`)} m={w.m} />
+      <path d={H(`M${-span} -38 L0 -20 L${span} -38`)} stroke="#d6cbb2" strokeWidth="0.7" fill="none" />
+      <S a={a} d={H('M-1.4 -20 L1.4 -20 L1 -62 L0 -66 L-1 -62Z')} m={tierMat(3)} sw={0.6} />
+      <S a={a} d={H('M-5 -6 L5 -6 L5 2 L-5 2Z')} m={accent(w)} sw={0.7} />
+      {t >= 7 && gl(x, <circle cx={f(0, -64)[0]} cy={f(0, -64)[1]} r="2.2" fill={glow} filter={a.url('glow')} />)}
+    </g>
+  );
+}
+
+// ============================================================================================
+// the weapon in the hero's hands
+// ============================================================================================
+export function weapon(x: X): ReactNode {
+  const w = x.g.weapon;
+  const { j, art } = x;
+  if (!w.on && x.k === 'none') return null;
+  const hy = j.hR[1];
+  switch (art) {
+    case 'greatsword':
+      return x.grip === 'planted' ? greatsword(x, w, (j.hL[1] + j.hR[1]) / 2) : null;
+    case 'axe':
+      return axe(x, w, (j.hL[1] + j.hR[1]) / 2);
+    case 'hammer':
+      return hammer(x, w, (j.hL[1] + j.hR[1]) / 2);
+    case 'spear':
+      return spear(x, w, j.hR[0], hy);
+    case 'staff':
+      return staff(x, w, j.hR[0], hy);
+    case 'crystalstaff':
+      return crystalstaff(x, w, j.hR[0], hy);
+    case 'livingstaff':
+      return livingstaff(x, w, j.hR[0], hy);
+    case 'totem':
+      return totem(x, w, j.hR[0], hy);
+    case 'bow':
+      return bow(x, w, j.hR[0], hy);
+    case 'wand':
+      return wand(x, w, frame(j.hR[0], hy, 1, 24), false);
+    case 'scepter':
+      return wand(x, w, frame(j.hR[0], hy, 1, 24), true);
+    case 'sickle':
+      return sickle(x, w, frame(j.hR[0], hy, 1, 30));
+    case 'dagger':
+      return bladeAt(x, w, frame(j.hR[0], hy, 1, 38), 34 + Math.min(8, w.t * 0.6), 3.6, 'dagger');
+    case 'shortsword':
+      return bladeAt(x, w, frame(j.hR[0], hy, 1, 30), 56 + Math.min(10, w.t * 0.7), 4.2, 'short');
+    case 'claws':
+      return claws(x, w, frame(j.hR[0], hy, 1, 70));
+    case 'crossbow':
+      return crossbow(x, w);
+  }
+  return null;
+}
+
+/** pieces worn on the back (quiver) */
+export function backGear(x: X): ReactNode {
+  if (x.art === 'bow') return quiver(x);
+  return null;
+}
+
+// ============================================================================================
+// off-hands
+// ============================================================================================
+export function offhand(x: X): ReactNode {
+  const { a, j, k } = x;
+  const s = x.g.shield;
+  const t = s.t;
+  const glow = glowOf(x, s);
+  if (k === 'mage') {
+    const [bx, by] = [j.hL[0] - 2, j.hL[1] - 30];
+    if (!s.on) {
+      // a spell flame in the raised palm
+      x.fx.push(
+        <g key="flame" className="av-flicker" style={{ transformOrigin: `${j.hL[0]}px ${j.hL[1] - 8}px` }}>
+          <path d={`M${j.hL[0]} ${j.hL[1] - 26} Q${j.hL[0] + 8} ${j.hL[1] - 14} ${j.hL[0] + 4} ${j.hL[1] - 6} Q${j.hL[0]} ${j.hL[1] - 2} ${j.hL[0] - 4} ${j.hL[1] - 6} Q${j.hL[0] - 8} ${j.hL[1] - 14} ${j.hL[0]} ${j.hL[1] - 26}Z`} fill={x.cc} opacity="0.85" filter="url(#fxglow)" />
+          <path d={`M${j.hL[0]} ${j.hL[1] - 18} Q${j.hL[0] + 3} ${j.hL[1] - 11} ${j.hL[0]} ${j.hL[1] - 7} Q${j.hL[0] - 3} ${j.hL[1] - 11} ${j.hL[0]} ${j.hL[1] - 18}Z`} fill="#fff" opacity="0.85" />
+        </g>,
+      );
+      return null;
+    }
+    // an open book floating above the palm
+    const cover = `M${bx - 22} ${by - 4} L${bx} ${by} L${bx + 22} ${by - 4} L${bx + 22} ${by + 22} L${bx} ${by + 26} L${bx - 22} ${by + 22}Z`;
+    x.fx.push(
+      <g key="bookglow" className="av-pulse">
+        <ellipse cx={bx} cy={by + 12} rx="26" ry="18" fill={glow} opacity="0.18" filter="url(#fxsoft)" />
+      </g>,
+    );
+    return (
+      <g>
+        <S a={a} d={cover} m={s.f} fabric="leather" />
+        <path d={`M${bx - 20} ${by - 6} L${bx} ${by - 2} L${bx} ${by + 22} L${bx - 20} ${by + 18}Z`} fill="#e8dfc8" stroke={BLK} strokeWidth="0.6" />
+        <path d={`M${bx + 20} ${by - 6} L${bx} ${by - 2} L${bx} ${by + 22} L${bx + 20} ${by + 18}Z`} fill="#f4ecd8" stroke={BLK} strokeWidth="0.6" />
+        <path d={`M${bx} ${by - 2} L${bx} ${by + 22}`} stroke={BLK} strokeWidth="1" />
+        <g stroke={t >= 5 ? glow : '#5b4a6b'} strokeWidth="0.8" opacity="0.9">
+          {[0, 1, 2, 3].map((i) => (
+            <path key={i} d={`M${bx - 17} ${by + i * 4} L${bx - 4} ${by + 2 + i * 4} M${bx + 4} ${by + 2 + i * 4} L${bx + 17} ${by + i * 4}`} />
+          ))}
+        </g>
+        {t >= 3 && <S a={a} d={`M${bx - 23} ${by - 5} L${bx - 18} ${by - 4} L${bx - 18} ${by + 1} L${bx - 23} ${by}Z M${bx + 23} ${by - 5} L${bx + 18} ${by - 4} L${bx + 18} ${by + 1} L${bx + 23} ${by}Z`} m={s.m} sw={0.6} />}
+        {t >= 6 && gl(x, <path d={spark(bx + 10, by - 12, 4)} fill={glow} filter={a.url('glow')} />)}
+        {t >= 9 && gl(x, <path d={`M${bx - 14} ${by - 16} L${bx - 10} ${by - 22} L${bx - 6} ${by - 16} M${bx + 2} ${by - 24} L${bx + 2} ${by - 16}`} stroke={glow} strokeWidth="1" fill="none" filter={a.url('glow')} />)}
+      </g>
+    );
+  }
+  if (k === 'druid') {
+    if (!s.on) return null;
+    const [ox, oy] = [j.hL[0] - 6, j.hL[1] - 22];
+    const r = 7 + Math.min(4, t * 0.3);
+    const c = glow;
+    x.fx.push(
+      <g key="orb" className="av-bob">
+        <circle cx={ox} cy={oy} r={r + 7} fill={c} opacity="0.22" filter="url(#fxsoft)" />
+        {[0, 120, 240].map((d) => (
+          <path key={d} d={`M${ox} ${oy - r - 6} Q${ox + 3} ${oy - r - 10} ${ox + 6} ${oy - r - 6} Q${ox + 3} ${oy - r - 4} ${ox} ${oy - r - 6}Z`} fill="#84cc16" transform={`rotate(${d} ${ox} ${oy})`} />
+        ))}
+        <circle cx={ox} cy={oy} r={r} fill={c} opacity="0.9" stroke={BLK} strokeWidth="0.8" />
+        <path d={`M${ox} ${oy - r * 0.6} Q${ox + r * 0.5} ${oy} ${ox} ${oy + r * 0.6} Q${ox - r * 0.5} ${oy} ${ox} ${oy - r * 0.6}Z`} fill="#ecfccb" opacity="0.8" />
+        <circle cx={ox + r * 0.35} cy={oy - r * 0.4} r={r * 0.22} fill="#fff" opacity="0.8" />
+      </g>,
+    );
+    return null;
+  }
+  if (k === 'rogue') {
+    if (!s.on) return null;
+    return bladeAt(x, s, frame(j.hL[0], j.hL[1], 1, -160), 30 + Math.min(6, t * 0.5), 3.2, 'dagger');
+  }
+  // shields
+  if (!s.on) return null;
+  const leaning = x.grip === 'planted';
+  const cx = leaning ? 46 : j.hL[0] - 6;
+  const cy = leaning ? 292 : j.hL[1] + 6;
+  if (t < 2) {
+    // round plank shield with a boss
+    const r = 26;
+    return (
+      <g>
+        <S a={a} d={ellipse(cx, cy, r, r)} m={tierMat(0)} />
+        {[-14, -5, 4, 13].map((dx) => (
+          <Seam key={dx} d={`M${cx + dx} ${cy - Math.sqrt(r * r - dx * dx) + 1} L${cx + dx} ${cy + Math.sqrt(r * r - dx * dx) - 1}`} w={0.8} op={0.8} />
+        ))}
+        <path d={ellipse(cx, cy, r - 1.5, r - 1.5)} fill="none" stroke={s.m.c[2]} strokeWidth="2.4" />
+        <S a={a} d={ellipse(cx, cy, 8, 8)} m={s.m} />
+        <Rivets a={a} pts={[[cx, cy - r + 2], [cx + r - 2, cy], [cx, cy + r - 2], [cx - r + 2, cy]]} r={1.2} />
+      </g>
+    );
+  }
+  const kite = t >= 4;
+  const h = kite ? 112 + Math.min(16, (t - 4) * 2) : 70;
+  const wd = kite ? 25 + Math.min(4, t - 4) : 26;
+  const top = cy - h * 0.45;
+  const d = kite
+    ? `M${cx - wd} ${top} Q${cx} ${top - 8} ${cx + wd} ${top} Q${cx + wd + 2} ${top + h * 0.45} ${cx} ${top + h} Q${cx - wd - 2} ${top + h * 0.45} ${cx - wd} ${top}Z`
+    : `M${cx - wd} ${top} Q${cx} ${top - 6} ${cx + wd} ${top} L${cx + wd} ${top + h * 0.45} Q${cx + wd} ${top + h * 0.85} ${cx} ${top + h} Q${cx - wd} ${top + h * 0.85} ${cx - wd} ${top + h * 0.45}Z`;
+  const inner = xf(d, (px, py) => [cx + (px - cx) * 0.84, top + h * 0.42 + (py - top - h * 0.42) * 0.88]);
+  const acc = accent(s);
+  const fieldC = x.g.cape.on ? x.g.cape.f.c[2] : x.rim;
+  return (
+    <g>
+      {t >= 12 &&
+        [-1, 1].map((sd) => <S key={sd} a={a} d={`M${cx + sd * (wd - 4)} ${top + 10} Q${cx + sd * (wd + 22)} ${top - 10} ${cx + sd * (wd + 30)} ${top - 30} Q${cx + sd * (wd + 22)} ${top + 10} ${cx + sd * (wd + 4)} ${top + 34}Z`} m={s.m} sw={0.8} />)}
+      <S a={a} d={d} m={s.m} sw={1.3} />
+      <path d={inner} fill={fieldC} opacity="0.35" />
+      <path d={inner} fill="none" stroke={a.url('m-' + acc.name)} strokeWidth="2.2" />
+      {/* cross / emblem */}
+      <path d={`M${cx} ${top + 10} L${cx} ${top + h - 16} M${cx - wd * 0.6} ${top + h * 0.3} L${cx + wd * 0.6} ${top + h * 0.3}`} stroke={a.url('m-' + acc.name)} strokeWidth={kite ? 4 : 3.4} strokeLinecap="round" />
+      <path d={`M${cx} ${top + 10} L${cx} ${top + h - 16} M${cx - wd * 0.6} ${top + h * 0.3} L${cx + wd * 0.6} ${top + h * 0.3}`} stroke={BLK} strokeWidth="0.6" opacity="0.6" />
+      <Edge a={a} d={`M${cx + wd - 2} ${top + 2} Q${cx + wd} ${top + h * 0.45} ${cx + 4} ${top + h - 4}`} w={1.6} />
+      <Rivets a={a} pts={[[cx - wd + 5, top + 4], [cx + wd - 5, top + 4], [cx, top + h - 7]]} r={1.3} />
+      {t >= 6 && <S a={a} d={ellipse(cx, top + h * 0.3, 4.4, 4.4)} m={acc} />}
+      {t >= 7 && gl(x, <circle cx={cx} cy={top + h * 0.3} r="3" fill={glow} filter={a.url('glow')} />)}
+      {t >= 8 &&
+        [-1, 1].map((sd) => <S key={sd} a={a} d={`M${cx + sd * (wd - 2)} ${top + 2} L${cx + sd * (wd + 8)} ${top - 10} L${cx + sd * (wd - 8)} ${top - 2}Z`} m={s.m} sw={0.7} />)}
+      {t >= 10 && gl(x, <path d={inner} fill="none" stroke={glow} strokeWidth="0.9" filter={a.url('glow')} opacity="0.75" />)}
+      {t >= 13 && gl(x, <path d={`M${cx - 10} ${top + 30} L${cx - 4} ${top + 44} L${cx - 9} ${top + 56}`} stroke={glow} strokeWidth="1.1" fill="none" filter={a.url('glow')} />)}
+    </g>
+  );
+}
+
+export { dark };

@@ -7,7 +7,7 @@ import {
 } from '../game';
 import { alarmSoundName, exactAlarmHint, haptic, liveUpdateStatus, openExactAlarmSettings, openLiveUpdateSettings, pickAlarmSound } from '../native';
 import { uid } from '../time';
-import { Avatar } from '../components/Avatar';
+import { Avatar } from '../art/Avatar';
 import { Bar, Chips, Info, Sheet } from '../components/ui';
 import { DeedListEditor } from '../components/DeedEditor';
 import { NudgeSettingsBox } from '../components/AppLinker';

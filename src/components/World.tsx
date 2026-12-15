@@ -19,6 +19,7 @@ import { Bar, Chips, Empty, Info, Sheet, useNow } from './ui';
 import { LootTableSheet } from './Loot';
 import { TOWNS, repRank } from '../town';
 import { BEASTS, BEAST_STEPS } from '../bestiary';
+import { Creature } from '../art/creatures';
 export { TownCard } from './Town';
 
 const hm = (ms: number) => {
@@ -277,7 +278,7 @@ export function DungeonCard() {
         ))}
       </div>
       <div className="boss-row">
-        <span className="boss-icon">{boss ? def.bossEmoji : FLOOR_TEXT[f.kind].icon}</span>
+        {boss ? <span className="boss-art"><Creature name={def.boss} size={92} /></span> : <span className="boss-icon">{FLOOR_TEXT[f.kind].icon}</span>}
         <div className="grow">
           <div className="boss-name">{boss ? def.boss : `Floor ${dg.at + 1}: ${FLOOR_TEXT[f.kind].text(f.need)}`}</div>
           <Bar value={boss ? need - dg.prog : Math.min(dg.prog, need)} max={boss ? bossHp(dg) : need} color={boss ? '#ef4444' : '#a78bfa'} height={12} />
