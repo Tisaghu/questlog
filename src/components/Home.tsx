@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { useStore } from '../store';
 import type { Hero, Task } from '../types';
 import { MATS } from '../crafting';
+import { DecorArt, DecorIcon } from '../art/DecorArt';
 import { MatAmt, MatArt } from '../art/MatArt';
 import { petStage } from '../pets';
 import {
@@ -303,7 +304,7 @@ export function HomeScene({ onPick }: { onPick: (id: BuildingId) => void }) {
       <Sky hour={hour} />
       {DECOR.filter((d) => d.has(hero) && !hide.has(d.id)).map((d) => {
         const s = DECOR_SPOT[d.id];
-        return <E key={d.id} p={s} s={s.s ?? 16} c={d.emoji} />;
+        return <DecorArt key={d.id} id={d.id} x={s.x} y={s.y} s={(s.s ?? 16) * 1.15} fallback={d.emoji} />;
       })}
       {order.map((id) => (
         <g key={id} className="home-bld" onClick={() => (haptic.tap(), onPick(id))}>
@@ -447,7 +448,7 @@ function BuildingSheet({ id, onClose }: { id: BuildingId; onClose: () => void })
               const shown = has && !(home.hide ?? []).includes(d.id);
               return (
                 <div key={d.id} className={`shop-item ${has ? '' : 'locked'}`}>
-                  <span className="codex-icon">{has ? d.emoji : '❔'}</span>
+                  <span className="codex-icon">{has ? <DecorIcon id={d.id} size={34} fallback={d.emoji} /> : '❔'}</span>
                   <div className="grow">
                     <b>{d.name}</b>
                     <div className="small muted">{has ? 'Earned' : d.how}</div>

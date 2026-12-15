@@ -15,6 +15,8 @@ import { ItemIcon } from './ItemArt';
 import { ALL_LOOT } from '../bossloot';
 import { styleColor } from '../game';
 import { styleOf } from './kit';
+import { DecorIcon } from './DecorArt';
+import { DECOR } from '../homestead';
 import { NpcArt } from './Portrait';
 import { townOf } from '../town';
 
@@ -73,6 +75,18 @@ function Lab() {
             </div>
           );
         })}
+      </div>
+    );
+  }
+  if (view === 'decor') {
+    return (
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        {DECOR.map((d) => (
+          <div className="cell" key={d.id} style={{ background: '#4ade80' }}>
+            <DecorIcon id={d.id} size={size} fallback={d.emoji} />
+            <b>{d.name}</b>
+          </div>
+        ))}
       </div>
     );
   }
