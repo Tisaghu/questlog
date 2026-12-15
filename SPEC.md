@@ -454,3 +454,12 @@ Hero tab has 3 sub-tabs: 🛡️ Hero · 🗺️ World · 🎒 Items. The nav ba
 - **The Chronicle** (World → Town): a book with one chapter per zone. A zone's history opens when you reach it; each story boss's tale opens when you beat it.
 - **Art:** treasure chests; a landscape vista for each zone (zone card, world map, Chronicle); dungeon bosses and adventure monsters drawn; top-tier (15+) heroes get a rune halo, a light pillar and orbiting shards.
 - **Ascension** still opens at level 150; going on to 200 is optional.
+- **Named shapes for every class:** mage hats (crown band, straight, zig-zag, drooping, curled, feather, moon), druid crowns (ram horns, flower crown, leaf fan), rogue hoods (ears, metal mask, long tail, feather) and rogue blades (kris, cleaver, leaf, serrated, stiletto, curved, hooked); named tomes raise their sigil above the pages.
+- **New land discovered:** reaching a zone's level shows its vista, blurb and monsters, with a button to travel there.
+- **Weekly invasion:** each week one unlocked land (not the first) is invaded: double materials there and +20% rare-elite chance. Shown on the zone card and the adventure board.
+- **Act finales:** beating the Excuse King (end of Act I) and Your Old Self (end of Act II) shows an epilogue and gives an Epic Chest.
+- **Six new hatchable pets** (raven, lynx, moonhound, koi, kirin, leviathan calf), all drawn.
+- **New titles:** Grand Loremaster, Elite Hunter, Bane of Champions, Chronicler, Keeper of the Chronicle, Beloved of the Realm, Reborn. Loremaster stays earned as monsters are added (it asks for 36 kinds).
+- **Collection book:** each land's original uniques page keeps its size; the new uniques get their own "Arms of …" page; collection milestones go up to 400.
+- **Homestead decor** for Act II: wreck anchor, giant hourglass, heart-tree sapling, storyteller's lectern, elite trophy and sunstone.
+- **Epic Quest bosses and trophies** are drawn creatures (behemoth, hydra, colossus, leviathan, wyrm, golem, titan, chimera, kraken).

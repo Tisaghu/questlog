@@ -382,13 +382,37 @@ function quiver(x: X): ReactNode {
 // ============================================================================================
 // one-handed weapons drawn in a local frame (origin = fist, blade up = -y)
 // ============================================================================================
+/** named rogue blades, base at y -7 and point at -len: 1 kris, 2 cleaver, 3 leaf, 4 serrated, 5 stiletto, 6 sickle-curve, 7 hooked */
+function daggerProfile(style: number, wd: number, len: number): string {
+  const n = 18;
+  const R: string[] = [];
+  const L: string[] = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    const y = -7 - u * (len - 7);
+    const taper = u > 0.75 ? (1 - u) / 0.25 : 1;
+    let hw = wd * taper;
+    let bend = 0;
+    if (style === 1) bend = Math.sin(u * Math.PI * 5) * wd * 0.45;
+    if (style === 2) hw = wd * 1.6 * (u > 0.85 ? (1 - u) / 0.15 : 1);
+    if (style === 3) hw = wd * (0.7 + 0.7 * Math.sin(Math.min(1, u / 0.9) * Math.PI * 0.9)) * (u > 0.9 ? (1 - u) / 0.1 : 1);
+    if (style === 5) hw = wd * 0.55 * (u > 0.4 ? (1 - u) / 0.6 : 1);
+    if (style === 6) bend = u * u * wd * 2.2;
+    if (style === 7) bend = u > 0.8 ? -((u - 0.8) / 0.2) * wd * 1.8 : 0;
+    const tooth = style === 4 && i % 2 === 1 && u < 0.75 ? 2 : 0;
+    R.push(`${f1(bend + hw + tooth)} ${f1(y)}`);
+    L.push(`${f1(bend - hw)} ${f1(y)}`);
+  }
+  return `M${R.join(' L')} L${L.reverse().join(' L')}Z`;
+}
+
 function bladeAt(x: X, w: G, f: Fn, len: number, wd: number, kind: 'dagger' | 'short'): ReactNode {
   const { a } = x;
   const t = w.t;
   const glow = glowOf(x, w);
   const H = (d: string) => xf(d, f);
   const curve = kind === 'dagger' && t >= 6 ? 4 : 0;
-  const blade = `M${-wd} -7 L${wd} -7 L${wd + curve * 0.3} ${-len * 0.6} Q${wd * 0.6 + curve} ${-len * 0.9} 0 ${-len} Q${-wd * 0.4} ${-len * 0.8} ${-wd} ${-len * 0.55}Z`;
+  const blade = w.style && w.style <= 7 ? daggerProfile(w.style, wd, len) : `M${-wd} -7 L${wd} -7 L${wd + curve * 0.3} ${-len * 0.6} Q${wd * 0.6 + curve} ${-len * 0.9} 0 ${-len} Q${-wd * 0.4} ${-len * 0.8} ${-wd} ${-len * 0.55}Z`;
   const gw = wd + 5 + Math.min(4, t * 0.3);
   return (
     <g>
