@@ -1,4 +1,6 @@
 // Homestead tab: a drawn little village that grows as you build, plus building sheets, trophies, decor and Epic Quests.
+import { CreatureIcon } from '../art/CreatureIcon';
+import { hasCreature } from '../art/creatures';
 import { useState, type ReactNode } from 'react';
 import { useStore } from '../store';
 import type { Hero, Task } from '../types';
@@ -467,7 +469,7 @@ function Trophies({ hero }: { hero: Hero }) {
       <div className="shop-list">
         {list.map((t, i) => (
           <div key={t.id} className={`shop-item ${i < slots ? '' : 'locked'}`}>
-            <span className="codex-icon">{t.icon}</span>
+            <span className="codex-icon">{hasCreature(trophyArt(t)) ? <CreatureIcon name={trophyArt(t)} size={40} fallback={t.icon} /> : t.icon}</span>
             <div className="grow">
               <b>{t.name}</b>
               <div className="small muted">
@@ -514,7 +516,7 @@ export function EpicQuestsCard() {
         const r = epicReward(Math.max(EPIC_MIN_SUBTASKS, k.length), t.difficulty, hero.level);
         return (
           <div key={t.id} className="epic-row">
-            <span className="epic-icon">{t.epic!.icon}</span>
+            <span className="epic-icon"><CreatureIcon name={t.epic!.name.split(' ').pop()!} size={52} fallback={t.epic!.icon} /></span>
             <div className="grow">
               <b>{t.epic!.name}</b>
               <Bar value={k.length - done} max={k.length} color="#ef4444" height={8} />
@@ -528,3 +530,6 @@ export function EpicQuestsCard() {
     </div>
   );
 }
+
+/** the creature drawn for a trophy: the boss itself, or the kind of beast an Epic Quest became */
+const trophyArt = (t: { kind: string; name: string }) => (t.kind === 'boss' ? t.name : t.name.split(' ').pop()!);

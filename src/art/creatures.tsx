@@ -870,6 +870,16 @@ const A: Record<Arche, (c: C) => ReactNode> = {
 // who is who
 // =============================================================================================
 export const CREATURES: Record<string, Spec> = {
+  // ---- Epic Quest bosses (named after your own big projects) ----
+  Behemoth: { k: 'brute', c: '#7a3a2a', g: '#fca5a5', f: ['fur', 'tusks'] },
+  Hydra: { k: 'wyrm', c: '#2f6b3a', g: '#fde047', f: ['crest', 'fins'] },
+  Colossus: { k: 'golem', c: '#5a5560', g: '#fbbf24', f: ['visor'] },
+  Leviathan: { k: 'whale', c: '#1e4a6b', g: '#67e8f9', f: ['storm'] },
+  Wyrm: { k: 'wyrm', c: '#7a2a2a', g: '#fb923c', f: ['crest'] },
+  Golem: { k: 'golem', c: '#4a4640', g: '#a3e635', f: ['crystal'] },
+  Titan: { k: 'golem', c: '#6b7280', g: '#e0f2fe', f: ['lightning', 'cloud'] },
+  Chimera: { k: 'beast', c: '#9a6a2a', g: '#fb923c', f: ['crown'] },
+  Kraken: { k: 'kraken', c: '#5a1f4a', g: '#f472b6' },
   // ---- fourth monsters of every zone ----
   'Couch Beetles': { k: 'beetle', c: '#5b4a3a', g: '#bef264' },
   'Inkjellies': { k: 'jelly', c: '#1e3a8a', g: '#7dd3fc' },
@@ -1023,6 +1033,9 @@ export const CREATURES: Record<string, Spec> = {
 };
 
 /** a monster or boss portrait; name is a boss or mob name; falls back to a generic wraith */
+/** whether a name has its own drawn creature (others fall back to a generic wraith) */
+export const hasCreature = (name: string) => !!CREATURES[name.replace(/\s+(II|III|IV|V|VI|∞)$/, '')];
+
 export function Creature({ name, size = 96, color, ring = true }: { name: string; size?: number; color?: string; ring?: boolean }) {
   const a = useArt();
   const base = name.replace(/\s+(II|III|IV|V|VI|∞)$/, '');
