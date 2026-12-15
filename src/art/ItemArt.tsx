@@ -278,6 +278,13 @@ function ItemFig({ sp }: { sp: IconSpec }) {
     treePts(node, pts);
     treePts(fx, pts);
     if (pts.length < 2) pts.push([100, 100], [140, 200]);
+    // long pole weapons: frame the head and the top of the shaft, and let the rest run off the edge
+    if (vs === 'weapon' && x.grip === 'side') {
+      const [, yy0, , yy1] = boxOf(pts);
+      const cut = yy0 + (yy1 - yy0) * 0.55;
+      const top = pts.filter(([, py]) => py <= cut);
+      if (top.length >= 2) pts.splice(0, pts.length, ...top);
+    }
     const [x0, y0, x1, y1] = boxOf(pts);
     const w = x1 - x0, h = y1 - y0;
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;

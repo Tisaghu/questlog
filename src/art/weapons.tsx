@@ -1057,12 +1057,22 @@ function scythe(x: X, w: G, hx: number, hy: number): ReactNode {
       ? `M${hx} ${top + 4} Q${hx + L * 0.6} ${top - 16} ${hx + L} ${top + 8} Q${hx + L * 0.6} ${top - 2} ${hx} ${top + 12}Z M${hx} ${top + 4} Q${hx + L * 0.5} ${top - 12} ${hx + L * 0.8} ${top + 6} Q${hx + L * 0.5} ${top - 2} ${hx} ${top + 12}Z`
       : st === 2 // serrated
         ? `M${hx} ${top} Q${hx + L * 0.6} ${top - 20} ${hx + L} ${top + 10} L${hx + L * 0.8} ${top + 4} L${hx + L * 0.7} ${top + 8} L${hx + L * 0.55} ${top + 2} L${hx + L * 0.45} ${top + 7} L${hx + L * 0.3} ${top + 2} Q${hx + L * 0.15} ${top + 4} ${hx} ${top + 10}Z`
-        : `M${hx} ${top} Q${hx + L * 0.6} ${top - 20} ${hx + L} ${top + 10} Q${hx + L * 0.6} ${top - 4} ${hx} ${top + 10}Z`;
+        : st === 5 // a hooked tip that curls back
+          ? `M${hx} ${top} Q${hx + L * 0.6} ${top - 22} ${hx + L} ${top + 4} Q${hx + L + 4} ${top + 16} ${hx + L - 8} ${top + 18} Q${hx + L - 4} ${top + 8} ${hx + L * 0.7} ${top + 2} Q${hx + L * 0.4} ${top - 2} ${hx} ${top + 10}Z`
+          : st === 6 // a broad crescent
+            ? `M${hx} ${top - 4} Q${hx + L * 0.5} ${top - 30} ${hx + L} ${top + 14} Q${hx + L * 0.55} ${top - 6} ${hx} ${top + 14}Z`
+            : st === 7 // a bone blade with notches along the spine
+              ? `M${hx} ${top} L${hx + L * 0.2} ${top - 8} L${hx + L * 0.25} ${top - 4} L${hx + L * 0.45} ${top - 12} L${hx + L * 0.5} ${top - 7} L${hx + L * 0.7} ${top - 10} L${hx + L * 0.75} ${top - 4} L${hx + L} ${top + 10} Q${hx + L * 0.6} ${top - 4} ${hx} ${top + 10}Z`
+              : st === 8 // a wavy flame blade
+                ? `M${hx} ${top} Q${hx + L * 0.2} ${top - 14} ${hx + L * 0.35} ${top - 8} Q${hx + L * 0.5} ${top - 20} ${hx + L * 0.65} ${top - 10} Q${hx + L * 0.85} ${top - 16} ${hx + L} ${top + 10} Q${hx + L * 0.6} ${top - 4} ${hx} ${top + 10}Z`
+                : `M${hx} ${top} Q${hx + L * 0.6} ${top - 20} ${hx + L} ${top + 10} Q${hx + L * 0.6} ${top - 4} ${hx} ${top + 10}Z`;
+  const bladeMat = st === 7 ? ({ name: 'bones', c: ['#3b3226', '#a8a08a', '#ece4cf', '#ffffff'], tex: 'hammer', band: 0 } as Material) : w.m;
   return (
     <g>
       {pole(x, w, hx, top - 6, st === 4 ? w.m : tierMat(0), true)}
+      {st === 5 && <S a={a} d={`M${hx} ${top + 4} L${hx - 14} ${top - 8} L${hx - 2} ${top + 12}Z`} m={w.m} sw={0.7} />}
       {st === 4 && <path d={`M${hx - 2} ${top + 20} Q${hx - 8} ${top + 40} ${hx + 6} ${top + 60} Q${hx - 8} ${top + 80} ${hx + 4} ${top + 100}`} stroke="#3f6212" strokeWidth="1.6" fill="none" />}
-      <S a={a} d={blade} m={w.m} />
+      <S a={a} d={blade} m={bladeMat} />
       <Edge a={a} d={`M${hx + 4} ${top - 2} Q${hx + L * 0.6} ${top - 18} ${hx + L + 2} ${top + 8}`} w={1} />
       <S a={a} d={`M${hx - 4} ${top - 2} L${hx + 4} ${top - 2} L${hx + 4} ${top + 14} L${hx - 4} ${top + 14}Z`} m={accent(w)} sw={0.7} />
       {t >= 6 && gl(x, <path d={`M${hx + 6} ${top + 4} Q${hx + L * 0.6} ${top - 12} ${hx + L + 6} ${top + 8}`} stroke={glow} strokeWidth="1" fill="none" filter={a.url('glow')} />)}
