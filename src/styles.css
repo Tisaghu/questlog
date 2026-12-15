@@ -620,7 +620,7 @@ main { padding: 0 12px; }
 
 .bounty-card h3, .chest-card h3, .shadow-card h3 { margin: 0; }
 .bounty { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid #ffffff0d; }
-.bounty-emoji { font-size: 22px; width: 28px; text-align: center; }
+.bounty-emoji { font-size: 22px; width: 30px; text-align: center; line-height: 0; }
 .bounty-text { font-weight: 600; font-size: 14px; margin-bottom: 3px; }
 .bounty.done { opacity: 0.5; }
 .bounty.ready .bounty-text { color: #fbbf24; }

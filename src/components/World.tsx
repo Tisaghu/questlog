@@ -29,6 +29,7 @@ import { BEASTS, BEAST_STEPS } from '../bestiary';
 import { Creature } from '../art/creatures';
 import { PetArt } from '../art/pets';
 import { CreatureIcon, PetIcon } from '../art/CreatureIcon';
+import { BountyArt } from '../art/BountyArt';
 export { TownCard } from './Town';
 
 const hm = (ms: number) => {
@@ -66,7 +67,9 @@ export function BountiesCard() {
     const ready = !done && p >= bt.target;
     return (
       <div key={bt.id} className={`bounty ${done ? 'done' : ''} ${ready ? 'ready' : ''}`}>
-        <span className="bounty-emoji">{t.emoji}</span>
+        <span className="bounty-emoji">
+          <BountyArt e={t.emoji} size={30} />
+        </span>
         <div className="grow">
           <div className="bounty-text">{t.text}</div>
           <Bar value={p} max={bt.target} color={done ? '#22c55e' : ready ? '#fbbf24' : '#8b5cf6'} height={5} />
