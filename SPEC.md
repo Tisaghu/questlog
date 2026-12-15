@@ -443,3 +443,14 @@ Hero tab has 3 sub-tabs: 🛡️ Hero · 🗺️ World · 🎒 Items. The nav ba
 - **Gear art:** every item is drawn by the hero renderer (weapons and off-hands on their own, turned diagonally when long; other pieces on a dark mannequin cropped to the slot), with the rarity color as rim light. Rendered once to an image and cached (src/art/ItemArt.tsx). Shown in the equipment grid, bag, armory, looks, item page and drop popups.
 - **Pets** are drawn for every species at three life stages (src/art/pets.tsx). **Gems** are cut stones whose cut improves with quality. **Townsfolk** get generated bust portraits from their name, job and stat (src/art/Portrait.tsx). The bestiary and boss lists use cached monster portraits.
 - **Navigation:** Notes is its own bottom tab again; the bar spreads its tabs across the full width.
+
+## Deeper world (v1.12)
+- **Named gear looks different:** boss loot, set pieces and uniques tint their metal toward a theme color from their name (ember → orange, frost → ice blue, void → magenta…), and get a shape style from their name: shield emblems (chevron, sun, tree, star, crescent, flame, eye, wings), helm ornaments (wings, horns, fins, spikes, plumes), greatsword blades (wavy, broad, leaf, toothed, slim) and staff heads (crescent, prongs, ring, wings, cage, flame, star). Plain shop gear keeps the default look.
+- **36 more uniques** (two per zone) for the slots that had few: weapons, armor, shields, capes and boots.
+- **Level gifts:** every 5 levels a chest (Wooden → Epic as you climb); every 10 an epic item; every 25 a legendary item. The hero page shows the next gift.
+- **Town stories, chapter 2:** every town has 6 more story steps; each chapter ends with an Epic Chest and timber, and chapter 2 adds a unique item from that zone.
+- **Rare elites:** a finished adventure sometimes ends with a named elite (15% patrol, 30% hunt, 55% crusade) for +50% XP and gold, extra materials and a drop one rarity better. New achievements for adventures and elites.
+- **A fourth monster in every zone** (18 new, with lore and art).
+- **The Chronicle** (World → Town): a book with one chapter per zone. A zone's history opens when you reach it; each story boss's tale opens when you beat it.
+- **Art:** treasure chests; a landscape vista for each zone (zone card, world map, Chronicle); dungeon bosses and adventure monsters drawn; top-tier (15+) heroes get a rune halo, a light pillar and orbiting shards.
+- **Ascension** still opens at level 150; going on to 200 is optional.

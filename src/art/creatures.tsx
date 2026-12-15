@@ -870,6 +870,25 @@ const A: Record<Arche, (c: C) => ReactNode> = {
 // who is who
 // =============================================================================================
 export const CREATURES: Record<string, Spec> = {
+  // ---- fourth monsters of every zone ----
+  'Couch Beetles': { k: 'beetle', c: '#5b4a3a', g: '#bef264' },
+  'Inkjellies': { k: 'jelly', c: '#1e3a8a', g: '#7dd3fc' },
+  'Ash Wisps': { k: 'wisp', c: '#7c2d12', g: '#fb923c' },
+  'Frostweb Spiders': { k: 'spider', c: '#5a7fa6', g: '#e0f2fe' },
+  'Ping Bats': { k: 'bat', c: '#8a6a2a', g: '#fde047' },
+  'Whisper Toads': { k: 'toad', c: '#3730a3', g: '#a5b4fc' },
+  'Gale Sharks': { k: 'shark', c: '#3b5f8f', g: '#bae6fd' },
+  'Null Wisps': { k: 'wisp', c: '#701a75', g: '#f0abfc' },
+  'Mirror Crabs': { k: 'crab', c: '#155e75', g: '#a5f3fc' },
+  'Ember Drakelings': { k: 'dragon', c: '#9a3412', g: '#fdba74', f: ['nowings'] },
+  'Starlight Jellies': { k: 'jelly', c: '#4c1d95', g: '#e9d5ff' },
+  'Siege Golems': { k: 'golem', c: '#57534e', g: '#fde047', f: ['visor'] },
+  'Gullwing Harpies': { k: 'bird', c: '#115e59', g: '#99f6e4', f: ['crest'] },
+  'Dust Djinn': { k: 'wisp', c: '#a16207', g: '#fde68a' },
+  'Rootback Toads': { k: 'toad', c: '#3f6212', g: '#d9f99d', f: ['lily'] },
+  'Rivet Spiders': { k: 'spider', c: '#64748b', g: '#e2e8f0', f: ['gears'] },
+  'Pillow Slimes': { k: 'slime', c: '#7c3aed', g: '#ddd6fe', f: ['sleepy'] },
+  'Sunrise Wyrms': { k: 'wyrm', c: '#9f1239', g: '#fecdd3', f: ['crest'] },
   // ---- Act II story bosses ----
   'The Siren of Someday': { k: 'robed', c: '#1f6f6a', g: '#5eead4', f: ['ghost', 'notes'] },
   'Driftwood Colossus': { k: 'golem', c: '#5a4632', g: '#2dd4bf', f: ['pipes'] },
