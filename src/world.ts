@@ -185,7 +185,7 @@ export const zonePower = (z: Zone) => Math.max(6, Math.round(6 * z.level));
 /** how fast you clear monsters in a zone, from your power vs its recommendation (the starting zone is never slow) */
 export function zoneSpeed(power: number, z: Zone) {
   const r = power / zonePower(z);
-  return Math.max(z.id === 0 ? 1 : 0.5, Math.min(1.25, r));
+  return Math.max(z.id === 0 ? 1 : 0.5, overpower(r));
 }
 export function zoneRating(power: number, z: Zone): { label: string; tone: 'easy' | 'even' | 'hard' | 'deadly' } {
   const r = z.id === 0 ? Math.max(1, power / zonePower(z)) : power / zonePower(z);
@@ -203,9 +203,14 @@ export function bossPower(i: number) {
 }
 /** a dungeon boss expects a bit more than its zone */
 export const dungeonBossPower = (zone: number) => Math.round(zonePower(ZONES[zone]) * 1.2);
-/** damage multiplier from your power vs what a boss expects (0.4× when badly under-geared, up to 1.25×; the first zone is never below 1×) */
+/** being stronger than needed always helps: exactly your ratio up to 1.25×, then diminishing returns up to 2× */
+export function overpower(r: number) {
+  if (r <= 1.25) return r;
+  return Math.min(2, 1.25 + 0.4 * Math.log2(r / 1.25));
+}
+/** damage multiplier from your power vs what a boss expects (0.4× when badly under-geared, up to 2× when far stronger; the first zone is never below 1×) */
 export function powerFactor(power: number, need: number, gentle = false) {
-  return Math.max(gentle ? 1 : 0.4, Math.min(1.25, power / need));
+  return Math.max(gentle ? 1 : 0.4, overpower(power / need));
 }
 
 export function mechText(m: Mechanic): string {

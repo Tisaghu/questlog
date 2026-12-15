@@ -16,6 +16,22 @@ export type Goal =
   | { k: 'dmg'; n: number }
   | { k: 'boss'; n: number };
 
+/** what this player actually uses, so a quest never asks for something they can't do */
+export interface PlayStyle {
+  habits: boolean;
+  /** tracked activity time lately */
+  timers: boolean;
+  /** anything logged before 10am lately */
+  mornings: boolean;
+}
+/** swap a goal that needs a feature the player doesn't use for a fair equivalent */
+export function adaptGoal(g: Goal, has: PlayStyle): Goal {
+  if (g.k === 'act' && g.src === 'habit' && !has.habits) return { k: 'act', n: g.n, src: 'deed' };
+  if (g.k === 'act' && g.when === 'morning' && !has.mornings) return { ...g, when: undefined };
+  if (g.k === 'xp' && g.src === 'timer' && !has.timers) return { k: 'xp', n: g.n };
+  return g;
+}
+
 const SRC_WORD: Record<string, [string, string]> = { task: ['quest', 'quests'], habit: ['habit', 'habits'], deed: ['deed', 'deeds'], timer: ['tracked activity', 'tracked activities'] };
 const STAT_WORD: Record<StatKey, string> = { STR: 'STR things (exercise, chores…)', INT: 'INT things (study, reading, work…)', VIT: 'VIT things (sleep, food, health…)', WIS: 'WIS things (mindfulness, planning, people…)' };
 const WHEN_WORD: Record<When, string> = { morning: 'before 10am', night: 'after 9pm', weekend: 'on a weekend', weekday: 'on a weekday' };
@@ -30,7 +46,7 @@ export function goalText(g: Goal): string {
     case 'xp':
       return `Earn ${g.n} XP${g.src ? ` from ${SRC_WORD[g.src][1]}` : ''}`;
     case 'kills':
-      return `Slay ${g.n} monsters in ${ZONES[g.zone].name} (adventures)`;
+      return `Slay ${g.n} monsters in ${ZONES[g.zone].name} or any later land (adventures)`;
     case 'dmg':
       return `Deal ${g.n} damage to bosses`;
     case 'boss':
@@ -62,7 +78,8 @@ export function goalGain(g: Goal, e: QuestEvent, whenOk: (w: When) => boolean): 
       if (!e.xp || (g.src && e.src !== g.src) || e.src === 'note') return 0;
       return e.xp;
     case 'kills':
-      return e.kills && e.killZone === g.zone ? e.kills : 0;
+      // kills in this land or any later one count, so moving on never strands a quest
+      return e.kills && (e.killZone ?? -1) >= g.zone ? e.kills : 0;
     case 'dmg':
       return e.dmg ?? 0;
     case 'boss':
@@ -634,7 +651,7 @@ function mulberry(seed: number) {
 }
 
 /** today's contracts on a town's board (the same all day) */
-export function contractsFor(zone: number, day: string, has: { habits: boolean }): Contract[] {
+export function contractsFor(zone: number, day: string, has: { habits: boolean } & Partial<PlayStyle>): Contract[] {
   const t = townOf(zone);
   const rnd = mulberry(hashId(`${day}-town-${zone}`));
   const out: Contract[] = [];
@@ -646,7 +663,7 @@ export function contractsFor(zone: number, day: string, has: { habits: boolean }
     const free = pool.filter((c) => !used.has(c.split(':')[0]));
     const code = free[Math.floor(rnd() * free.length)];
     used.add(code.split(':')[0]);
-    const g = goal(code, zone);
+    const g = adaptGoal(goal(code, zone), { habits: has.habits, timers: has.timers ?? true, mornings: has.mornings ?? true });
     const kind = code.split(':')[0];
     const pick = (l: string[]) => l[Math.floor(rnd() * l.length)];
     const z = ZONES[Math.min(ZONES.length - 1, zone)];

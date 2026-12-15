@@ -1,7 +1,7 @@
 // Town card (World tab): townsfolk with stories and contracts, your quest log, reputation, quartermaster and bestiary.
 import { PinButton } from './Pin';
 import { useState } from 'react';
-import { useStore } from '../store';
+import { playStyle, useStore } from '../store';
 import type { Hero } from '../types';
 import { RARITY, affixText } from '../gear';
 import { lootById } from '../bossloot';
@@ -33,8 +33,10 @@ export function useTownAlerts() {
 }
 
 function useOffers(zone: number) {
-  const hasHabits = useStore((s) => s.habits.some((x) => !x.archived));
-  return contractsFor(zone, dayKey(), { habits: hasHabits });
+  const habits = useStore((s) => playStyle(s).habits);
+  const timers = useStore((s) => playStyle(s).timers);
+  const mornings = useStore((s) => playStyle(s).mornings);
+  return contractsFor(zone, dayKey(), { habits, timers, mornings });
 }
 
 function RepBar({ hero, zone }: { hero: Hero; zone: number }) {

@@ -29,7 +29,7 @@ import { FLOOR_TEXT, DUNGEON_DAYS, bossHp, dungeonOf, floorNeed, floorProgress, 
 import { newShadow, shadowName, weekScore } from './shadow';
 import { CHESTS, REROLL_BOUNTY, makeDaily, makeWeekly, progress as bountyProgress, type BountyState, type ChestTier, type Counters, type Snapshot } from './bounties';
 import { codexClaimable } from './codex';
-import { MAX_CONTRACTS, REP, REP_RANKS, contractsFor, goalGain, goalText, qmStock, questReward, repRank, townOf, type ActiveQuest, type Contract, type QuestEvent } from './town';
+import { MAX_CONTRACTS, REP, REP_RANKS, adaptGoal, contractsFor, goalGain, goalText, type PlayStyle, qmStock, questReward, repRank, townOf, type ActiveQuest, type Contract, type QuestEvent } from './town';
 import { BEAST_STEPS, BEAST_RANK, beastReward } from './bestiary';
 import { whenActive } from './gear';
 import { BUILDINGS, EPIC_MIN_SUBTASKS, FORGE_FLOOR, JEWELER, MAX_BLEVEL, buildingById, epicName, epicReward, homeOf, pending, upgradeCostB, type BuildingId } from './homestead';
@@ -586,6 +586,15 @@ export function lootUnlocked(h: Hero, l: BossLoot) {
 }
 
 /** actions go to your adventure instead of the boss */
+/** which features this player uses lately (quests and dungeons adapt to it) */
+export function playStyle(s: Pick<Data, 'habits' | 'sessions' | 'running' | 'deedLog' | 'tasks'>, now = Date.now()): PlayStyle {
+  const since = now - 14 * DAY;
+  return {
+    habits: s.habits.some((h) => !h.archived),
+    timers: (s.running?.length ?? 0) > 0 || s.sessions.some((x) => x.end > since),
+    mornings: s.deedLog.some((l) => l.at > since && new Date(l.at).getHours() < 10) || s.tasks.some((t) => !!t.doneAt && t.doneAt > since && new Date(t.doneAt).getHours() < 10),
+  };
+}
 export const advFocus = (h: Hero) => !!h.adventure && h.focus === 'adventure';
 
 /** the story boss you're hitting right now (a re-fight target, or the next story boss) */
@@ -1369,6 +1378,18 @@ export const useStore = create<State>()(
           const h = d.hero;
           const patch: Partial<Data> = {};
           let changed = false;
+          // quests nobody has started that ask for a feature this player doesn't use: swap for a fair equivalent
+          if (h.quests?.length) {
+            const ps = playStyle(s, now);
+            for (const q of h.quests) {
+              if (q.prog > 0) continue;
+              const ng = adaptGoal(q.goal, ps);
+              if (ng !== q.goal) {
+                q.goal = ng;
+                changed = true;
+              }
+            }
+          }
           // bounties: new dailies each day, a new weekly each week
           const day = dayKey(now);
           const week = dayKey(startOfWeek(now));
@@ -1639,9 +1660,10 @@ export const useStore = create<State>()(
           const st = t.story[step];
           const id = `story:${zone}:${step}`;
           if (!st || s.hero.quests?.some((q) => q.id === id)) return;
-          const q: ActiveQuest = { id, zone, npc: st.npc, goal: st.goal, prog: 0, story: true, line: st.ask };
+          const goal = adaptGoal(st.goal, playStyle(s));
+          const q: ActiveQuest = { id, zone, npc: st.npc, goal, prog: 0, story: true, line: st.ask };
           set({ hero: { ...s.hero, quests: [...(s.hero.quests ?? []), q] } });
-          get().toast(`📜 Quest accepted: ${goalText(st.goal)}`, 'good');
+          get().toast(`📜 Quest accepted: ${goalText(goal)}`, 'good');
         },
         acceptContract: (c) => {
           const s = get();
@@ -1816,7 +1838,7 @@ export const useStore = create<State>()(
           if (!(s.hero.keys ?? 0)) return get().toast('You need a 🗝️ Dungeon Key (craft one, or find one in chests)', 'bad');
           const z = currentZone(s.hero);
           const now = Date.now();
-          const floors = makeFloors(z.id, `${now}`, { habits: s.habits.some((h) => !h.archived) }).map((f) => (heroic ? { ...f, need: Math.ceil(f.need * 1.5) } : f));
+          const floors = makeFloors(z.id, `${now}`, playStyle(s)).map((f) => (heroic ? { ...f, need: Math.ceil(f.need * 1.5) } : f));
           set({ hero: { ...s.hero, keys: (s.hero.keys ?? 0) - 1, dungeon: { zone: z.id, floors, at: 0, prog: 0, startedAt: now, expires: now + DUNGEON_DAYS * DAY, lastHit: now, heroic: heroic || undefined } } });
           get().toast(`${z.dungeon.emoji} You enter ${heroic ? 'Heroic ' : ''}${z.dungeon.name}…`, 'good');
         },

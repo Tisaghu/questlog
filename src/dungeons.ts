@@ -47,7 +47,7 @@ function mulberry(seed: number) {
 }
 
 /** floors for a run (4 challenge floors + the boss), sized for the zone */
-export function makeFloors(zone: number, seedKey: string, has: { habits: boolean }): Floor[] {
+export function makeFloors(zone: number, seedKey: string, has: { habits: boolean; timers?: boolean }): Floor[] {
   const rnd = mulberry(hashId(seedKey));
   const z = zone;
   const pool: Floor[] = [
@@ -58,6 +58,8 @@ export function makeFloors(zone: number, seedKey: string, has: { habits: boolean
     { kind: 'deed', need: 6 + Math.floor(z / 2) },
     { kind: 'xp', need: 140 + z * 30 },
   ];
+  // only ask for tracked time from players who track time
+  if (has.timers === false) pool.splice(pool.findIndex((f) => f.kind === 'timer'), 1);
   if (has.habits) pool.push({ kind: 'habit', need: 3 + Math.floor(z / 4) }, { kind: 'habit', need: 5 + Math.floor(z / 3) });
   const floors: Floor[] = [];
   while (floors.length < 4) {

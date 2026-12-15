@@ -13,6 +13,11 @@ import { MIN, addDays, dayKey, startOfDay, startOfWeek, uid } from './time';
 
 export function devHash() {
   const p = new URLSearchParams(location.hash.slice(1));
+  if (p.has('playtest')) {
+    const n = (k: string, d: number) => Number(p.get(k) ?? d);
+    setTimeout(() => import('./playtest').then((m) => m.runPlaytest({ days: n('days', 120), deeds: n('deeds', 6), tasks: n('tasks', 3), cls: (p.get('cls') as never) ?? 'warrior' })), 100);
+    return;
+  }
   const s = useStore.getState();
   if (p.has('seed') && !s.sessions.length) {
     const acts = s.activities;
