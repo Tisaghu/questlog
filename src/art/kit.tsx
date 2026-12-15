@@ -66,6 +66,8 @@ export function tintMat(m: Material, c: string, k = 0.3): Material {
 }
 
 /** named gear: a shape style 1..8 from the item's name (plain gear is 0) */
+/** the named shape of a worn item: set pieces share their set's look; upgrades (+N) don't change it */
+export const itemStyle = (it: { tint?: string; name: string; set?: string }) => (it.tint ? styleOf(it.set ?? it.name.replace(/ \+\d+$/, '')) : 0);
 export function styleOf(name: string): number {
   const n = name.replace(/ \+\d+$/, '');
   let h = 7;

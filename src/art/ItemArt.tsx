@@ -8,7 +8,7 @@ import type { ClassId } from '../classes';
 import type { Item } from '../game';
 import type { Slot } from '../types';
 import { weaponKind } from '../gear';
-import { TIER_MAT, tintMat, styleOf, GhostCtx, GHOST, Lit, MatDefs, clothMat, tierMat, useArt, ellipse, mix, type Material } from './kit';
+import { TIER_MAT, tintMat, itemStyle, GhostCtx, GHOST, Lit, MatDefs, clothMat, tierMat, useArt, ellipse, mix, type Material } from './kit';
 import { gripFor, poseFor, type Cls } from './pose';
 import { type G, type VSlot, type X } from './hero';
 import { figure, type Part } from './Avatar';
@@ -39,7 +39,7 @@ export const iconSpec = (it: Item, cls: ClassId | undefined, rim: string): IconS
   wk: it.wk,
   rim,
   tint: it.tint,
-  style: it.tint ? styleOf(it.name) : 0,
+  style: itemStyle(it),
 });
 
 // ---------------------------------------------------------------------------------------------
