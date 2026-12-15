@@ -476,11 +476,14 @@ Hero tab has 3 sub-tabs: 🛡️ Hero · 🗺️ World · 🎒 Items. The nav ba
 - **New creature bodies:** the clockwork foes are now spindly clock-faced automatons, and the Comfort foes are a sleepy heap of blankets.
 - **Named armor:** body armor gets a device on the chest and a feature for its kind (sashes, stoles, high collars, scale mail, fur mantles, bone necklaces, bandoliers…); half of named armors are also scale, quilted, bark-plated or wrapped. Capes (swallowtail, feathered, flame-cut, fur-mantled, starry, tattered, tasselled, banded), boots (wings, spikes, fur cuffs, buckles, chains) and gloves get named shapes too.
 - **Sets look like sets:** every piece of a set shares one look; upgrading an item (+N) no longer changes its shape.
-- **More drawings in place of emoji:** crafting materials, recipes, pet eggs, chests in reward lines, homestead buildings in the build grid, achievement medals, and your hero facing its Shadow.
+- **Every good drop has its own shape:** Rare, Epic and Legendary drops get a named shape picked from the item itself (it never changes, even when upgraded). Common and Uncommon gear stays plain, so better gear also looks better. Class sets (Warlord, Archmage, Grovewarden, Nightblade) now wear their class color and a shared named look.
+- **Named shoulders and tabards:** named armor gets its own shoulder pieces (stacked lames, spikes, a tall guard, wings, a beast skull, a dome, crystals or a draped mantle), and half of named plate hangs a tabard with its device between the legs.
+- **More drawings in place of emoji:** crafting materials, recipes, pet eggs, chests in reward lines, homestead buildings in the build grid, achievement medals, your hero facing its Shadow, bounty icons, stat icons, monsters in each land's list, faded outlines in empty gear slots, and the class picker (which shows your own hero as each class).
 - **Playtest fixes** (from simulating months of steady play):
   - Story steps and contracts that need habits, tracked time or the morning switch to a fair equivalent for players who don't use those features. A stuck step used to block a town's whole story.
   - Dungeons only ask for tracked time from players who track time (the run used to get stranded and the key lost).
   - Kill quests count kills in their land or any later land.
   - Being stronger than a boss or land needs keeps helping (diminishing returns up to 2×) instead of stopping at 1.25×, so gear upgrades always matter.
   - The first three story bosses are lighter, so a new hero can win on day one.
+  - **Long fights wear the boss down:** from the 4th day on the same story boss, you deal +15% more damage each day, up to double. Light players no longer stall on one boss for 10+ days; quick players never see it.
   - The Shadow card says how much light you still need instead of "It's winning".
