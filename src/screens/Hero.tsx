@@ -23,6 +23,7 @@ import { EpicQuestsCard, HomeCard } from '../components/Home';
 import { BossCard } from '../components/Loot';
 import { BountiesCard, ChestsCard, CraftingCard, DungeonCard, MasteryCard, PetBuddy, PetsCard, ShadowCard, TitlePicker, ZoneCard } from '../components/World';
 import { GearIcon } from '../art/ItemArt';
+import { nextLevelGift } from '../game';
 
 function AvatarGallery() {
   const hero = useStore((s) => s.hero);
@@ -112,6 +113,11 @@ export function HeroScreen() {
             </span>
           </div>
           <Bar value={hero.xp} max={xpToNext(hero.level)} color="linear-gradient(90deg,#8b5cf6,#ec4899)" height={10} />
+          {nextLevelGift(hero.level) && (
+            <div className="next-gift">
+              🎁 Level {nextLevelGift(hero.level)!.at}: {nextLevelGift(hero.level)!.text}
+            </div>
+          )}
           <div className="bar-label">
             <span>❤️ HP</span>
             <span>

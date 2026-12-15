@@ -954,6 +954,15 @@ function levelLoop(d: Draft) {
       else if (evolved) skills.push(`🌟 ${skillName(sk, r - 1)} evolved into ${skillIcon(sk, r)} ${skillName(sk, r)}!`);
       else skills.push(`⬆️ ${skillIcon(sk, r)} ${skillName(sk, r)} → rank ${r}`);
     }
+    // milestone gifts: every 5 levels a chest, every 10 a guaranteed epic, every 25 a guaranteed legendary
+    if (h.level % 5 === 0) {
+      const ct = h.level >= 100 ? 3 : h.level >= 50 ? 2 : h.level >= 20 ? 1 : 0;
+      const tier = (h.level % 25 === 0 ? Math.min(3, ct + 1) : ct) as ChestTier;
+      h.chests = addChest(h.chests, tier);
+      skills.push(`🎁 Level gift: ${CHESTS[tier].emoji} ${CHESTS[tier].name}`);
+    }
+    if (h.level % 25 === 0) skills.push(`👑 Level gift: ${addGear(d, rollDrop(h, { floor: 'legendary' }), false, 'Level ' + h.level).name}`);
+    else if (h.level % 10 === 0) skills.push(`★ Level gift: ${addGear(d, rollDrop(h, { floor: 'epic' }), false, 'Level ' + h.level).name}`);
     d.events.push({ kind: 'levelup', level: h.level, title: titleFor(h.level), skills });
   }
 }

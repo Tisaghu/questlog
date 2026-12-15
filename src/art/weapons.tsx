@@ -11,6 +11,31 @@ const shaftOf = (w: G) => (w.t >= 8 ? w.m : WOOD);
 // ============================================================================================
 // planted weapons (warrior / classless with greatsword, axe, hammer): standing on the ground in front
 // ============================================================================================
+/** named greatswords: 1 flamberge, 2 broad, 3 leaf, 4 serrated, 5 slim (point down, centered on x 120) */
+function bladeProfile(style: number, bw: number, top: number, tip: number): string {
+  const L = tip - top;
+  const n = 28;
+  const half = (u: number) => {
+    const taper = u > 0.86 ? (1 - u) / 0.14 : 1;
+    if (style === 1) return bw * (1 + 0.32 * Math.sin(u * Math.PI * 9)) * taper;
+    if (style === 2) return bw * 1.45 * (u > 0.8 ? (1 - u) / 0.2 : 1);
+    if (style === 3) return bw * (0.85 + 0.55 * Math.sin(Math.min(1, u / 0.85) * Math.PI * 0.85)) * taper;
+    if (style === 5) return bw * 0.72 * (u > 0.7 ? (1 - u) / 0.3 : 1);
+    return bw * taper;
+  };
+  const right: string[] = [];
+  const left: string[] = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    const y = top + u * L;
+    const hw = half(u);
+    const tooth = style === 4 && i % 2 === 1 && u < 0.85 ? 2.4 : 0;
+    right.push(`${f1(120 + hw + tooth)} ${f1(y)}`);
+    left.push(`${f1(120 - hw)} ${f1(y)}`);
+  }
+  return `M${right.join(' L')} L120 ${tip} L${left.reverse().join(' L')}Z`;
+}
+
 function greatsword(x: X, w: G, hy: number): ReactNode {
   const { a } = x;
   const t = w.t;
@@ -20,7 +45,7 @@ function greatsword(x: X, w: G, hy: number): ReactNode {
   const bTop = g0 + 8;
   const tip = 352;
   const flare = t >= 10 ? 3 : 0;
-  const blade = `M${120 - bw - flare} ${bTop} L${120 + bw + flare} ${bTop} L${120 + bw} ${bTop + 16} L${120 + bw - 0.6} ${tip - 16} L120 ${tip} L${120 - bw + 0.6} ${tip - 16} L${120 - bw} ${bTop + 16}Z`;
+  const blade = w.style && w.style <= 5 ? bladeProfile(w.style, bw, bTop, tip) : `M${120 - bw - flare} ${bTop} L${120 + bw + flare} ${bTop} L${120 + bw} ${bTop + 16} L${120 + bw - 0.6} ${tip - 16} L120 ${tip} L${120 - bw + 0.6} ${tip - 16} L${120 - bw} ${bTop + 16}Z`;
   const gw = 20 + Math.min(10, t * 0.9);
   const guard =
     t >= 8
@@ -492,6 +517,35 @@ export function backGear(x: X): ReactNode {
 // ============================================================================================
 // off-hands
 // ============================================================================================
+/** heraldic devices for named shields, centered on (cx, cy), about r across */
+function emblemD(style: number, cx: number, cy: number, r: number): string {
+  const p = (u: number, v: number) => `${f1(cx + u * r)} ${f1(cy + v * r)}`;
+  switch (style) {
+    case 1: // chevron
+      return `M${p(-0.9, 0.2)} L${p(0, -0.6)} L${p(0.9, 0.2)} L${p(0.9, 0.6)} L${p(0, -0.2)} L${p(-0.9, 0.6)}Z`;
+    case 2: // sun
+      return Array.from({ length: 8 }, (_, i) => {
+        const a1 = (i / 8) * Math.PI * 2, a2 = a1 + Math.PI / 8, a3 = a1 + Math.PI / 4;
+        return `${i ? 'L' : 'M'}${p(Math.cos(a1) * 0.95, Math.sin(a1) * 0.95)} L${p(Math.cos(a2) * 0.5, Math.sin(a2) * 0.5)} L${p(Math.cos(a3) * 0.95, Math.sin(a3) * 0.95)}`;
+      }).join(' ') + 'Z';
+    case 3: // tree
+      return `M${p(-0.12, 0.9)} L${p(-0.12, 0.2)} L${p(-0.7, 0.3)} L${p(-0.2, -0.1)} L${p(-0.6, -0.15)} L${p(0, -0.9)} L${p(0.6, -0.15)} L${p(0.2, -0.1)} L${p(0.7, 0.3)} L${p(0.12, 0.2)} L${p(0.12, 0.9)}Z`;
+    case 4: // star
+      return Array.from({ length: 10 }, (_, i) => {
+        const an = (i / 10) * Math.PI * 2 - Math.PI / 2, rr = i % 2 ? 0.4 : 0.95;
+        return `${i ? 'L' : 'M'}${p(Math.cos(an) * rr, Math.sin(an) * rr)}`;
+      }).join(' ') + 'Z';
+    case 5: // crescent
+      return `M${p(0.2, -0.9)} Q${p(-1.1, -0.6)} ${p(-0.7, 0.5)} Q${p(-0.2, 1.1)} ${p(0.5, 0.7)} Q${p(-0.4, 0.6)} ${p(-0.4, -0.1)} Q${p(-0.3, -0.7)} ${p(0.2, -0.9)}Z`;
+    case 6: // flame
+      return `M${p(0, -1)} Q${p(0.7, -0.3)} ${p(0.55, 0.4)} Q${p(0.4, 0.95)} ${p(0, 0.95)} Q${p(-0.45, 0.95)} ${p(-0.55, 0.4)} Q${p(-0.6, -0.1)} ${p(-0.2, -0.35)} Q${p(-0.1, 0)} ${p(0.1, -0.1)} Q${p(0.25, -0.5)} ${p(0, -1)}Z`;
+    case 7: // eye
+      return `M${p(-1, 0)} Q${p(0, -0.85)} ${p(1, 0)} Q${p(0, 0.85)} ${p(-1, 0)}Z M${p(-0.3, 0)} Q${p(-0.3, 0.3)} ${p(0, 0.3)} Q${p(0.3, 0.3)} ${p(0.3, 0)} Q${p(0.3, -0.3)} ${p(0, -0.3)} Q${p(-0.3, -0.3)} ${p(-0.3, 0)}Z`;
+    default: // wings
+      return `M${p(0, 0.5)} Q${p(-0.4, -0.1)} ${p(-1, -0.5)} Q${p(-0.8, 0.1)} ${p(-0.9, 0.2)} Q${p(-0.5, 0.3)} ${p(-0.6, 0.5)} Q${p(-0.3, 0.5)} ${p(0, 0.8)} Q${p(0.3, 0.5)} ${p(0.6, 0.5)} Q${p(0.5, 0.3)} ${p(0.9, 0.2)} Q${p(0.8, 0.1)} ${p(1, -0.5)} Q${p(0.4, -0.1)} ${p(0, 0.5)}Z`;
+  }
+}
+
 export function offhand(x: X): ReactNode {
   const { a, j, k } = x;
   const s = x.g.shield;
@@ -592,8 +646,12 @@ export function offhand(x: X): ReactNode {
       <S a={a} d={d} m={s.m} sw={1.3} />
       <path d={inner} fill={fieldC} opacity="0.35" />
       <path d={inner} fill="none" stroke={a.url('m-' + acc.name)} strokeWidth="2.2" />
-      {/* cross / emblem */}
-      <path d={`M${cx} ${top + 10} L${cx} ${top + h - 16} M${cx - wd * 0.6} ${top + h * 0.3} L${cx + wd * 0.6} ${top + h * 0.3}`} stroke={a.url('m-' + acc.name)} strokeWidth={kite ? 4 : 3.4} strokeLinecap="round" />
+      {/* cross / emblem (named shields carry their own device) */}
+      {s.style ? (
+        <S a={a} d={emblemD(s.style, cx, top + h * 0.36, kite ? 13 : 11)} m={acc} sw={0.9} />
+      ) : (
+        <path d={`M${cx} ${top + 10} L${cx} ${top + h - 16} M${cx - wd * 0.6} ${top + h * 0.3} L${cx + wd * 0.6} ${top + h * 0.3}`} stroke={a.url('m-' + acc.name)} strokeWidth={kite ? 4 : 3.4} strokeLinecap="round" />
+      )}
       <path d={`M${cx} ${top + 10} L${cx} ${top + h - 16} M${cx - wd * 0.6} ${top + h * 0.3} L${cx + wd * 0.6} ${top + h * 0.3}`} stroke={BLK} strokeWidth="0.6" opacity="0.6" />
       <Edge a={a} d={`M${cx + wd - 2} ${top + 2} Q${cx + wd} ${top + h * 0.45} ${cx + 4} ${top + h - 4}`} w={1.6} />
       <Rivets a={a} pts={[[cx - wd + 5, top + 4], [cx + wd - 5, top + 4], [cx, top + h - 7]]} r={1.3} />

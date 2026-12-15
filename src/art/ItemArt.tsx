@@ -8,7 +8,7 @@ import type { ClassId } from '../classes';
 import type { Item } from '../game';
 import type { Slot } from '../types';
 import { weaponKind } from '../gear';
-import { TIER_MAT, GhostCtx, GHOST, Lit, MatDefs, clothMat, tierMat, useArt, ellipse, mix, type Material } from './kit';
+import { TIER_MAT, tintMat, styleOf, GhostCtx, GHOST, Lit, MatDefs, clothMat, tierMat, useArt, ellipse, mix, type Material } from './kit';
 import { gripFor, poseFor, type Cls } from './pose';
 import { type G, type VSlot, type X } from './hero';
 import { figure, type Part } from './Avatar';
@@ -25,6 +25,9 @@ export interface IconSpec {
   wk?: number;
   /** rim light (rarity color) */
   rim: string;
+  /** named gear: metal tint */
+  tint?: string;
+  style?: number;
 }
 
 export const iconSpec = (it: Item, cls: ClassId | undefined, rim: string): IconSpec => ({
@@ -35,6 +38,8 @@ export const iconSpec = (it: Item, cls: ClassId | undefined, rim: string): IconS
   glow: it.glow,
   wk: it.wk,
   rim,
+  tint: it.tint,
+  style: it.tint ? styleOf(it.name) : 0,
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -99,7 +104,7 @@ function buildX(a: X['a'], sp: IconSpec): X {
   const g = Object.fromEntries(
     VSLOTS.map((s) => {
       const on = s === vs;
-      const p: G = on ? { t: sp.tier, m: tierMat(sp.tier), f: clothMat(sp.color, sp.tier), glow: sp.glow, on: true, jewel: sp.color } : { t: 0, m: GHOST, f: GHOST, on: false };
+      const p: G = on ? { t: sp.tier, m: sp.tint ? tintMat(tierMat(sp.tier), sp.tint) : tierMat(sp.tier), f: clothMat(sp.color, sp.tier), glow: sp.glow, on: true, jewel: sp.color, style: sp.style } : { t: 0, m: GHOST, f: GHOST, on: false };
       return [s, p];
     }),
   ) as Record<VSlot, G>;
@@ -147,7 +152,7 @@ function crop(x: X, slot: VSlot): Box {
 
 function Ring({ sp }: { sp: IconSpec }) {
   const a = useArt();
-  const m = tierMat(sp.tier);
+  const m = sp.tint ? tintMat(tierMat(sp.tier), sp.tint, 0.4) : tierMat(sp.tier);
   const gem: Material = { name: 'gem' + sp.color.slice(1), c: ['#05040a', sp.color, sp.color, '#ffffff'], tex: 'crystal', band: 0 };
   const t = sp.tier;
   return (
@@ -234,7 +239,7 @@ function ItemFig({ sp }: { sp: IconSpec }) {
 }
 
 const cache = new Map<string, string>();
-const keyOf = (sp: IconSpec) => [sp.slot === 'ring' ? 'ring' : sp.slot, sp.slot === 'ring' ? '' : (sp.cls ?? 'none'), sp.tier, sp.color, sp.glow ?? '', sp.slot === 'weapon' ? (sp.wk ?? 0) : '', sp.rim].join('|');
+const keyOf = (sp: IconSpec) => [sp.slot === 'ring' ? 'ring' : sp.slot, sp.slot === 'ring' ? '' : (sp.cls ?? 'none'), sp.tier, sp.color, sp.glow ?? '', sp.slot === 'weapon' ? (sp.wk ?? 0) : '', sp.rim, sp.tint ?? '', sp.style ?? 0].join('|');
 
 /** render an art element once to an SVG data URL and cache it by key */
 export function svgUrl(key: string, el: () => ReactElement): string {

@@ -1,3 +1,6 @@
+import { ZoneScene } from './ZoneScene';
+import { ZONES } from '../world';
+import { ChestArt } from './ChestArt';
 // Dev-only gallery of the hero art: open /artlab.html#tiers, #weapons, #stats, #mix
 import { createRoot } from 'react-dom/client';
 import type { Hero, Slot } from '../types';
@@ -7,6 +10,9 @@ import { Avatar } from './Avatar';
 import { CREATURES, Creature } from './creatures';
 import { PetArt, PET_ART_IDS } from './pets';
 import { ItemIcon } from './ItemArt';
+import { ALL_LOOT } from '../bossloot';
+import { styleColor } from '../game';
+import { styleOf } from './kit';
 import { NpcArt } from './Portrait';
 import { townOf } from '../town';
 
@@ -57,6 +63,47 @@ function Lab() {
           <div className="cell" key={t}>
             <Avatar hero={hero(c, t)} size={size} />
             <b>t{t}</b>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (view.startsWith('named')) {
+    const cls = (view.split('-')[1] || 'warrior') as ClassId;
+    const list = ALL_LOOT.filter((l) => ['weapon', 'shield', 'helmet'].includes(l.slot)).slice(0, 60);
+    return (
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        {list.map((l) => {
+          const c = styleColor(l.name) ?? '#8a7a9a';
+          const z = l.from.kind === 'story' ? Math.floor(l.from.i / 3) : l.from.i;
+          return (
+            <div className="cell" key={l.id} style={{ width: size + 8 }}>
+              <ItemIcon spec={{ slot: l.slot, cls, tier: Math.min(20, z + 2), color: c, tint: c, glow: z >= 6 ? c : undefined, wk: 0, rim: l.rare ? '#f59e0b' : '#a855f7', style: styleOf(l.name) }} size={size} />
+              <b>{l.name}</b>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+  if (view.startsWith('zones')) {
+    return (
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        {ZONES.map((z) => (
+          <div className="cell" key={z.id} style={{ width: 340 }}>
+            <ZoneScene zone={z.id} color={z.color} height={100} />
+            <b>{z.name}</b>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (view.startsWith('chests')) {
+    return (
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        {[0, 1, 2, 3, 0, 1, 2, 3].map((t, i) => (
+          <div className="cell" key={i} style={{ width: size + 8 }}>
+            <ChestArt tier={t} size={size} open={i >= 4} />
           </div>
         ))}
       </div>

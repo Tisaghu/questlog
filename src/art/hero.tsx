@@ -15,6 +15,8 @@ export interface G {
   on: boolean;
   /** jewel color (amulets) */
   jewel?: string;
+  /** named gear shape style 1..8 (0 = plain) */
+  style?: number;
 }
 export interface X {
   a: Art;
@@ -1013,11 +1015,17 @@ function headgear(x: X, H: (d: string) => string, pt: Fn, greatHelm: boolean): R
       );
     }
     const visor = x.eye ?? (t >= 7 ? glow : '#dfe6f0');
-    const horns = t >= 8;
+    const st = hm.style ?? 0;
     const crown = t >= 12;
+    const horns = st ? st === 2 || (st === 5 && t >= 8) : t >= 8;
+    const plume = st ? st === 4 || st === 8 : t >= 5;
+    const wingsOn = st ? st === 1 || crown : crown;
+    const spikes = st ? st === 5 : t >= 10;
     return (
       <g>
-        {t >= 5 && !crown && (
+        {st === 3 && <S a={a} d={H('M-2.6 -29 Q-3 -54 12 -64 Q6 -48 2.6 -29Z')} m={accent(hm)} />}
+        {st === 6 && <S a={a} d={H('M-2.4 -28 L0 -60 L2.4 -28Z')} m={accent(hm)} sw={0.9} />}
+        {plume && !crown && (
           // plume
           <S a={a} d={H('M0 -28 Q8 -52 32 -56 Q22 -46 30 -40 Q14 -38 8 -26Z')} m={x.g.cape.on ? x.g.cape.f : hm.f} fabric />
         )}
@@ -1027,7 +1035,7 @@ function headgear(x: X, H: (d: string) => string, pt: Fn, greatHelm: boolean): R
             <S a={a} d={H(t >= 9 ? 'M15 -16 Q34 -18 38 -46 Q28 -30 12 -26Z' : 'M15 -16 Q28 -20 30 -36 Q22 -26 12 -24Z')} m={t >= 9 ? tierMat(9) : hm.m} />
           </g>
         )}
-        {t >= 12 &&
+        {wingsOn &&
           [-1, 1].map((s) => <S key={s} a={a} d={H(s < 0 ? 'M-17 -10 Q-32 -28 -48 -36 Q-42 -24 -44 -12 Q-34 -8 -18 0Z' : 'M17 -10 Q32 -28 48 -36 Q42 -24 44 -12 Q34 -8 18 0Z')} m={hm.m} />)}
         <S a={a} d={H('M-18 -8 Q-18 -28 0 -30 Q18 -28 18 -8 L17 20 Q0 28 -17 20Z')} m={hm.m} />
         <Seam d={H('M0 -30 L0 24')} w={1.3} />
@@ -1044,7 +1052,8 @@ function headgear(x: X, H: (d: string) => string, pt: Fn, greatHelm: boolean): R
         </g>
         <Rivets a={a} pts={[pt(-14, -12), pt(14, -12), pt(-14, 14), pt(14, 14)]} r={1.05} />
         {t >= 6 && <path d={H('M-17.6 -10 Q0 -16 17.6 -10')} stroke={a.url('m-' + accent(hm).name)} strokeWidth="2" fill="none" />}
-        {t >= 10 && !crown && (
+        {st === 7 && <S a={a} d={H('M-11 -30 Q0 -48 11 -30 Q0 -39 -11 -30Z')} m={accent(hm)} sw={0.9} />}
+        {spikes && !crown && (
           // crest of spikes
           <S a={a} d={H('M-6 -29 L-4 -40 L-1.6 -30 L0 -46 L1.6 -30 L4 -40 L6 -29Z')} m={hm.m} sw={0.8} />
         )}

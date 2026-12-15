@@ -1,3 +1,5 @@
+import { ZoneScene } from '../art/ZoneScene';
+import { ChestArt } from '../art/ChestArt';
 // World tab (bounties, chests, zones, boss, dungeon, shadow) and Items tab (pets, materials, crafting).
 import { useState } from 'react';
 import { snapshot, useStore } from '../store';
@@ -112,7 +114,7 @@ export function ChestsCard() {
         {chests.map((n, t) =>
           n ? (
             <button key={t} className="chest" style={{ ['--cc' as string]: CHESTS[t].color }} onClick={() => (haptic.heavy(), open(t as ChestTier))}>
-              <span className="chest-emoji">{CHESTS[t].emoji}</span>
+              <span className="chest-emoji"><ChestArt tier={t} size={52} /></span>
               <b>{CHESTS[t].name}</b>
               <small>×{n} · tap to open</small>
             </button>
@@ -133,8 +135,10 @@ export function ZoneCard() {
   return (
     <>
       <button className="card zone-card" style={{ ['--zc' as string]: z.color }} onClick={() => setMap(true)}>
+        <div className="zone-vista">
+          <ZoneScene zone={z.id} color={z.color} height={112} />
+        </div>
         <div className="zone-top">
-          <span className="zone-emoji">{z.emoji}</span>
           <div className="grow">
             <div className="small upper muted">Current zone · Lv {z.level}+</div>
             <div className="zone-name">{z.name}</div>
@@ -173,7 +177,7 @@ function WorldMap({ onClose }: { onClose: () => void }) {
           const clears = hero.dungeonClears?.[z.id] ?? 0;
           return (
             <div key={z.id} className={`world-zone ${open ? '' : 'locked'} ${z.id === cur ? 'here' : ''}`} style={{ ['--zc' as string]: z.color }}>
-              <span className="zone-emoji">{open ? z.emoji : '🔒'}</span>
+              <span className="zone-thumb">{open ? <ZoneScene zone={z.id} color={z.color} height={44} /> : <span className="zone-emoji">🔒</span>}</span>
               <div className="grow">
                 <b>{z.name}</b>
                 <div className="small muted">

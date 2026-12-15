@@ -625,7 +625,7 @@ main { padding: 0 12px; }
 .bounty-sweep { padding-top: 6px; }
 .chest-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .chest { flex: 1; min-width: 120px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px; border-radius: 14px; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--cc) 30%, transparent), var(--bg2) 70%); border: 1.5px solid var(--cc); color: var(--text); animation: chestWiggle 2.6s ease-in-out infinite; }
-.chest-emoji { font-size: 36px; }
+.chest-emoji { font-size: 36px; line-height: 0; display: inline-block; }
 .chest small { color: var(--muted); }
 @keyframes chestWiggle { 0%, 88%, 100% { transform: rotate(0); } 91% { transform: rotate(-4deg); } 94% { transform: rotate(4deg); } 97% { transform: rotate(-2deg); } }
 
@@ -943,3 +943,9 @@ main[data-dir='prev'] .screen { animation: slideFromLeft 0.22s ease; }
 .creature-ico { display: block; flex: none; }
 .creature-ico.pending { display: grid; place-items: center; }
 .codex-icon:has(.creature-ico) { line-height: 0; }
+
+.next-gift { font-size: 11.5px; color: var(--muted, #a59cc0); margin: 2px 0 6px; text-align: right; }
+
+.zone-vista { margin: -14px -14px 10px; border-radius: 14px 14px 0 0; overflow: hidden; line-height: 0; border-bottom: 1px solid color-mix(in srgb, var(--zc) 40%, transparent); }
+.zone-thumb { width: 64px; height: 44px; flex: none; border-radius: 8px; overflow: hidden; line-height: 0; display: flex; align-items: center; justify-content: center; border: 1px solid color-mix(in srgb, var(--zc) 45%, transparent); }
+.world-zone.locked .zone-thumb { border-color: var(--line, #2a2540); }

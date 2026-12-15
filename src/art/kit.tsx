@@ -60,6 +60,19 @@ export const TIER_MAT: Material[] = [
 /** a material for a tier; tiers past the list keep the top one */
 export const tierMat = (t: number) => TIER_MAT[Math.max(0, Math.min(TIER_MAT.length - 1, t))];
 /** a fabric / leather material from an item's color (class looks: robes, hides, leathers, capes) */
+/** a tier metal tinted toward a color (named gear), keeping its texture and darkest shadow */
+export function tintMat(m: Material, c: string, k = 0.3): Material {
+  return { ...m, name: m.name + 't' + c.replace('#', ''), c: [m.c[0], mix(m.c[1], c, k * 1.1), mix(m.c[2], c, k), mix(m.c[3], c, k * 0.5)] };
+}
+
+/** named gear: a shape style 1..8 from the item's name (plain gear is 0) */
+export function styleOf(name: string): number {
+  const n = name.replace(/ \+\d+$/, '');
+  let h = 7;
+  for (let i = 0; i < n.length; i++) h = (h * 33 + n.charCodeAt(i)) >>> 0;
+  return (h % 8) + 1;
+}
+
 export function clothMat(color: string, t: number): Material {
   const base = tierMat(t);
   // very pale cloth (celestial, eternal) is kept moody: shaded down and tinted by the tier's glow

@@ -3,7 +3,7 @@ import type { Difficulty, EquipSlot, Hero, Slot, StatKey } from './types';
 import type { Activity } from './types';
 import { classStatBonus, type ClassId } from './classes';
 import { RARITIES, RARITY, setById, weaponKind, type GearInst, type Rarity, type Affix } from './gear';
-import { EXTRA_BOSSES, ZONE_NAMES } from './world';
+import { EXTRA_BOSSES, ZONES, ZONE_NAMES } from './world';
 import { UNIQUE_COLOR, uniqueById } from './uniques';
 import { lootById } from './bossloot';
 import { parseGem } from './gems';
@@ -199,6 +199,8 @@ export interface Item {
   wk?: number;
   /** unique item id */
   uq?: string;
+  /** named gear: a color the metal is tinted toward, so it looks unlike plain shop gear */
+  tint?: string;
 }
 
 /** per-class tier names + colors, so a druid gets an "Oaken Leaf Cloak", not a "Copper" one */
@@ -343,10 +345,46 @@ export function legendaryItem(bossIdx: number, cls?: ClassId): Item {
     color: b.color,
     trim: '#fde68a',
     glow: b.color,
+    tint: b.color,
   };
 }
 
 /** a gear instance as a displayable item: rarity scales stats, +N upgrades add 10% each */
+// named gear styles: a color theme from words in the item's name
+const STYLE_WORDS: [RegExp, string][] = [
+  [/ember|cinder|fire|flame|scorch|magma|lava|ash|forge|burn|blaze|sun|dawn/i, '#e2622b'],
+  [/frost|rime|ice|snow|glacier|winter|cold|thaw|shiver/i, '#7cc4e8'],
+  [/tide|sea|wave|salt|coral|pearl|barnacle|drift|anchor|harbor|whale|leviathan|riptide|siren/i, '#2bb5a8'],
+  [/void|rift|null|entropy|starless|abyss|hunger/i, '#c03ab0'],
+  [/star|comet|astral|nebula|night|moon|cosmic|galaxy|orbit|dream|sleep|wake/i, '#8b6ff0'],
+  [/thorn|moss|vine|root|leaf|bloom|petal|rose|briar|wild|grove|seed|growth|mycel/i, '#5fae3a'],
+  [/gold|king|crown|royal|sovereign|signet|regal|gilded|throne|sigil|admiral/i, '#e0b13a'],
+  [/shadow|shade|dusk|doubt|witch|hag|hex|lich|phylactery|veil|fog|mire/i, '#5b5bd6'],
+  [/storm|thunder|gale|sky|cloud|wind|feather|roc|talon/i, '#5aa8e8'],
+  [/dragon|wyrm|wyvern|drake|scale|fang|ashfang|brood/i, '#c43a3a'],
+  [/crystal|prism|geode|facet|mirror|refract|gem|diamond/i, '#3fd3e0'],
+  [/gear|cog|clock|spring|piston|brass|engine|ratchet|tinker|alloy|chassis/i, '#c8a050'],
+  [/sand|dune|hour|mirage|sphinx|scarab|pharaoh|desert/i, '#d9a441'],
+  [/slime|goblin|bog|toad|lily|swamp|murk/i, '#7aa83a'],
+  [/ink|quill|scroll|tome|archiv|page|footnote|draft|book|index|catalog/i, '#4a6fd0'],
+];
+export function styleColor(name: string): string | undefined {
+  for (const [re, c] of STYLE_WORDS) if (re.test(name)) return c;
+  return undefined;
+}
+const hueOf = (s: string) => {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  const hue = h % 360;
+  // a muted color from a hue
+  const f = (n: number) => {
+    const k = (n + hue / 30) % 12;
+    const v = 0.55 - 0.32 * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(v * 255).toString(16).padStart(2, '0');
+  };
+  return `#${f(0)}${f(8)}${f(4)}`;
+};
+
 export function instItem(g: GearInst, cls?: ClassId): Item {
   const base = g.leg !== undefined ? legendaryItem(g.leg, cls) : gearItem(g.slot, g.tier, cls, g.wk);
   const mult = RARITY[g.rarity].statMult * (1 + g.plus * 0.1);
@@ -358,7 +396,7 @@ export function instItem(g: GearInst, cls?: ClassId): Item {
   const name = u ? u.name : bd ? bd.name : g.leg !== undefined ? base.name : set ? `${set.prefix} ${base.name}` : base.name;
   return {
     ...base,
-    ...(u ? { color: u.color, trim: '#fde68a', glow: u.color, uq: u.id } : {}),
+    ...(u ? { color: u.color, trim: '#fde68a', glow: u.color, uq: u.id, tint: u.color } : bd ? { color: styleColor(bd.name) ?? hueOf(bd.name), tint: styleColor(bd.name) ?? hueOf(bd.name) } : set ? { color: set.zone !== undefined ? ZONES[set.zone].color : base.color, tint: set.zone !== undefined ? ZONES[set.zone].color : undefined } : {}),
     id: g.uid,
     uid: g.uid,
     name: g.plus ? `${name} +${g.plus}` : name,
@@ -606,4 +644,14 @@ export function lookItem(key: string | undefined, cls?: ClassId): Item | undefin
     return { ...gearItem(u.slot, 8, cls), name: u.name, color: u.color, trim: '#fde68a', glow: u.color, uq: u.id };
   }
   return undefined;
+}
+
+/** the next level-up gift, for "something to aim for" hints */
+export function nextLevelGift(level: number): { at: number; text: string } | undefined {
+  if (level >= MAX_LEVEL) return undefined;
+  const at = Math.min(MAX_LEVEL, (Math.floor(level / 5) + 1) * 5);
+  const ct = at >= 100 ? 3 : at >= 50 ? 2 : at >= 20 ? 1 : 0;
+  const tier = at % 25 === 0 ? Math.min(3, ct + 1) : ct;
+  const chest = ['Wooden', 'Silver', 'Gold', 'Epic'][tier] + ' Chest';
+  return { at, text: at % 25 === 0 ? `${chest} + a legendary item` : at % 10 === 0 ? `${chest} + an epic item` : chest };
 }

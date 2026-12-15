@@ -7,7 +7,7 @@ import { BODY_MAX, bodyStage, lookItem, resolveItem, type Item } from '../game';
 import { classInfo } from '../classes';
 import { RARITY, weaponKind, type Rarity } from '../gear';
 import { UNIQUE_COLOR } from '../uniques';
-import { MatDefs, Lit, useArt, clothMat, tierMat, TIER_MAT, spark, f1, type Material } from './kit';
+import { MatDefs, Lit, useArt, clothMat, tierMat, tintMat, styleOf, TIER_MAT, spark, f1, type Material } from './kit';
 import { poseFor, gripFor, type Cls, type Joints } from './pose';
 import { amulet, arms, belt, cape, head, legs, torso, type G, type VSlot, type X } from './hero';
 import { backGear, offhand, weapon } from './weapons';
@@ -30,7 +30,7 @@ const RANK: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 function piece(it: Item | undefined, base: string): G {
   if (!it) return { t: 0, m: tierMat(0), f: clothMat(base, 0), on: false };
   const t = Math.max(0, Math.min(TIER_MAT.length - 1, it.tier + (it.legendary ? 2 : 0)));
-  return { t, m: tierMat(t), f: clothMat(it.color, t), glow: it.glow, on: true, jewel: it.color };
+  return { t, m: it.tint ? tintMat(tierMat(t), it.tint) : tierMat(t), f: clothMat(it.color, t), glow: it.glow, on: true, jewel: it.color, style: it.tint ? styleOf(it.name) : 0 };
 }
 
 /** wider shoulders and arms with strength */
@@ -50,7 +50,7 @@ export function Avatar({ hero, size = 160, preview }: Props) {
     const real = resolveItem(hero, eq[s], cls);
     // transmog: show a found look instead (only where something is worn, and not while previewing that slot)
     const mog = real && !preview?.[s] ? lookItem(hero.mog?.[s], cls) : undefined;
-    items[s] = mog && real ? { ...real, color: mog.color, trim: mog.trim, glow: mog.glow, tier: mog.tier, legendary: mog.legendary, wk: mog.wk } : real;
+    items[s] = mog && real ? { ...real, color: mog.color, trim: mog.trim, glow: mog.glow, tier: mog.tier, legendary: mog.legendary, wk: mog.wk, tint: mog.tint } : real;
   }
   const g = Object.fromEntries(SLOTS.map((s) => [s, piece(items[s], BASE[k])])) as Record<VSlot, G>;
   const art = weaponKind(cls, items.weapon?.wk).art;
