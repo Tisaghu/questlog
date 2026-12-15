@@ -474,7 +474,59 @@ export function torso(x: X): ReactNode {
   return (
     <g>
       {base}
+      {st >= 5 && armorSurface(x)}
       {armorStyle(x, st)}
+    </g>
+  );
+}
+
+/** half the named armors are made differently: scale, quilting, bark plates or wraps over the usual cut */
+function armorSurface(x: X): ReactNode {
+  const { a, j, k } = x;
+  const ar = x.g.armor;
+  const sy = j.sL[1];
+  const hy = j.hipL[1];
+  const id = `${a.u}-surf`;
+  const top = sy - 6;
+  const bot = k === 'mage' ? hy + 40 : hy - 4;
+  const clip = torsoD(j, k === 'mage' ? 6 : 1.5, k === 'mage' ? 40 : -2, 3);
+  const L = j.sL[0] - 14;
+  const R = j.sR[0] + 14;
+  const lines: ReactNode[] = [];
+  if (k === 'warrior' || k === 'none') {
+    for (let r = 0; (top + r * 6) < bot; r++)
+      for (let c = 0; L + c * 8 < R; c++) {
+        const px = L + c * 8 + (r % 2 ? 4 : 0);
+        const py = top + r * 6;
+        lines.push(<path key={`${r}-${c}`} d={`M${f1(px - 4)} ${f1(py)} Q${f1(px)} ${f1(py + 7)} ${f1(px + 4)} ${f1(py)}`} stroke={dark(ar.m.c[1], 0.5)} strokeWidth="0.9" fill="none" />);
+      }
+  } else if (k === 'mage') {
+    for (let i = -10; i < 20; i++) {
+      lines.push(<path key={'a' + i} d={`M${L + i * 9} ${top} L${L + i * 9 + (bot - top)} ${bot}`} stroke={accent(ar).c[2]} strokeWidth="0.6" opacity="0.45" />);
+      lines.push(<path key={'b' + i} d={`M${L + i * 9} ${top} L${L + i * 9 - (bot - top)} ${bot}`} stroke={accent(ar).c[2]} strokeWidth="0.6" opacity="0.45" />);
+    }
+  } else if (k === 'druid') {
+    const rows = 4;
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < 5; c++) {
+        const px = L + 6 + c * ((R - L - 12) / 4) + (r % 2 ? 6 : -2);
+        const py = top + 10 + r * ((bot - top - 10) / rows);
+        const w = 7 + ((r * 3 + c) % 3);
+        lines.push(<path key={`${r}-${c}`} d={`M${f1(px - w)} ${f1(py)} L${f1(px - w * 0.4)} ${f1(py - 6)} L${f1(px + w)} ${f1(py - 4)} L${f1(px + w * 0.8)} ${f1(py + 7)} L${f1(px - w * 0.6)} ${f1(py + 8)}Z`} fill={(r + c) % 2 ? '#7a5a36' : '#6b4f2e'} stroke={BLK} strokeWidth="0.8" opacity="0.85" />, <path key={`${r}-${c}h`} d={`M${f1(px - w * 0.4)} ${f1(py - 5)} L${f1(px + w)} ${f1(py - 3)}`} stroke="#c8a878" strokeWidth="0.8" opacity="0.7" />);
+      }
+  } else {
+    for (let i = 0; i < 7; i++) {
+      const y = top + 8 + i * ((bot - top - 8) / 7);
+      lines.push(<path key={i} d={`M${L} ${f1(y + (i % 2 ? 6 : -6))} L${R} ${f1(y + (i % 2 ? -6 : 6))}`} stroke={dark(ar.f.c[1], 0.5)} strokeWidth="3.2" opacity="0.75" />);
+      lines.push(<path key={'h' + i} d={`M${L} ${f1(y + (i % 2 ? 4.6 : -7.4))} L${R} ${f1(y + (i % 2 ? -7.4 : 4.6))}`} stroke={light(ar.f.c[2], 0.2)} strokeWidth="0.7" opacity="0.5" />);
+    }
+  }
+  return (
+    <g>
+      <clipPath id={id}>
+        <path d={clip} />
+      </clipPath>
+      <g clipPath={`url(#${id})`}>{lines}</g>
     </g>
   );
 }
