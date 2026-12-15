@@ -303,6 +303,34 @@ function crystalstaff(x: X, w: G, hx: number, hy: number): ReactNode {
   const c = w.on ? glow : '#a5f3fc';
   const big = 1 + Math.min(14, t) * 0.04;
   const shard = (ox: number, oy: number, h: number, wd: number, tilt: number) => xf(`M0 0 L${wd} ${-h * 0.6} L0 ${-h} L${-wd} ${-h * 0.6}Z`, frame(hx + ox, oy, big, tilt));
+  const st = w.style ?? 0;
+  const cry = (d: string, o = 0.8) => <path d={d} fill={c} opacity={o} stroke={BLK} strokeWidth="0.6" />;
+  if (st >= 1 && st <= 5) {
+    // named crystal staves: crescent cradle, orbit ring, crystal cluster, needle spire, caged gem
+    const cy = top - 6;
+    return (
+      <g>
+        {pole(x, w, hx, top + 12, w.m)}
+        {st === 1 && <S a={a} d={`M${hx - 3} ${top + 14} Q${hx - 22} ${top} ${hx - 10} ${top - 26} Q${hx - 14} ${top - 4} ${hx + 2} ${top + 8} Q${hx + 14} ${top - 4} ${hx + 10} ${top - 26} Q${hx + 22} ${top} ${hx + 3} ${top + 14}Z`} m={accent(w)} />}
+        {st === 2 && <path d={ellipse(hx, cy, 17, 6)} fill="none" stroke={accent(w).c[2]} strokeWidth="2.2" />}
+        {st === 5 && <S a={a} d={`M${hx - 3} ${top + 14} L${hx - 12} ${cy} L${hx - 3} ${top - 26} L${hx + 3} ${top - 26} L${hx + 12} ${cy} L${hx + 3} ${top + 14}Z`} m={accent(w)} sw={0.8} />}
+        {st !== 1 && st !== 5 && <S a={a} d={`M${hx - 8} ${top + 14} Q${hx} ${top + 22} ${hx + 8} ${top + 14} L${hx + 6} ${top + 6} L${hx - 6} ${top + 6}Z`} m={accent(w)} />}
+        {gl(
+          x,
+          <g filter={a.url('glow')}>
+            {st === 1 && cry(shard(0, top + 2, 22, 7, 0), 0.9)}
+            {st === 2 && <circle cx={hx} cy={cy} r="8" fill={c} opacity="0.9" stroke={BLK} strokeWidth="0.7" />}
+            {st === 2 && [0, 2.1, 4.2].map((an) => <circle key={an} cx={f1(hx + Math.cos(an) * 17)} cy={f1(cy + Math.sin(an) * 6)} r="2.4" fill={c} />)}
+            {st === 3 && [-24, -10, 6, 20, 0].map((tl, i) => <g key={i}>{cry(shard(tl / 4, top + 8, i === 4 ? 32 : 18 + (i % 2) * 6, 4, tl))}</g>)}
+            {st === 4 && cry(shard(0, top + 8, 52, 4, 0), 0.9)}
+            {st === 5 && cry(shard(0, top + 2, 24, 6, 0), 0.9)}
+            <path d={shard(0.6, top + 2, st === 4 ? 40 : 16, 1.6, 0)} fill="#fff" opacity="0.5" />
+          </g>,
+        )}
+        {st === 5 && <path d={`M${hx - 9} ${cy} L${hx + 9} ${cy}`} stroke={accent(w).c[1]} strokeWidth="1.6" />}
+      </g>
+    );
+  }
   return (
     <g>
       {pole(x, w, hx, top + 12, w.m)}
@@ -326,6 +354,10 @@ function livingstaff(x: X, w: G, hx: number, hy: number): ReactNode {
   const glow = glowOf(x, w);
   const top = hy - 140 - Math.min(10, t);
   const sh: Material = t >= 9 ? w.m : tierMat(0);
+  const st = w.style ?? 0;
+  // named living staves: blossoms, mushroom cap, antlers, autumn, thorns
+  const LEAF: Record<number, [string, string]> = { 1: ['#f9a8d4', '#ec4899'], 4: ['#f97316', '#b45309'], 5: ['#4d7c0f', '#365314'] };
+  const leafC = LEAF[st] ?? ['#4d7c0f', '#65a30d'];
   const gnarl = `M${hx - 3.6} 350 Q${hx - 6} 300 ${hx - 2} 250 Q${hx + 3} 200 ${hx - 3} 150 Q${hx - 7} ${top + 40} ${hx - 2} ${top + 10} L${hx + 4} ${top + 10} Q${hx} ${top + 40} ${hx + 3.6} 150 Q${hx + 8} 200 ${hx + 3} 250 Q${hx} 300 ${hx + 3.6} 350Z`;
   return (
     <g>
@@ -339,8 +371,27 @@ function livingstaff(x: X, w: G, hx: number, hy: number): ReactNode {
         const r = 12 + (i % 3) * 4;
         const lx = hx + Math.cos(ang) * r;
         const ly = top - 4 + Math.sin(ang) * r * 0.9;
-        return <path key={i} d={`M${f1(lx)} ${f1(ly)} Q${f1(lx + 4)} ${f1(ly - 5)} ${f1(lx + 8)} ${f1(ly)} Q${f1(lx + 4)} ${f1(ly + 3)} ${f1(lx)} ${f1(ly)}Z`} fill={i % 2 ? '#4d7c0f' : '#65a30d'} stroke={BLK} strokeWidth="0.5" />;
+        if (st === 1) return <circle key={i} cx={f1(lx + 4)} cy={f1(ly)} r="3.4" fill={leafC[i % 2]} stroke={BLK} strokeWidth="0.5" />;
+        if (st === 2 || st === 3) return null;
+        return <path key={i} d={`M${f1(lx)} ${f1(ly)} Q${f1(lx + 4)} ${f1(ly - 5)} ${f1(lx + 8)} ${f1(ly)} Q${f1(lx + 4)} ${f1(ly + 3)} ${f1(lx)} ${f1(ly)}Z`} fill={leafC[i % 2]} stroke={BLK} strokeWidth="0.5" />;
       })}
+      {st === 2 && (
+        <g>
+          <S a={a} d={`M${hx - 22} ${top - 14} Q${hx} ${top - 44} ${hx + 22} ${top - 14} Q${hx} ${top - 8} ${hx - 22} ${top - 14}Z`} m={'cloth'} fabric sw={0.9} />
+          <path d={`M${hx - 22} ${top - 14} Q${hx} ${top - 44} ${hx + 22} ${top - 14} Q${hx} ${top - 8} ${hx - 22} ${top - 14}Z`} fill={w.jewel ?? '#b91c1c'} opacity="0.7" />
+          {[[-10, -24], [4, -30], [12, -20], [-2, -18]].map(([dx, dy], i) => <circle key={i} cx={hx + dx} cy={top + dy} r="2.2" fill="#fef3c7" />)}
+        </g>
+      )}
+      {st === 3 &&
+        [-1, 1].map((sd) => (
+          <path key={sd} d={`M${hx} ${top - 4} Q${hx + sd * 14} ${top - 14} ${hx + sd * 20} ${top - 36} M${hx + sd * 10} ${top - 12} L${hx + sd * 20} ${top - 18} M${hx + sd * 16} ${top - 24} L${hx + sd * 26} ${top - 28}`} stroke="#e7e5e4" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+        ))}
+      {st === 5 &&
+        [0.2, 0.35, 0.5, 0.65].flatMap((u, i) => {
+          const y = top + 20 + u * 140;
+          const sd = i % 2 ? 1 : -1;
+          return [<path key={i} d={`M${hx + sd * 3} ${y} L${hx + sd * 10} ${y - 5} L${hx + sd * 3} ${y + 4}Z`} fill="#57534e" stroke={BLK} strokeWidth="0.5" />];
+        })}
       {/* vine coiling down */}
       <path d={`M${hx - 2} ${top + 20} Q${hx + 8} ${top + 40} ${hx - 6} ${top + 60} Q${hx + 8} ${top + 80} ${hx - 4} ${top + 100}`} stroke="#3f6212" strokeWidth="1.4" fill="none" />
       {t >= 6 && gl(x, <path d={`M${hx - 2} ${top + 20} Q${hx + 8} ${top + 40} ${hx - 6} ${top + 60}`} stroke={glow} strokeWidth="0.7" fill="none" filter={a.url('glow')} opacity="0.8" />)}
@@ -354,7 +405,8 @@ function totem(x: X, w: G, hx: number, hy: number): ReactNode {
   const glow = glowOf(x, w);
   const top = hy - 120 - Math.min(10, t);
   const sh: Material = t >= 9 ? w.m : tierMat(0);
-  const faces = t >= 6 ? 3 : 2;
+  const st = w.style ?? 0;
+  const faces = st === 6 ? 4 : t >= 6 ? 3 : 2;
   const fw = 11 + Math.min(4, t * 0.3);
   return (
     <g>
@@ -371,8 +423,28 @@ function totem(x: X, w: G, hx: number, hy: number): ReactNode {
           </g>
         );
       })}
+      {/* named totems: a beak, horns, a sun disc, a skull */}
+      {st === 1 && <S a={a} d={`M${hx - 9} ${top + 2} Q${hx} ${top - 18} ${hx + 9} ${top + 2} L${hx + 22} ${top + 10} L${hx + 8} ${top + 12}Z`} m={sh} fabric={t >= 9 ? undefined : 'bark'} />}
+      {st === 2 && [-1, 1].map((sd) => <S key={sd} a={a} d={`M${hx + sd * 8} ${top} Q${hx + sd * 26} ${top - 4} ${hx + sd * 22} ${top - 24} Q${hx + sd * 20} ${top - 8} ${hx + sd * 6} ${top - 6}Z`} m={tierMat(9)} sw={0.8} />)}
+      {st === 3 && (
+        <g>
+          {Array.from({ length: 12 }, (_, i) => {
+            const an = (i / 12) * Math.PI * 2;
+            return <path key={i} d={`M${f1(hx + Math.cos(an) * 12)} ${f1(top - 10 + Math.sin(an) * 12)} L${f1(hx + Math.cos(an) * 20)} ${f1(top - 10 + Math.sin(an) * 20)}`} stroke={accent(w).c[2]} strokeWidth="2.4" strokeLinecap="round" />;
+          })}
+          <S a={a} d={ellipse(hx, top - 10, 12, 12)} m={accent(w)} />
+          {gl(x, <circle cx={hx} cy={top - 10} r="5" fill={glow} filter={a.url('glow')} />)}
+        </g>
+      )}
+      {st === 4 && (
+        <g>
+          <S a={a} d={`M${hx - 10} ${top - 2} Q${hx - 11} ${top - 22} ${hx} ${top - 22} Q${hx + 11} ${top - 22} ${hx + 10} ${top - 2} L${hx + 5} ${top + 4} L${hx - 5} ${top + 4}Z`} m={tierMat(9)} sw={0.9} />
+          <path d={`M${hx - 6} ${top - 12} L${hx - 2} ${top - 11} M${hx + 6} ${top - 12} L${hx + 2} ${top - 11}`} stroke={BLK} strokeWidth="3" strokeLinecap="round" />
+          {gl(x, <path d={`M${hx - 6} ${top - 12} L${hx - 2} ${top - 11} M${hx + 6} ${top - 12} L${hx + 2} ${top - 11}`} stroke={glow} strokeWidth="1.4" strokeLinecap="round" filter={a.url('glow')} />)}
+        </g>
+      )}
       {/* wings / feathers on top */}
-      {[-1, 1].map((s) => (
+      {(st === 0 || st >= 5) && [-1, 1].map((s) => (
         <S key={s} a={a} d={`M${hx + s * 6} ${top + 2} Q${hx + s * 26} ${top - 10} ${hx + s * (30 + t)} ${top - 24} Q${hx + s * 20} ${top - 6} ${hx + s * 8} ${top + 8}Z`} m={t >= 8 ? w.m : 'cloth'} fabric={t >= 8 ? undefined : true} sw={0.8} />
       ))}
     </g>
