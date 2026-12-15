@@ -580,8 +580,23 @@ function wand(x: X, w: G, f: Fn, scepter: boolean): ReactNode {
   };
   // named wands: star, crescent, forked, crystal, twisted; named scepters: orb & cross, sun, wings, crown
   const named: ReactNode =
-    !st || st > 5
+    !st
       ? null
+      : st > 5
+        ? scepter
+          ? st === 6 // an hourglass head
+            ? <g><S a={a} d={H(`M-7 ${-len} L7 ${-len} L1.4 ${-len - 10} L7 ${-len - 20} L-7 ${-len - 20} L-1.4 ${-len - 10}Z`)} m={accent(w)} sw={0.7} />{gl(x, <path d={H(`M-4 ${-len - 2} L4 ${-len - 2} L0 ${-len - 8}Z`)} fill={glow} filter={a.url('glow')} />)}</g>
+            : st === 7 // an eye in a ring of rays
+              ? <g><S a={a} d={H(starD(0, -len - 9, 12, 8, 12))} m={accent(w)} sw={0.6} /><path d={H(`M-7 ${-len - 9} Q0 ${-len - 15} 7 ${-len - 9} Q0 ${-len - 3} -7 ${-len - 9}Z`)} fill="#fff" stroke={BLK} strokeWidth="0.6" />{gl(x, <circle cx={P(0, -len - 9)[0]} cy={P(0, -len - 9)[1]} r="2.2" fill={glow} filter={a.url('glow')} />)}</g>
+              : st === 8 // a key-bow head
+                ? <g><S a={a} d={H(`M-1.6 ${-len} L-1.6 ${-len - 6} L-7 ${-len - 10} L-7 ${-len - 18} L0 ${-len - 22} L7 ${-len - 18} L7 ${-len - 10} L1.6 ${-len - 6} L1.6 ${-len}Z`)} m={accent(w)} sw={0.7} /><path d={H(`M-3 ${-len - 13} L3 ${-len - 13} L3 ${-len - 17} L-3 ${-len - 17}Z`)} fill={BLK} />{gl(x, <circle cx={P(0, -len - 15)[0]} cy={P(0, -len - 15)[1]} r="1.6" fill={glow} filter={a.url('glow')} />)}</g>
+                : null
+          : st === 6 // a feather-tipped wand
+            ? <g><S a={a} d={H(`M0 ${-len} Q-8 ${-len - 10} -2 ${-len - 22} Q2 ${-len - 12} 3 ${-len - 2}Z`)} m={x.g.weapon.f} fabric sw={0.6} />{gl(x, <circle cx={P(0, -len - 2)[0]} cy={P(0, -len - 2)[1]} r="2.4" fill={glow} filter={a.url('glow')} />)}</g>
+            : st === 7 // a bone wand with a tiny skull
+              ? <g><S a={a} d={H(`M-4.4 ${-len - 2} Q-4.4 ${-len - 11} 0 ${-len - 11} Q4.4 ${-len - 11} 4.4 ${-len - 2} L2.6 ${-len + 1} L-2.6 ${-len + 1}Z`)} m={{ name: 'bonew', c: ['#3b3226', '#a8a08a', '#ece4cf', '#ffffff'], tex: 'hammer', band: 0 }} sw={0.6} />{gl(x, <g filter={a.url('glow')}><circle cx={P(-1.6, -len - 5)[0]} cy={P(-1.6, -len - 5)[1]} r="1.1" fill={glow} /><circle cx={P(1.6, -len - 5)[0]} cy={P(1.6, -len - 5)[1]} r="1.1" fill={glow} /></g>)}</g>
+              : // 8: a coiled spiral tip
+                <g><path d={H(`M0 ${-len} Q8 ${-len - 6} 4 ${-len - 12} Q-2 ${-len - 16} -4 ${-len - 10} Q-4 ${-len - 6} 0 ${-len - 7}`)} stroke={accent(w).c[2]} strokeWidth="2" fill="none" />{gl(x, <circle cx={P(0, -len - 9)[0]} cy={P(0, -len - 9)[1]} r="2.2" fill={glow} filter={a.url('glow')} />)}</g>
       : !scepter
         ? st === 1
           ? <g><S a={a} d={H(starD(0, -len - 6, 9, 3.6, 5))} m={accent(w)} sw={0.7} />{gl(x, <circle cx={P(0, -len - 6)[0]} cy={P(0, -len - 6)[1]} r="2.6" fill={glow} filter={a.url('glow')} />)}</g>
