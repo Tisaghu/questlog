@@ -467,3 +467,17 @@ Hero tab has 3 sub-tabs: 🛡️ Hero · 🗺️ World · 🎒 Items. The nav ba
 - **Your Journey** (Hero → Trophies): progress bars for lands, story bosses, Chronicle pages, town quests, uniques, boss loot, pet species, bestiary and achievements.
 - **Town contracts** speak in more voices, naming the land's own monsters and the town.
 - **Named axes and maces:** bearded, double, spiked and notched axes; flanged and spiked maces.
+
+## More shapes, a playtest and fixes (v1.13)
+- **Named shapes for every weapon type:** spears (trident, glaive, winged, flame, leaf), bows (recurve, feathered, spiked, deep), crystal staves, living staves, totems, wands, scepters, sickles and claws all have named variants, like swords, axes and maces already did.
+- **A fifth weapon type for each class:** Flail (warrior), Orb (mage), Scythe (druid), Chakram (rogue).
+- **Named armor:** body armor gets a device on the chest and a feature for its kind (sashes, stoles, high collars, scale mail, fur mantles, bone necklaces, bandoliers…); half of named armors are also scale, quilted, bark-plated or wrapped. Capes (swallowtail, feathered, flame-cut, fur-mantled, starry, tattered, tasselled, banded), boots (wings, spikes, fur cuffs, buckles, chains) and gloves get named shapes too.
+- **Sets look like sets:** every piece of a set shares one look; upgrading an item (+N) no longer changes its shape.
+- **More drawings in place of emoji:** crafting materials, recipes, pet eggs, chests in reward lines, homestead buildings in the build grid, achievement medals, and your hero facing its Shadow.
+- **Playtest fixes** (from simulating months of steady play):
+  - Story steps and contracts that need habits, tracked time or the morning switch to a fair equivalent for players who don't use those features. A stuck step used to block a town's whole story.
+  - Dungeons only ask for tracked time from players who track time (the run used to get stranded and the key lost).
+  - Kill quests count kills in their land or any later land.
+  - Being stronger than a boss or land needs keeps helping (diminishing returns up to 2×) instead of stopping at 1.25×, so gear upgrades always matter.
+  - The first three story bosses are lighter, so a new hero can win on day one.
+  - The Shadow card says how much light you still need instead of "It's winning".
