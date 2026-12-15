@@ -621,7 +621,11 @@ function CodexSheet({ onClose }: { onClose: () => void }) {
               <div className="codex-slots">
                 {slotsFor(hero.cls).map((x) => (
                   <span key={x.slot} className={`codex-slot ${have.has(x.slot) ? 'on' : ''}`} title={x.name}>
-                    {x.icon}
+                    {have.has(x.slot) ? (
+                      <GearIcon it={instItem({ uid: `set-${s.id}-${x.slot}`, slot: x.slot, tier: 8, rarity: 'epic', plus: 0, affixes: [], set: s.id }, hero.cls)} cls={hero.cls} rim="#a78bfa" size={28} fallback={x.icon} />
+                    ) : (
+                      <SlotGhost slot={x.slot} cls={hero.cls} size={28} fallback={x.icon} />
+                    )}
                   </span>
                 ))}
               </div>
@@ -648,7 +652,7 @@ function CodexSheet({ onClose }: { onClose: () => void }) {
               return (
                 <div key={u.id} className={`codex-item ${got ? 'on' : ''}`}>
                   <span className="codex-icon" style={got ? { borderColor: u.color, boxShadow: `0 0 10px ${u.color}66` } : undefined}>
-                    {got ? u.icon : '❔'}
+                    {got ? <GearIcon it={lookItem(`uq:${u.id}`, hero.cls)!} cls={hero.cls} rim={u.color} size={40} fallback={u.icon} /> : '❔'}
                   </span>
                   <div className="grow">
                     <b style={{ color: got ? UNIQUE_COLOR : undefined }}>{got ? u.name : `Unknown ${label.toLowerCase()}`}</b>
