@@ -1846,9 +1846,20 @@ function headgear(x: X, H: (d: string) => string, pt: Fn, greatHelm: boolean): R
       <path d={H('M6 -30 Q20 -22 20 6')} stroke={light(hm.f.c[2], 0.3)} strokeWidth="1.2" fill="none" opacity="0.6" />
       {(hm.style ? hm.style === 1 || hm.style === 5 : t >= 12) && <S a={a} d={H('M-8 -34 L-16 -52 L-3 -38Z M8 -34 L16 -52 L3 -38Z')} m={hm.f} fabric />}
       {/* named hoods: a metal mask, a long tail or a feather */}
-      {(hm.style === 2 || hm.style === 6) && <S a={a} d={H('M-13 2 Q0 6 13 2 L12 12 Q6 18 0 19 Q-6 18 -12 12Z')} m={hm.m} sw={0.8} />}
-      {(hm.style === 2 || hm.style === 6) && <path d={H('M-6 9 L-2 10 M6 9 L2 10 M0 12 L0 17')} stroke={BLK} strokeWidth="0.8" />}
-      {(hm.style === 3 || hm.style === 7) && <S a={a} d={H('M-4 -36 Q-18 -40 -26 -30 Q-34 -18 -46 -14 Q-34 -26 -30 -36 Q-20 -46 -2 -40Z')} m={hm.f} fabric />}
+      {hm.style === 2 && <S a={a} d={H('M-13 2 Q0 6 13 2 L12 12 Q6 18 0 19 Q-6 18 -12 12Z')} m={hm.m} sw={0.8} />}
+      {hm.style === 2 && <path d={H('M-6 9 L-2 10 M6 9 L2 10 M0 12 L0 17')} stroke={BLK} strokeWidth="0.8" />}
+      {/* a beaked mask */}
+      {hm.style === 6 && <S a={a} d={H('M-13 -4 Q0 -8 13 -4 L11 6 Q5 9 3 26 L0 32 L-3 26 Q-5 9 -11 6Z')} m={BONE} sw={0.8} />}
+      {hm.style === 6 && [-6, 6].map((dx) => <path key={'bk' + dx} d={ellipse(pt(dx, -1)[0], pt(dx, -1)[1], 3.2, 3.2)} fill="#05040a" stroke={accent(hm).c[2]} strokeWidth="1" />)}
+      {hm.style === 3 && <S a={a} d={H('M-4 -36 Q-18 -40 -26 -30 Q-34 -18 -46 -14 Q-34 -26 -30 -36 Q-20 -46 -2 -40Z')} m={hm.f} fabric />}
+      {/* a tricorn hat */}
+      {hm.style === 7 && (
+        <g>
+          <S a={a} d={H('M-14 -28 Q-12 -46 0 -46 Q12 -46 14 -28Z')} m={hm.f} fabric />
+          <S a={a} d={H('M-32 -30 Q-18 -24 0 -26 Q18 -24 32 -30 Q24 -40 14 -38 Q8 -48 0 -50 Q-8 -48 -14 -38 Q-24 -40 -32 -30Z')} m={hm.f} fabric />
+          <path d={H('M-30 -30 Q-18 -25 0 -27 Q18 -25 30 -30')} stroke={accent(hm).c[2]} strokeWidth="1.6" fill="none" />
+        </g>
+      )}
       {hm.style === 4 && <S a={a} d={H('M10 -30 Q24 -50 40 -54 Q30 -44 32 -36 Q22 -36 14 -26Z')} m={accent(hm)} sw={0.8} />}
       {hm.style === 5 && <S a={a} d={H('M-14 2 Q0 7 14 2 L13 18 Q6 22 0 30 Q-6 22 -13 18Z')} m={hm.f} fabric sw={0.8} />}
       {hm.style === 8 && (
