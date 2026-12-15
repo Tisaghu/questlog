@@ -283,6 +283,7 @@ export type CelebrationEvent =
   | { kind: 'loot'; name: string; rarity: import('./gear').Rarity; icon: string; color: string; lines: string[]; big?: boolean; from?: string; uq?: boolean; uid?: string }
   | { kind: 'adventure'; title: string; emoji: string; xp: number; gold: number; loot?: string; lootColor?: string; elite?: string; eliteLoot?: string; eliteColor?: string; mob?: string }
   | { kind: 'ascend'; n: number }
+  | { kind: 'zone'; zone: number }
   | {
       kind: 'report';
       title: string;

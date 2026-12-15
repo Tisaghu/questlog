@@ -984,6 +984,8 @@ function levelLoop(d: Draft) {
     if (h.level % 25 === 0) skills.push(`👑 Level gift: ${addGear(d, rollDrop(h, { floor: 'legendary' }), false, 'Level ' + h.level).name}`);
     else if (h.level % 10 === 0) skills.push(`★ Level gift: ${addGear(d, rollDrop(h, { floor: 'epic' }), false, 'Level ' + h.level).name}`);
     d.events.push({ kind: 'levelup', level: h.level, title: titleFor(h.level), skills });
+    const nz = ZONES.find((z) => z.level === h.level && z.id > 0);
+    if (nz) d.events.push({ kind: 'zone', zone: nz.id });
   }
 }
 

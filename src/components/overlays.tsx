@@ -1,3 +1,6 @@
+import { townOf } from '../town';
+import { ZONES } from '../world';
+import { ZoneScene } from '../art/ZoneScene';
 import { CreatureIcon } from '../art/CreatureIcon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store';
@@ -365,6 +368,8 @@ export function Celebration() {
         </div>
       </div>
     );
+
+  if (ev.kind === 'zone') return <ZoneDiscovered zone={ev.zone} onDone={shift} />;
 
   if (ev.kind === 'ascend')
     return (
@@ -756,4 +761,39 @@ function LootArt({ uid, rim, size, fallback }: { uid?: string; rim: string; size
   const g = uid ? hero.inventory?.find((x) => x.uid === uid) : undefined;
   if (!g) return <>{fallback}</>;
   return <GearIcon it={instItem(g, hero.cls)} cls={hero.cls} rim={rim} size={size} fallback={fallback} />;
+}
+
+function ZoneDiscovered({ zone, onDone }: { zone: number; onDone: () => void }) {
+  const travel = useStore((s) => s.travel);
+  const z = ZONES[zone];
+  return (
+    <div className="celebrate-backdrop" onClick={onDone}>
+      <div className="celebrate pop zone-found" style={{ ['--zc' as string]: z.color }} onClick={(e) => e.stopPropagation()}>
+        <div className="zone-found-vista">
+          <ZoneScene zone={z.id} color={z.color} height={150} />
+        </div>
+        <div className="small upper" style={{ color: z.color }}>
+          A new land is open
+        </div>
+        <div className="celebrate-title">{z.name}</div>
+        <div className="celebrate-sub">{z.blurb}</div>
+        <div className="zone-found-mobs">
+          {z.mobs.map(([n, e]) => (
+            <span key={n} title={n}>
+              <CreatureIcon name={n} size={44} fallback={e} />
+            </span>
+          ))}
+        </div>
+        <div className="small muted">Its history has been added to the Chronicle (World → Town), and {townOf(z.id).name} awaits.</div>
+        <div className="row gap" style={{ justifyContent: 'center', marginTop: 10 }}>
+          <button className="btn big" onClick={onDone}>
+            Later
+          </button>
+          <button className="btn big primary" onClick={() => (travel(z.id), onDone())}>
+            Travel there
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }

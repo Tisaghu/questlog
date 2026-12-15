@@ -964,3 +964,7 @@ main[data-dir='prev'] .screen { animation: slideFromLeft 0.22s ease; }
 .chron-tale.locked { opacity: 0.55; }
 .chron-ico { flex: none; width: 48px; height: 48px; display: grid; place-items: center; font-size: 26px; line-height: 0; }
 .chron-locked { text-align: center; padding: 40px 10px; display: grid; gap: 6px; }
+
+.zone-found { overflow: hidden; border: 1.5px solid color-mix(in srgb, var(--zc) 60%, transparent); }
+.zone-found-vista { margin: -22px -18px 12px; line-height: 0; }
+.zone-found-mobs { display: flex; justify-content: center; gap: 6px; margin: 10px 0; }
