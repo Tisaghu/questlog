@@ -76,6 +76,24 @@ function Lab() {
       </div>
     );
   }
+  if (view.startsWith('clssets')) {
+    return (
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        {(['warrior', 'mage', 'druid', 'rogue'] as ClassId[]).flatMap((c, i) =>
+          [false, true].map((on) => {
+            const h = hero(c, 9);
+            if (on) h.inventory = h.inventory!.map((g) => ({ ...g, set: ['warlord', 'archmage', 'grovewarden', 'nightblade'][i] }));
+            return (
+              <div className="cell" key={c + on}>
+                <Avatar hero={h} size={size} />
+                <b>{c} {on ? 'set' : 'plain'}</b>
+              </div>
+            );
+          }),
+        )}
+      </div>
+    );
+  }
   if (view.startsWith('sets')) {
     // sets-<cls>: a hero in each full zone set
     const c = view.split('-')[1] as ClassId;

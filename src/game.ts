@@ -1,7 +1,7 @@
 import type { Difficulty, EquipSlot, Hero, Slot, StatKey } from './types';
 
 import type { Activity } from './types';
-import { classStatBonus, type ClassId } from './classes';
+import { classInfo, classStatBonus, type ClassId } from './classes';
 import { RARITIES, RARITY, setById, weaponKind, type GearInst, type Rarity, type Affix } from './gear';
 import { EXTRA_BOSSES, ZONES, ZONE_NAMES } from './world';
 import { UNIQUE_COLOR, uniqueById } from './uniques';
@@ -399,7 +399,11 @@ export function instItem(g: GearInst, cls?: ClassId): Item {
   const name = u ? u.name : bd ? bd.name : g.leg !== undefined ? base.name : set ? `${set.prefix} ${base.name}` : base.name;
   return {
     ...base,
-    ...(u ? { color: u.color, trim: '#fde68a', glow: u.color, uq: u.id, tint: u.color } : bd ? { color: styleColor(bd.name) ?? hueOf(bd.name), tint: styleColor(bd.name) ?? hueOf(bd.name) } : set ? { color: set.zone !== undefined ? ZONES[set.zone].color : base.color, tint: set.zone !== undefined ? ZONES[set.zone].color : undefined } : {}),
+    ...(u ? { color: u.color, trim: '#fde68a', glow: u.color, uq: u.id, tint: u.color } : bd ? { color: styleColor(bd.name) ?? hueOf(bd.name), tint: styleColor(bd.name) ?? hueOf(bd.name) } : set ? (() => {
+          // zone sets wear their land's color; class sets their class's
+          const c = set.zone !== undefined ? ZONES[set.zone].color : classInfo(set.cls)?.color;
+          return { color: c ?? base.color, tint: c };
+        })() : {}),
     id: g.uid,
     uid: g.uid,
     name: g.plus ? `${name} +${g.plus}` : name,
