@@ -269,6 +269,17 @@ function Building({ id, lv, hour }: { id: BuildingId; lv: number; hour: number }
   }
 }
 
+/** a building's own drawing, cropped for a button */
+function BuildingThumb({ id, lv }: { id: BuildingId; lv: number }) {
+  const p = SPOTS[id];
+  const w = id === 'house' ? 84 : 58;
+  return (
+    <svg viewBox={`${p.x - w / 2} ${p.y - w * 0.85} ${w} ${w}`} width="44" height="44" style={{ opacity: lv ? 1 : 0.6, filter: lv ? undefined : 'grayscale(0.6)' }} aria-hidden>
+      <Building id={id} lv={Math.max(1, lv)} hour={12} />
+    </svg>
+  );
+}
+
 function Bubble({ p, text, full }: { p: P; text: string; full: boolean }) {
   return (
     <g className={full ? 'bubble-full' : ''}>
@@ -348,7 +359,7 @@ export function HomeCard() {
           const lv = home.lv[b.id] ?? 0;
           return (
             <button key={b.id} className={`bld-chip ${lv ? '' : 'dim'}`} onClick={() => setPick(b.id)}>
-              <span>{b.emoji}</span>
+              <BuildingThumb id={b.id} lv={lv} />
               <span className="small">{lv ? `Lv ${lv}` : 'Build'}</span>
             </button>
           );
