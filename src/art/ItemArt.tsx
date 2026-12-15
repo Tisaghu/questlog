@@ -381,3 +381,10 @@ export function ItemIcon({ spec, size = 40, fallback }: { spec: IconSpec; size?:
 export function GearIcon({ it, cls, rim, size = 40, fallback }: { it: Item; cls: ClassId | undefined; rim: string; size?: number; fallback?: ReactNode }) {
   return <ItemIcon spec={iconSpec(it, cls, rim)} size={size} fallback={fallback} />;
 }
+
+/** an empty slot: a faded outline of a plain item that would go there */
+export function SlotGhost({ slot, cls, size = 40, fallback }: { slot: Slot; cls: ClassId | undefined; size?: number; fallback?: ReactNode }) {
+  const sp: IconSpec = { slot, cls, tier: 0, color: '#6b7280', rim: '#3f3f46' };
+  const k = 'item|' + keyOf(sp);
+  return <CachedArt k={k} make={() => itemIconUrl(sp)} size={size} fallback={fallback} className="item-art slot-ghost" />;
+}

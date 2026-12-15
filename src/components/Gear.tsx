@@ -42,7 +42,7 @@ import { gemEmoji } from '../gems';
 import { townOf } from '../town';
 import { LOOT_COUNT, lootFound, zoneLoot } from '../codex';
 import { Creature } from '../art/creatures';
-import { GearIcon } from '../art/ItemArt';
+import { GearIcon, SlotGhost } from '../art/ItemArt';
 import { GemArt } from '../art/GemArt';
 import { CreatureIcon } from '../art/CreatureIcon';
 
@@ -110,7 +110,7 @@ export function EquipmentCard({ onArmory }: { onArmory: () => void }) {
               onClick={() => (g ? setDetail(g.uid) : setBag(slot))}
             >
               <span className="equip-icon" style={{ color: it?.color }}>
-                {g && it ? <GearIcon it={it} cls={hero.cls} rim={gearColor(g)} size={44} fallback={g.uq ? uniqueById(g.uq)!.icon : lab.icon} /> : lab.icon}
+                {g && it ? <GearIcon it={it} cls={hero.cls} rim={gearColor(g)} size={44} fallback={g.uq ? uniqueById(g.uq)!.icon : lab.icon} /> : <SlotGhost slot={slot} cls={hero.cls} size={44} fallback={lab.icon} />}
               </span>
               <span className="small" style={{ color: g ? gearColor(g) : undefined }}>
                 {it ? it.name : `No ${lab.name.toLowerCase()}`}
