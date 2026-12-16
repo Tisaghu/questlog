@@ -1,6 +1,7 @@
 // The hero portrait in the "lit silhouette" style. Same props as the old avatar.
 // Two stacked SVGs: a static, heavily filtered figure, and a light overlay for the idle motion
 // (flames, runes, motes, sparkles), so animating never repaints the expensive layer.
+import { cosmeticById } from '../cosmetics';
 import type { ReactNode } from 'react';
 import type { Hero, Slot } from '../types';
 import { BODY_MAX, bodyStage, lookItem, resolveItem, type Item } from '../game';
@@ -53,6 +54,10 @@ export function Avatar({ hero, size = 160, preview }: Props) {
     items[s] = mog && real ? { ...real, color: mog.color, trim: mog.trim, glow: mog.glow, tier: mog.tier, legendary: mog.legendary, wk: mog.wk, tint: mog.tint, name: mog.name, set: mog.set, uid: mog.uid, rarity: mog.rarity } : real;
   }
   const g = Object.fromEntries(SLOTS.map((s) => [s, piece(items[s], BASE[k])])) as Record<VSlot, G>;
+  // style shop dye: recolors the cloth of everything worn (metal keeps its look)
+  const dye = cosmeticById(hero.dye)?.value;
+  if (dye) for (const s of SLOTS) g[s] = { ...g[s], f: clothMat(dye, g[s].t) };
+  const aura = cosmeticById(hero.aura)?.value;
   const art = weaponKind(cls, items.weapon?.wk).art;
   const grip = gripFor(art);
   const str = bodyStage(hero, 'STR') / BODY_MAX;
@@ -76,6 +81,7 @@ export function Avatar({ hero, size = 160, preview }: Props) {
   if (wis > 0) fx.push(<Owl key="owl" stage={wis} j={j} />);
   if (topTier >= 7) fx.push(<Sparkles key="sp" color={rim} many={topTier >= 11} />);
   if (topTier >= 15) fx.push(<Ascendance key="asc" color={rim} tier={topTier} />);
+  if (aura) fx.push(<Aura key="aura" color={aura} />);
 
   const W = AV_W;
   const vb = `0 ${AV_Y} ${W} ${AV_H}`;
@@ -195,6 +201,20 @@ function Ascendance({ color, tier }: { color: string; tier: number }) {
           })}
         </g>
       )}
+    </g>
+  );
+}
+
+/** a bought aura: a soft glow at the feet and sparks drifting up around the hero */
+function Aura({ color }: { color: string }) {
+  const pts = [[40, 250], [200, 236], [62, 150], [182, 120], [28, 90], [214, 70], [96, 30], [150, 18], [120, 296]];
+  return (
+    <g>
+      <ellipse cx="120" cy="344" rx="70" ry="12" fill={color} opacity="0.35" />
+      <ellipse cx="120" cy="344" rx="46" ry="7" fill={color} opacity="0.45" />
+      {pts.map(([px, py], i) => (
+        <circle key={i} className="av-twinkle" cx={px} cy={py} r={i % 3 ? 2 : 3} fill={color} style={{ animationDelay: `${i * 0.29}s` }} />
+      ))}
     </g>
   );
 }

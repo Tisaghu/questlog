@@ -1,4 +1,5 @@
 // Homestead tab: a drawn little village that grows as you build, plus building sheets, trophies, decor and Epic Quests.
+import { cosmeticById } from '../cosmetics';
 import { CreatureIcon } from '../art/CreatureIcon';
 import { hasCreature } from '../art/creatures';
 import { useState, type ReactNode } from 'react';
@@ -64,10 +65,48 @@ const DECOR_SPOT: Record<string, P & { s?: number }> = {
   sunstone: { x: 300, y: 92, s: 22 },
 };
 
-function Sky({ hour }: { hour: number }) {
+/** homestead themes from the style shop: ground, hills and tree colors, plus a little weather */
+const THEMES: Record<string, { grass: [string, string]; hill: string; trees: string[]; snowTop?: boolean; sky?: [string, string] }> = {
+  default: { grass: ['#5cb85c', '#3f9a48'], hill: '#7fc97f', trees: ['#2f7d3a', '#3f9a48'] },
+  autumn: { grass: ['#a3a845', '#7d8a34'], hill: '#c9a24a', trees: ['#ea580c', '#dc2626', '#f59e0b'] },
+  winter: { grass: ['#eef4fa', '#cbd9e6'], hill: '#f1f5f9', trees: ['#1f5b3a', '#2a6b45'], snowTop: true },
+  sakura: { grass: ['#7cc46f', '#5aa651'], hill: '#a7d99a', trees: ['#f9a8d4', '#f472b6'] },
+  twilight: { grass: ['#4a6b56', '#2f4d3c'], hill: '#5b5f8a', trees: ['#2c6e6a', '#3b4f8a'], sky: ['#3b1d6e', '#c084fc'] },
+};
+function Tree({ x, y, s, c, round, snow }: { x: number; y: number; s: number; c: string; round: boolean; snow?: boolean }) {
+  const k = s / 20;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${k.toFixed(2)})`}>
+      <rect x="-1.6" y="-6" width="3.2" height="6" fill="#6b4423" />
+      {round ? (
+        <g>
+          <circle cx="0" cy="-12" r="8" fill={c} stroke="#0004" strokeWidth="0.6" />
+          <circle cx="-3" cy="-10" r="4.5" fill="#ffffff" opacity="0.12" />
+          {snow && <path d="M-7 -14 Q0 -22 7 -14 Q0 -17 -7 -14Z" fill="#fff" />}
+        </g>
+      ) : (
+        <g>
+          <path d="M0 -24 L8 -12 L4 -12 L9 -5 L-9 -5 L-4 -12 L-8 -12Z" fill={c} stroke="#0004" strokeWidth="0.6" />
+          {snow && <path d="M0 -24 L4 -18 L0 -19 L-4 -18Z M-5 -12 L5 -12 L3 -10 L-3 -10Z" fill="#fff" />}
+        </g>
+      )}
+    </g>
+  );
+}
+function Weather({ theme, night }: { theme: string; night: boolean }) {
+  const pts = [[30, 60], [90, 140], [150, 80], [210, 170], [270, 110], [330, 200], [60, 240], [180, 260], [300, 280], [120, 210]];
+  if (theme === 'winter') return <g fill="#fff" opacity="0.85">{pts.map(([x, y], i) => <circle key={i} className="win" cx={x} cy={y} r={i % 2 ? 1.2 : 1.8} />)}</g>;
+  if (theme === 'autumn') return <g>{pts.slice(0, 7).map(([x, y], i) => <path key={i} d={`M${x} ${y} q3 -3 6 0 q-3 3 -6 0Z`} fill={['#ea580c', '#f59e0b', '#dc2626'][i % 3]} transform={`rotate(${i * 40} ${x + 3} ${y})`} />)}</g>;
+  if (theme === 'sakura') return <g>{pts.map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx="2.2" ry="1.3" fill="#fbcfe8" transform={`rotate(${i * 30} ${x} ${y})`} />)}</g>;
+  if (theme === 'twilight') return <g fill="#fef08a">{pts.map(([x, y], i) => <circle key={i} className="win" cx={x} cy={y + 40} r="1.4" opacity={night ? 1 : 0.7} />)}</g>;
+  return null;
+}
+
+function Sky({ hour, theme = 'default' }: { hour: number; theme?: string }) {
+  const T = THEMES[theme] ?? THEMES.default;
   const night = hour < 6 || hour >= 21;
   const dusk = !night && (hour >= 18 || hour < 8);
-  const [a, b] = night ? ['#0b1026', '#24204a'] : dusk ? ['#4c2a6b', '#f59e6b'] : ['#5fb6f5', '#cdeefe'];
+  const [a, b] = night ? ['#0b1026', '#24204a'] : T.sky ?? (dusk ? ['#4c2a6b', '#f59e6b'] : ['#5fb6f5', '#cdeefe']);
   return (
     <>
       <defs>
@@ -76,8 +115,8 @@ function Sky({ hour }: { hour: number }) {
           <stop offset="1" stopColor={b} />
         </linearGradient>
         <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={night ? '#1f4d2f' : '#5cb85c'} />
-          <stop offset="1" stopColor={night ? '#163a24' : '#3f9a48'} />
+          <stop offset="0" stopColor={night ? (T.snowTop ? '#9fb3c8' : '#1f4d2f') : T.grass[0]} />
+          <stop offset="1" stopColor={night ? (T.snowTop ? '#7f93a8' : '#163a24') : T.grass[1]} />
         </linearGradient>
       </defs>
       <rect width="360" height="320" fill="url(#sky)" />
@@ -100,16 +139,15 @@ function Sky({ hour }: { hour: number }) {
         </>
       )}
       {/* far hills */}
-      <path d="M0 110 Q60 70 120 100 T240 92 T360 96 V320 H0Z" fill={night ? '#1d3b2a' : '#7fc97f'} opacity="0.7" />
+      <path d="M0 110 Q60 70 120 100 T240 92 T360 96 V320 H0Z" fill={night ? '#1d3b2a' : T.hill} opacity="0.7" />
       <path d="M250 120 Q300 60 360 90 V140 H250Z" fill={night ? '#3a3a4a' : '#9ca3af'} />
       {/* ground */}
       <path d="M0 120 Q90 100 180 116 T360 112 V320 H0Z" fill="url(#grass)" />
       {/* trees */}
       {[[14, 196, 22], [340, 118, 18], [126, 104, 16], [250, 112, 16], [346, 300, 20], [100, 312, 16], [16, 302, 16]].map(([x, y, sz], i) => (
-        <text key={i} x={x} y={y} fontSize={sz} textAnchor="middle">
-          {i % 3 === 1 ? '🌳' : '🌲'}
-        </text>
+        <Tree key={i} x={x} y={y} s={sz * 1.2} c={T.trees[i % T.trees.length]} round={i % 3 === 1 || theme === 'sakura'} snow={T.snowTop} />
       ))}
+      <Weather theme={theme} night={night} />
       {/* dirt path */}
       <path d="M186 320 C176 290 200 262 186 236 C176 214 190 196 186 176" stroke={night ? '#6b5a3e' : '#c9a66b'} strokeWidth="16" fill="none" strokeLinecap="round" opacity="0.85" />
     </>
@@ -336,7 +374,7 @@ export function HomeScene({ onPick }: { onPick: (id: BuildingId) => void }) {
   const pet = hero.pets?.find((p) => p.uid === hero.pet);
   return (
     <svg className={`home-scene ${hour < 6 || hour >= 21 ? 'night' : ''}`} viewBox="0 0 360 320" role="img" aria-label="Your homestead">
-      <Sky hour={hour} />
+      <Sky hour={hour} theme={cosmeticById(hero.homeTheme)?.value} />
       {DECOR.filter((d) => d.has(hero) && !hide.has(d.id)).map((d) => {
         const s = DECOR_SPOT[d.id];
         const st = decorStars(hero, d.id);

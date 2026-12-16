@@ -492,3 +492,13 @@ Hero tab has 3 sub-tabs: 🛡️ Hero · 🗺️ World · 🎒 Items. The nav ba
   - The first three story bosses are lighter, so a new hero can win on day one.
   - **Long fights wear the boss down:** from the 4th day on the same story boss, you deal +15% more damage each day, up to double. Light players no longer stall on one boss for 10+ days; quick players never see it.
   - The Shadow card says how much light you still need instead of "It's winning".
+
+## More to spend gold on (after v1.13)
+- **Quests list newest first:** a quest you just added is always at the top (done quests stay newest-finished first).
+- **Prices grow gently with level** (`prices.ts`, ×(1 + level/100), about ×3 at level 200): crafting gold, Quartermaster, bounty and adventure rerolls, talent reset, gem fusing, building upgrades and potions. Gold income grows faster than this (chests, bosses and town quests scale with level). Potions also heal more by the same factor. Armory gear already scales by tier and is unchanged.
+- **Endless upgrades:** gear keeps upgrading past +10. Each step past +10 counts 40% of a normal step (`plusEff`) and costs about 30% more gold than the last, with only a few shards.
+- **Homestead levels 6–10:** every building goes to level 10 with new names and bigger bonuses. Past 5 the cost is mostly gold (timber stays at the level-5 amount). Buildings keep their size and gain a golden ring, lanterns, banners, a stone path and sparkles.
+- **Polished decorations:** each earned decoration can be polished up to 3 stars with gold (1,500 × 3^stars, scaled). Each star gives +0.25% XP; polished pieces grow, get a gold ring and shine.
+- **Traveling merchant** (Town): 4 offers a day from chests, rare/mythic eggs, gem satchels, timber, dungeon keys, reforging scrolls and socket drills, plus a unique item on about 40% of days. Each once a day.
+- **Style shop** (Town): purely visual. Dyes recolor the cloth of everything you wear, auras add a glow and drifting sparks around your hero, titles show under your name, and homestead themes (autumn, winter, blossom, twilight) restyle the scene with weather. The homestead's trees are now drawn instead of emoji.
+- Dev: `#smoke7` checks every gold sink; `#home&homemax` shows a maxed homestead; `#styled&theme=<id>` shows the style shop items in use.

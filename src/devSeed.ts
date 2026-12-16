@@ -496,6 +496,10 @@ export function devHash() {
   if (p.has('fanfare')) {
     useStore.setState({ events: [{ kind: 'loot', name: 'Tinker’s Perfect Hands', rarity: 'legendary', icon: '', color: RARITY.legendary.color, lines: ['+42 STR · +18 VIT', '🌟 A rare chase piece · roll 87%'], big: true, from: 'Clockwork Overseer' }] });
   }
+  if (p.has('styled')) {
+    // dev: a hero who owns and wears some style-shop things
+    useStore.setState({ hero: { ...useStore.getState().hero, cosmetics: ['dye:crimson', 'aura:golden', 'theme:winter', 'title:golden'], dye: 'dye:crimson', aura: 'aura:golden', homeTheme: p.get('theme') ? `theme:${p.get('theme')}` : 'theme:winter', title: 'the Golden' } });
+  }
   if (p.has('smoke7')) {
     // gold sinks: merchant (all kinds over many days), endless upgrades, decor polish, building past 5
     const g = () => useStore.getState();
@@ -524,6 +528,11 @@ export function devHash() {
       log('buildings', JSON.stringify(g().hero.home?.lv));
       for (let i = 0; i < 5; i++) g().polishDecor('flowers');
       log('decor stars', JSON.stringify(g().hero.home?.dlv), 'gold left', Math.round(g().hero.gold));
+      for (const id of ['dye:gold', 'aura:void', 'title:golden', 'theme:sakura']) g().buyCosmetic(id);
+      g().buyCosmetic('dye:gold');
+      log('style', JSON.stringify({ owned: g().hero.cosmetics, dye: g().hero.dye, aura: g().hero.aura, title: g().hero.title, theme: g().hero.homeTheme }));
+      g().wearCosmetic('aura:void');
+      log('aura off', g().hero.aura ?? 'none');
     } catch (e) {
       log('ERROR', String(e));
     }

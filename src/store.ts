@@ -1,3 +1,4 @@
+import { cosmeticById, cosmeticPrice } from './cosmetics';
 import { merchantStock } from './merchant';
 import { scaled, priceScale } from './prices';
 import { create } from 'zustand';
@@ -362,6 +363,8 @@ interface Actions {
   turnInQuest: (id: string) => void;
   buyFromQm: (zone: number, itemId: string) => void;
   buyFromMerchant: (offerId: string) => void;
+  buyCosmetic: (id: string) => void;
+  wearCosmetic: (id: string) => void;
   claimExalted: (zone: number) => void;
   socketGem: (uid: string, idx: number, gem: string) => void;
   unsocketGem: (uid: string, idx: number) => void;
@@ -1740,6 +1743,28 @@ export const useStore = create<State>()(
             lines.push(`${gemEmoji(gid)} ${gemName(gid)}`);
           }
           commit(d, {}, { kind: 'reward', tone: 'good', title: `${npc.emoji} ${npc.name}`, subtitle: say ? `“${say}”` : 'Contract complete. Thanks, friend!', xp: g.xp, gold: g.gold, lines });
+        },
+        buyCosmetic: (id) => {
+          const s = get();
+          const c = cosmeticById(id);
+          if (!c || s.hero.cosmetics?.includes(id)) return;
+          const price = cosmeticPrice(c, s.hero.level);
+          if (s.hero.gold < price) return get().toast(`Costs ${price} 🪙`, 'bad');
+          set({ hero: { ...s.hero, gold: s.hero.gold - price, cosmetics: [...(s.hero.cosmetics ?? []), id] } });
+          get().wearCosmetic(id);
+          get().toast(`🎨 ${c.name} is yours!`, 'good');
+        },
+        wearCosmetic: (id) => {
+          const s = get();
+          const c = cosmeticById(id);
+          if (!c || !s.hero.cosmetics?.includes(id)) return;
+          const h = { ...s.hero };
+          // tapping what you already wear takes it off
+          if (c.kind === 'dye') h.dye = h.dye === id ? undefined : id;
+          else if (c.kind === 'aura') h.aura = h.aura === id ? undefined : id;
+          else if (c.kind === 'theme') h.homeTheme = h.homeTheme === id ? undefined : id;
+          else h.title = h.title === c.value ? undefined : c.value;
+          set({ hero: h });
         },
         buyFromMerchant: (offerId) => {
           const s = get();

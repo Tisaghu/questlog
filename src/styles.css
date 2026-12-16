@@ -999,3 +999,6 @@ main[data-dir='prev'] .screen { animation: slideFromLeft 0.22s ease; }
 .slot-ghost { filter: grayscale(1) brightness(2.2) contrast(0.8); opacity: 0.4; }
 .gold-text { color: #fbbf24; }
 .merchant-emoji { font-size: 24px; line-height: 1; }
+.swatch { display: block; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #0006; }
+.swatch.aura { border: none; width: 32px; height: 32px; }
+.swatch.title { border: none; font-size: 20px; line-height: 26px; text-align: center; }

@@ -1,3 +1,4 @@
+import { cosmeticById } from '../cosmetics';
 import { scaled } from '../prices';
 import { CHRONICLE_TOTAL, chronicleCount } from '../chronicle';
 import { ZoneScene } from '../art/ZoneScene';
@@ -640,6 +641,7 @@ export function useTitles(): string[] {
     const t = masteryOf(s.sessions, a).title;
     if (t) out.add(t);
   }
+  for (const id of h.cosmetics ?? []) if (id.startsWith('title:')) out.add(cosmeticById(id)!.value);
   if ((h.shadow?.wins ?? 0) >= 1) out.add('Shadowbane');
   if ((h.shadow?.wins ?? 0) >= 10) out.add('Bane of the Dark');
   for (const z of ZONES) if (h.bossIndex >= (z.id + 1) * 3) out.add(`Conqueror of ${z.name.replace(/^The /, '')}`);

@@ -218,6 +218,11 @@ export interface Hero {
   keys?: number;
   /** crafted items kept for later (e.g. reforging scrolls) */
   pouch?: Record<string, number>;
+  /** style shop: owned cosmetic ids, and the dye / aura / home theme in use */
+  cosmetics?: string[];
+  dye?: string;
+  aura?: string;
+  homeTheme?: string;
   /** the traveling merchant: what you bought on which day */
   merchant?: { day: string; bought: string[] };
   pets?: import('./pets').Pet[];

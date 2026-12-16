@@ -1,3 +1,4 @@
+import { StyleShopCard } from '../components/StyleShop';
 import { MerchantCard } from '../components/Merchant';
 import { scaled } from '../prices';
 import { useEffect, useState } from 'react';
@@ -252,6 +253,7 @@ export function TownScreen() {
       <ChestsCard />
       <BountiesCard />
       <MerchantCard />
+      <StyleShopCard />
       <TownCard />
       <ChronicleCard />
     </div>
