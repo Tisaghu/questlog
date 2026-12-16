@@ -1,3 +1,4 @@
+import { scaled } from '../prices';
 import { CHRONICLE_TOTAL, chronicleCount } from '../chronicle';
 import { ZoneScene } from '../art/ZoneScene';
 import { ChestArt } from '../art/ChestArt';
@@ -9,7 +10,7 @@ import { bossAt, gearItem, heroPower, slotsFor, titleFor } from '../game';
 import { GearIcon } from '../art/ItemArt';
 import { WEAPON_KINDS, affixText, weaponKind } from '../gear';
 import { ZONES, currentZone, dungeonBossPower, invasion, mechText, powerFactor, zonePower, zoneRating } from '../world';
-import { MATS, RECIPES, STAT_MAT, canAfford, type Recipe } from '../crafting';
+import { MATS, RECIPES, STAT_MAT, canAfford, recipeCost, type Recipe } from '../crafting';
 import { MatArt, CostView } from '../art/MatArt';
 import { RecipeArt } from '../art/RecipeArt';
 import { Avatar } from '../art/Avatar';
@@ -85,7 +86,7 @@ export function BountiesCard() {
         ) : (
           !done &&
           !weekly && (
-            <button className="btn tiny ghost" title="Swap this bounty" onClick={() => confirm(`Swap this bounty for ${REROLL_BOUNTY * ((b.rerolls ?? 0) + 1)} gold?`) && s.rerollBounty(bt.id)}>
+            <button className="btn tiny ghost" title="Swap this bounty" onClick={() => confirm(`Swap this bounty for ${scaled(REROLL_BOUNTY * ((b.rerolls ?? 0) + 1), s.hero.level)} gold?`) && s.rerollBounty(bt.id)}>
               ↻
             </button>
           )
@@ -534,7 +535,7 @@ export function CraftingCard() {
           Recipes use {z.emoji} {z.name} materials. Travel to change them.
         </div>
         {RECIPES.map((rc) => {
-          const cost = rc.cost(z.id, hero.level);
+          const cost = recipeCost(rc, z.id, hero.level);
           const ok = canAfford(cost, have);
           return (
             <div key={rc.id} className="recipe">
@@ -562,7 +563,7 @@ function ForgeSheet({ recipe, onClose }: { recipe: Recipe; onClose: () => void }
   const [slot, setSlot] = useState<Slot>('weapon');
   const [wk, setWk] = useState(0);
   const z = currentZone(hero);
-  const cost = recipe.cost(z.id, hero.level);
+  const cost = recipeCost(recipe, z.id, hero.level);
   const ok = canAfford(cost, { gold: hero.gold, shards: hero.shards, mats: hero.mats });
   const kinds = WEAPON_KINDS[hero.cls ?? 'none'];
   return (

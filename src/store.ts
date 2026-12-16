@@ -1,3 +1,4 @@
+import { scaled, priceScale } from './prices';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { CLASS_CHANGE_COST, classInfo, classSkills, consumeCharges, describe, skillById, skillIcon, skillName, skillRank, type ClassId, type Src } from './classes';
@@ -23,7 +24,7 @@ import { DAY, MIN, addDays, dayKey, keyToDate, fmtDate, fmtDur, minutesByDay, mi
 import { anchored, nextOccurrence } from './recur';
 import { DEFAULT_SLEEP_GOAL, sleptMin, type SleepEstimate, type SleepNight } from './sleep';
 import { INVASION_ELITE, ZONES, bossPower, currentZone, dungeonBossPower, invasion, powerFactor, zoneOf, zoneSpeed } from './world';
-import { MATS, RECIPES, STAT_MAT, canAfford, gatherFor, recipeById, type Cost } from './crafting';
+import { MATS, RECIPES, STAT_MAT, canAfford, gatherFor, recipeById, recipeCost, type Cost } from './crafting';
 import { EGG, PET_MAX, hatchSpecies, petBonusText, petForm, petStage, petXpToNext, speciesById, type Egg, type EggRarity, type Pet } from './pets';
 import { FLOOR_TEXT, DUNGEON_DAYS, bossHp, dungeonOf, floorNeed, floorProgress, makeFloors } from './dungeons';
 import { newShadow, shadowName, weekScore } from './shadow';
@@ -1505,7 +1506,7 @@ export const useStore = create<State>()(
           const s = get();
           const b = s.bounty;
           if (!b || b.claimed.includes(id)) return;
-          const cost = REROLL_BOUNTY * ((b.rerolls ?? 0) + 1);
+          const cost = scaled(REROLL_BOUNTY * ((b.rerolls ?? 0) + 1), s.hero.level);
           if (s.hero.gold < cost) return get().toast(`Re-rolling costs ${cost} 🪙`, 'bad');
           const n = (b.rerolls ?? 0) + 1;
           const fresh = makeDaily(snapshot(s), s.hero.level, `${b.day}-${n}`).filter((x) => !b.list.some((y) => y.kind === x.kind));
@@ -1528,7 +1529,7 @@ export const useStore = create<State>()(
           if (!rc) return;
           const h0 = s.hero;
           const z = currentZone(h0);
-          const cost: Cost = rc.cost(z.id, h0.level);
+          const cost: Cost = recipeCost(rc, z.id, h0.level);
           if (!canAfford(cost, { gold: h0.gold, shards: h0.shards, mats: h0.mats })) return get().toast('Not enough materials', 'bad');
           if (rc.effect.t === 'treat' && !h0.pets?.some((p) => p.uid === h0.pet)) return get().toast('Hatch a pet first', 'bad');
           if (rc.effect.t === 'heal' && h0.hp >= maxHp(h0)) return get().toast('Already at full HP', 'info');
@@ -1635,7 +1636,7 @@ export const useStore = create<State>()(
           const lv = home.lv[id] ?? 0;
           if (lv >= MAX_BLEVEL) return;
           if (id !== 'house' && lv >= (home.lv.house ?? 1)) return get().toast(`Upgrade your house first (buildings can’t pass its level)`, 'bad');
-          const c = upgradeCostB(id, lv);
+          const c = upgradeCostB(id, lv, s.hero.level);
           if (s.hero.gold < c.gold) return get().toast(`Needs ${c.gold} 🪙`, 'bad');
           if (home.timber < c.timber) return get().toast(`Needs ${c.timber} 🪵 Timber (from Epic Quests and chests)`, 'bad');
           if ((s.hero.shards ?? 0) < c.shards) return get().toast(`Needs ${c.shards} 💎 shards`, 'bad');
@@ -1729,10 +1730,11 @@ export const useStore = create<State>()(
           const it = qmStock(zone).find((x) => x.id === itemId);
           if (!it) return;
           if (repRank(s.hero.rep?.[zone] ?? 0) < it.rank) return get().toast(`Needs ${REP_RANKS[it.rank].name} reputation`, 'bad');
-          if (s.hero.gold < it.gold) return get().toast(`Costs ${it.gold} 🪙`, 'bad');
+          const qmGold = scaled(it.gold, s.hero.level);
+          if (s.hero.gold < qmGold) return get().toast(`Costs ${qmGold} 🪙`, 'bad');
           const d = draftOf(s);
           const h = d.hero;
-          h.gold -= it.gold;
+          h.gold -= qmGold;
           if (it.kind === 'drill') {
             h.pouch = { ...(h.pouch ?? {}), drill: (h.pouch?.drill ?? 0) + 1 };
             d.toasts.push('🪛 Bought a Socket Drill');
@@ -1809,7 +1811,7 @@ export const useStore = create<State>()(
           if (!p || p.q >= GEM_MAXQ) return;
           if ((s.hero.gems?.[gem] ?? 0) < 3) return get().toast('You need 3 of the same gem', 'bad');
           const jl = homeOf(s.hero).lv.jeweler ?? 0;
-          const cost = Math.round(combineCost(p.q) * (1 - JEWELER.off[jl] / 100));
+          const cost = Math.round(scaled(combineCost(p.q), s.hero.level) * (1 - JEWELER.off[jl] / 100));
           if (s.hero.gold < cost) return get().toast(`Combining costs ${cost} 🪙`, 'bad');
           const hero = structuredClone(s.hero);
           hero.gold -= cost;
@@ -2531,8 +2533,9 @@ export const useStore = create<State>()(
         respecTalents: () => {
           const s = get();
           if (!spentTotal(s.hero.talents)) return;
-          if (s.hero.gold < RESPEC_COST) return get().toast(`Need ${RESPEC_COST} 🪙 to reset talents`, 'bad');
-          set({ hero: { ...s.hero, gold: s.hero.gold - RESPEC_COST, talents: {} } });
+          const rc = scaled(RESPEC_COST, s.hero.level);
+          if (s.hero.gold < rc) return get().toast(`Need ${rc} 🪙 to reset talents`, 'bad');
+          set({ hero: { ...s.hero, gold: s.hero.gold - rc, talents: {} } });
           get().toast('🔄 Talents reset: spend your points again');
         },
         startAdventure: (def, focus) => {
@@ -2570,10 +2573,11 @@ export const useStore = create<State>()(
         },
         rerollAdventures: () => {
           const s = get();
-          if (s.hero.gold < REROLL_COST) return get().toast(`Need ${REROLL_COST} 🪙`, 'bad');
+          const rr = scaled(REROLL_COST, s.hero.level);
+          if (s.hero.gold < rr) return get().toast(`Need ${rr} 🪙`, 'bad');
           const day = dayKey();
           const b = s.advBoard?.day === day ? s.advBoard : { day, n: 0 };
-          set({ hero: { ...s.hero, gold: s.hero.gold - REROLL_COST }, advBoard: { day, n: b.n + 1 } });
+          set({ hero: { ...s.hero, gold: s.hero.gold - rr }, advBoard: { day, n: b.n + 1 } });
         },
         ascend: () => {
           const s = get();
@@ -2661,13 +2665,15 @@ export const useStore = create<State>()(
         },
         buyPotion: () => {
           const s = get();
-          if (s.hero.gold < POTION.price) return get().toast('Not enough gold', 'bad');
+          const pp = scaled(POTION.price, s.hero.level);
+          if (s.hero.gold < pp) return get().toast('Not enough gold', 'bad');
           if (s.hero.hp >= maxHp(s.hero)) return get().toast('Already at full HP', 'info');
           const hero = structuredClone(s.hero);
-          hero.gold -= POTION.price;
-          hero.hp = Math.min(maxHp(hero), hero.hp + POTION.heal);
+          hero.gold -= pp;
+          const heal = scaled(POTION.heal, s.hero.level);
+          hero.hp = Math.min(maxHp(hero), hero.hp + heal);
           set({ hero });
-          get().toast(`🧪 +${POTION.heal} HP`, 'good');
+          get().toast(`🧪 +${heal} HP`, 'good');
         },
         updateHero: (p) => set((s) => ({ hero: { ...s.hero, ...p } })),
 

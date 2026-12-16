@@ -1,4 +1,5 @@
 // Boss loot tables, re-fights, gem sockets and the gem pouch.
+import { scaled } from '../prices';
 import { useState } from 'react';
 import { useStore, advFocus, bossTarget, lootUnlocked, refightHp, wornDown } from '../store';
 import type { Hero } from '../types';
@@ -400,7 +401,7 @@ export function GemsCard() {
                 <span className="pill">×{n}</span>
                 {p.q < GEM_MAXQ && (
                   <button className={`btn tiny ${can ? 'primary' : ''}`} disabled={!can} onClick={() => (combine(id), haptic.good())}>
-                    Fuse · {combineCost(p.q)}🪙
+                    Fuse · {scaled(combineCost(p.q), hero.level)}🪙
                   </button>
                 )}
               </div>

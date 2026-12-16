@@ -1,5 +1,6 @@
 // Materials and crafting. Real-life actions gather materials by the stat they train,
 // adventures gather the zone's own material. Recipes turn them into consumables, keys, eggs and gear.
+import { scaled } from './prices';
 import type { StatKey } from './types';
 import { ZONES, type MatId } from './world';
 
@@ -125,4 +126,10 @@ export function costText(c: Cost) {
 export function gatherFor(baseXp: number, bonusPct = 0, rnd = Math.random): number {
   const raw = (baseXp / 14) * (1 + bonusPct / 100);
   return Math.floor(raw) + (rnd() < raw - Math.floor(raw) ? 1 : 0);
+}
+
+/** a recipe's cost at your zone and level (its gold grows gently with level) */
+export function recipeCost(rc: Recipe, zone: number, level: number): Cost {
+  const c = rc.cost(zone, level);
+  return c.gold ? { ...c, gold: scaled(c.gold, level) } : c;
 }

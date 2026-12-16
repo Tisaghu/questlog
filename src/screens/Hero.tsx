@@ -1,3 +1,4 @@
+import { scaled } from '../prices';
 import { useEffect, useState } from 'react';
 import { exportData, useStore, type Data } from '../store';
 import type { Slot, StatKey } from '../types';
@@ -133,7 +134,7 @@ export function HeroScreen() {
         <div className="row gap center">
           <span className="gold-pill big">🪙 {hero.gold}</span>
           <button className="btn tiny" onClick={buyPotion}>
-            🧪 Potion ({POTION.price}🪙, +{POTION.heal} HP)
+            🧪 Potion ({scaled(POTION.price, hero.level)}🪙, +{scaled(POTION.heal, hero.level)} HP)
           </button>
         </div>
       </div>

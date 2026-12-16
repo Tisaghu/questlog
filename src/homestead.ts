@@ -1,6 +1,7 @@
 // Homestead: your own little village. Buildings earn things while you're away (garden, mine, vault),
 // give permanent bonuses (library, training yard, stable), improve crafting (forge, jeweler) and show off
 // trophies. Upgrades cost gold, materials and 🪵 Timber (mostly from Epic Quests). Pure data + helpers.
+import { scaled } from './prices';
 import type { Hero } from './types';
 import type { AffixKind } from './gear';
 import type { Src } from './classes';
@@ -135,11 +136,11 @@ export const BUILDINGS: BuildingDef[] = [
 export const buildingById = (id: BuildingId) => BUILDINGS.find((b) => b.id === id)!;
 
 /** cost to go from lv to lv+1 */
-export function upgradeCostB(id: BuildingId, lv: number) {
+export function upgradeCostB(id: BuildingId, lv: number, heroLevel = 1) {
   const L = lv + 1;
   const big = id === 'house' ? 1.6 : 1;
   return {
-    gold: Math.round(150 * Math.pow(L, 1.8) * big),
+    gold: scaled(150 * Math.pow(L, 1.8) * big, heroLevel),
     timber: Math.round((4 + L * 5) * big),
     mats: { [buildingById(id).mat]: Math.round(6 * L * big) } as Record<string, number>,
     shards: id === 'forge' || id === 'jeweler' ? 10 * L : 0,

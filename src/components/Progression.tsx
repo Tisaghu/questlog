@@ -1,3 +1,4 @@
+import { scaled } from '../prices';
 import { INVASION_ELITE, invasion } from '../world';
 // Talents, adventures, gear bag / upgrades / sets, ascension.
 import { CreatureIcon } from '../art/CreatureIcon';
@@ -68,8 +69,8 @@ function TalentSheet({ onClose }: { onClose: () => void }) {
           {free} point{free === 1 ? '' : 's'} left
         </span>
         {spentTotal(hero.talents) > 0 && (
-          <button className="btn tiny ghost" onClick={() => confirm(`Reset all talents for ${RESPEC_COST} gold?`) && respecTalents()}>
-            🔄 Reset ({RESPEC_COST}🪙)
+          <button className="btn tiny ghost" onClick={() => confirm(`Reset all talents for ${scaled(RESPEC_COST, hero.level)} gold?`) && respecTalents()}>
+            🔄 Reset ({scaled(RESPEC_COST, hero.level)}🪙)
           </button>
         )}
       </div>
@@ -231,7 +232,7 @@ function AdventureBoard({ onClose }: { onClose: () => void }) {
         </div>
       ))}
       <button className="btn ghost" onClick={rerollAdventures}>
-        🎲 New offers ({REROLL_COST}🪙)
+        🎲 New offers ({scaled(REROLL_COST, hero.level)}🪙)
       </button>
     </Sheet>
   );

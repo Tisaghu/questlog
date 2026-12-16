@@ -1,4 +1,5 @@
 // Town card (World tab): townsfolk with stories and contracts, your quest log, reputation, quartermaster and bestiary.
+import { scaled } from '../prices';
 import { PinButton } from './Pin';
 import { useState } from 'react';
 import { playStyle, useStore } from '../store';
@@ -288,8 +289,8 @@ function QmSheet({ zone, onClose }: { zone: number; onClose: () => void }) {
                   {REP_RANKS[it.rank].name}
                 </div>
               </div>
-              <button className="btn tiny primary" disabled={locked || hero.gold < it.gold} onClick={() => (haptic.good(), buyFromQm(zone, it.id))}>
-                {it.gold} 🪙
+              <button className="btn tiny primary" disabled={locked || hero.gold < scaled(it.gold, hero.level)} onClick={() => (haptic.good(), buyFromQm(zone, it.id))}>
+                {scaled(it.gold, hero.level)} 🪙
               </button>
             </div>
           );

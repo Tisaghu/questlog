@@ -55,7 +55,7 @@ function pinInfo(h: Hero): PinInfo | null {
     const home = homeOf(h);
     const lv = home.lv[id] ?? 0;
     if (lv >= MAX_BLEVEL) return { icon: b.emoji, title: b.names[lv], lines: [], pct: 1, done: 'Fully upgraded!' };
-    const c = upgradeCostB(id, lv);
+    const c = upgradeCostB(id, lv, h.level);
     const parts: [string, number, number][] = [['🪙', h.gold, c.gold], ['🪵', home.timber, c.timber]];
     for (const [k, v] of Object.entries(c.mats)) parts.push([MATS[k].emoji, h.mats?.[k] ?? 0, v]);
     if (c.shards) parts.push(['💎', h.shards ?? 0, c.shards]);

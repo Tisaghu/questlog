@@ -324,7 +324,7 @@ export function HomeScene({ onPick }: { onPick: (id: BuildingId) => void }) {
 
 // ================= cards + sheets =================
 const costLine = (h: Hero, id: BuildingId, lv: number) => {
-  const c = upgradeCostB(id, lv);
+  const c = upgradeCostB(id, lv, h.level);
   const home = homeOf(h);
   const parts: [string, boolean, ReactNode][] = [[`g`, h.gold >= c.gold, `${c.gold} 🪙`], ['t', home.timber >= c.timber, `${c.timber} 🪵`]];
   for (const [k, v] of Object.entries(c.mats)) parts.push([k, (h.mats?.[k] ?? 0) >= v, <MatAmt id={k} n={v} size={14} />]);
