@@ -6,7 +6,7 @@ import { uniqueById } from './uniques';
 import { parseGem } from './gems';
 import { TOWNS, perkValue, repRank } from './town';
 import { masteredCount } from './bestiary';
-import { BONUS, TROPHY_SLOTS, homeOf } from './homestead';
+import { BONUS, DECOR_STAR_XP, TROPHY_SLOTS, homeOf } from './homestead';
 import { damageReduction, equippedGear } from './game';
 import { specsFor, type Fx } from './talents';
 import { petBonus } from './pets';
@@ -77,6 +77,8 @@ export function allFx(h: Hero): Fx[] {
   }
   const shown = Math.min(home.trophies.length, TROPHY_SLOTS[home.lv.trophy ?? 0]);
   if (shown) out.push({ k: 'xp', v: shown * 0.5, src: 'all' });
+  const stars = Object.values(home.dlv ?? {}).reduce((a, b) => a + b, 0);
+  if (stars) out.push({ k: 'xp', v: Math.round(stars * DECOR_STAR_XP * 100) / 100, src: 'all' });
   // ascension
   const asc = h.ascensions ?? 0;
   if (asc) out.push({ k: 'xp', v: 10 * asc, src: 'all' }, { k: 'gold', v: 5 * asc, src: 'all' });

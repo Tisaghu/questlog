@@ -997,3 +997,4 @@ main[data-dir='prev'] .screen { animation: slideFromLeft 0.22s ease; }
 .mob-inline { white-space: nowrap; }
 .mob-inline .creature-ico { display: inline-block; vertical-align: -5px; }
 .slot-ghost { filter: grayscale(1) brightness(2.2) contrast(0.8); opacity: 0.4; }
+.gold-text { color: #fbbf24; }

@@ -33,7 +33,7 @@ import { codexClaimable } from './codex';
 import { MAX_CONTRACTS, REP, REP_RANKS, adaptGoal, contractsFor, goalGain, goalText, type PlayStyle, qmStock, questReward, repRank, townOf, type ActiveQuest, type Contract, type QuestEvent } from './town';
 import { BEAST_STEPS, BEAST_RANK, beastReward } from './bestiary';
 import { whenActive } from './gear';
-import { BUILDINGS, EPIC_MIN_SUBTASKS, FORGE_FLOOR, JEWELER, MAX_BLEVEL, buildingById, epicName, epicReward, homeOf, pending, upgradeCostB, type BuildingId } from './homestead';
+import { BUILDINGS, DECOR_MAX, DECOR_STAR_XP, EPIC_MIN_SUBTASKS, FORGE_FLOOR, JEWELER, MAX_BLEVEL, polishCost, buildingById, epicName, epicReward, homeOf, pending, upgradeCostB, type BuildingId } from './homestead';
 import { masteryLevel, masteryMatPct, masteryTitle, minutesOf, rankName } from './mastery';
 import { activityNowLine, activityWeekLine, compare, dataStart, diffText, toneIcon } from './insights';
 import { REP_MILESTONES, TIMES_MILESTONES, fmtDeedTotal, neglectBonus, parseDeed, tallyDeeds } from './deeds';
@@ -354,6 +354,7 @@ interface Actions {
   makeEpic: (taskId: string, on: boolean) => void;
   collectBuilding: (id?: BuildingId) => void;
   upgradeBuilding: (id: BuildingId) => void;
+  polishDecor: (id: string) => void;
   toggleDecor: (id: string) => void;
   acceptContract: (c: Contract) => void;
   abandonQuest: (id: string) => void;
@@ -1655,6 +1656,19 @@ export const useStore = create<State>()(
           set({ hero });
           const b = buildingById(id);
           get().toast(`${b.emoji} ${lv ? 'Upgraded to' : 'Built'} ${b.names[lv + 1]}!`, 'good');
+        },
+        polishDecor: (id) => {
+          const s = get();
+          const home = homeOf(s.hero);
+          const n = home.dlv?.[id] ?? 0;
+          if (n >= DECOR_MAX) return;
+          const cost = polishCost(n, s.hero.level);
+          if (s.hero.gold < cost) return get().toast(`Needs ${cost} 🪙`, 'bad');
+          const hero = structuredClone(s.hero);
+          hero.gold -= cost;
+          hero.home = { ...structuredClone(home), dlv: { ...(home.dlv ?? {}), [id]: n + 1 } };
+          set({ hero });
+          get().toast(`✨ Polished to ${'★'.repeat(n + 1)}! +${DECOR_STAR_XP}% XP`, 'good');
         },
         toggleDecor: (id) => {
           const hero = structuredClone(get().hero);

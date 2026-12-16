@@ -386,6 +386,7 @@ export function devHash() {
           lv: p.has('homemax') ? { house: 10, garden: 10, mine: 9, vault: 8, library: 7, yard: 6, trophy: 10, forge: 10, stable: 10, jeweler: 7 } : { house: 3, garden: 2, mine: 2, vault: 1, library: 2, yard: 1, trophy: 1, forge: 1 },
           at: { garden: now - 30 * 3600e3, mine: now - 5 * 3600e3, vault: now - 2 * 3600e3 },
           timber: 42,
+          ...(p.has('homemax') ? { dlv: { statue: 3, hourglass: 2, campfire: 1 } } : {}),
           trophies: [
             { id: 't1', name: 'The Move Apartments Hydra', icon: '🐉', what: 'Move apartments', at: now - 9 * 86400e3, kind: 'epic' },
             { id: 't2', name: 'The Tax Return Golem', icon: '🪨', what: 'Tax return', at: now - 3 * 86400e3, kind: 'epic' },

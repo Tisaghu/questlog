@@ -28,6 +28,8 @@ export interface HomeState {
   trophies: Trophy[];
   /** decorations you've hidden */
   hide?: string[];
+  /** polish stars per decoration (0–3) */
+  dlv?: Record<string, number>;
 }
 export const newHome = (now = Date.now()): HomeState => ({ lv: { house: 1 }, at: { garden: now, mine: now, vault: now }, timber: 15, trophies: [] });
 export const homeOf = (h: Hero): HomeState => h.home ?? newHome();
@@ -150,6 +152,11 @@ export function upgradeCostB(id: BuildingId, lv: number, heroLevel = 1) {
 }
 
 // ---------- decorations (earned, shown in the scene) ----------
+/** decorations can be polished with gold: up to 3 stars, each +0.25% XP, and they grow and shine */
+export const DECOR_MAX = 3;
+export const DECOR_STAR_XP = 0.25;
+export const polishCost = (stars: number, heroLevel: number) => scaled(1500 * Math.pow(3, stars), heroLevel);
+export const decorStars = (h: Hero, id: string) => homeOf(h).dlv?.[id] ?? 0;
 export interface Decor {
   id: string;
   name: string;

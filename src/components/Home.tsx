@@ -9,7 +9,7 @@ import { DecorArt, DecorIcon } from '../art/DecorArt';
 import { MatAmt, MatArt } from '../art/MatArt';
 import { petStage } from '../pets';
 import {
-  BUILDINGS, DECOR, EPIC_MIN_SUBTASKS, MAX_BLEVEL, TROPHY_SLOTS, buildingById, epicReward, homeOf, pending, production, upgradeCostB, type BuildingId,
+  BUILDINGS, DECOR, DECOR_MAX, DECOR_STAR_XP, EPIC_MIN_SUBTASKS, decorStars, polishCost, MAX_BLEVEL, TROPHY_SLOTS, buildingById, epicReward, homeOf, pending, production, upgradeCostB, type BuildingId,
 } from '../homestead';
 import { haptic } from '../native';
 import { fmtDate } from '../time';
@@ -339,7 +339,14 @@ export function HomeScene({ onPick }: { onPick: (id: BuildingId) => void }) {
       <Sky hour={hour} />
       {DECOR.filter((d) => d.has(hero) && !hide.has(d.id)).map((d) => {
         const s = DECOR_SPOT[d.id];
-        return <DecorArt key={d.id} id={d.id} x={s.x} y={s.y} s={(s.s ?? 16) * 1.15} fallback={d.emoji} />;
+        const st = decorStars(hero, d.id);
+        return (
+          <g key={d.id}>
+            <DecorArt id={d.id} x={s.x} y={s.y} s={(s.s ?? 16) * 1.15 * (1 + st * 0.1)} fallback={d.emoji} />
+            {st >= 2 && <ellipse cx={s.x} cy={s.y + 1} rx={(s.s ?? 16) * 0.7} ry="2.6" fill="none" stroke="#fbbf24" strokeWidth="1" opacity="0.8" />}
+            {st >= 3 && <path className="win" d={`M${s.x + 9} ${s.y - (s.s ?? 16) - 6} l1.2 2.8 l2.8 1.2 l-2.8 1.2 l-1.2 2.8 l-1.2 -2.8 l-2.8 -1.2 l2.8 -1.2Z`} fill="#fef08a" />}
+          </g>
+        );
       })}
       {order.map((id) => (
         <g key={id} className="home-bld" onClick={() => (haptic.tap(), onPick(id))}>
@@ -409,7 +416,7 @@ export function HomeCard() {
 
 function BuildingSheet({ id, onClose }: { id: BuildingId; onClose: () => void }) {
   const hero = useStore((s) => s.hero);
-  const { upgradeBuilding, collectBuilding, toggleDecor } = useStore.getState();
+  const { upgradeBuilding, collectBuilding, toggleDecor, polishDecor } = useStore.getState();
   const b = buildingById(id);
   const home = homeOf(hero);
   const lv = home.lv[id] ?? 0;
@@ -486,8 +493,22 @@ function BuildingSheet({ id, onClose }: { id: BuildingId; onClose: () => void })
                   <span className="codex-icon">{has ? <DecorIcon id={d.id} size={34} fallback={d.emoji} /> : '❔'}</span>
                   <div className="grow">
                     <b>{d.name}</b>
-                    <div className="small muted">{has ? 'Earned' : d.how}</div>
+                    <div className="small muted">
+                      {has ? (
+                        <>
+                          <span className="gold-text">{'★'.repeat(decorStars(hero, d.id))}</span>
+                          <span className="muted">{'☆'.repeat(DECOR_MAX - decorStars(hero, d.id))}</span> · +{DECOR_STAR_XP}% XP per star
+                        </>
+                      ) : (
+                        d.how
+                      )}
+                    </div>
                   </div>
+                  {has && decorStars(hero, d.id) < DECOR_MAX && (
+                    <button className="btn tiny primary" disabled={hero.gold < polishCost(decorStars(hero, d.id), hero.level)} onClick={() => (haptic.good(), polishDecor(d.id))}>
+                      ✨ {polishCost(decorStars(hero, d.id), hero.level)}🪙
+                    </button>
+                  )}
                   {has && (
                     <button className="btn tiny" onClick={() => toggleDecor(d.id)}>
                       {shown ? 'Hide' : 'Show'}
