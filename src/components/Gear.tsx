@@ -298,7 +298,8 @@ function ItemSheet({ uid, onClose }: { uid: string; onClose: () => void }) {
   const u = uniqueById(g.uq);
   const bd = lootById(g.bd);
   const locked = locks.includes(g.uid);
-  const canUp = g.plus < MAX_PLUS;
+  const canUp = true;
+  const beyond = g.plus >= MAX_PLUS;
   const color = gearColor(g);
   const label = slotsFor(hero.cls).find((s) => s.slot === g.slot)!.name;
   return (
@@ -360,7 +361,8 @@ function ItemSheet({ uid, onClose }: { uid: string; onClose: () => void }) {
         )}
         <SocketRow uid={g.uid} />
         <SetInfo bd={g.bd} />
-        {canUp && <Bar value={g.plus} max={MAX_PLUS} color={color} height={4} />}
+        {!beyond && <Bar value={g.plus} max={MAX_PLUS} color={color} height={4} />}
+        {beyond && <div className="small muted">Past +{MAX_PLUS}: every upgrade still helps, at 40% of a normal step.</div>}
       </div>
       <div className="item-actions">
         {wornAt ? (

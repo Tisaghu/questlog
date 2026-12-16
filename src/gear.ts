@@ -60,7 +60,10 @@ export interface GearInst {
   gems?: (string | null)[];
 }
 
+/** upgrades up to +10 are the normal climb; past that they keep going with smaller steps and rising gold costs */
 export const MAX_PLUS = 10;
+/** how much an upgrade level counts: full steps to +10, then 40% steps */
+export const plusEff = (plus: number) => (plus <= MAX_PLUS ? plus : MAX_PLUS + (plus - MAX_PLUS) * 0.4);
 
 // ---------- weapon types ----------
 export interface WeaponKind {
@@ -208,7 +211,7 @@ export function rollRarity(rnd = Math.random, floor: Rarity = 'common', luck = 0
 }
 
 /** effective affix value after upgrades */
-export const affixValue = (a: Affix, plus: number) => Math.round(a.v * (1 + plus * 0.08) * 10) / 10;
+export const affixValue = (a: Affix, plus: number) => Math.round(a.v * (1 + plusEff(plus) * 0.08) * 10) / 10;
 
 const SRC_NAME: Record<Src, string> = { timer: 'tracked time', task: 'quests', habit: 'habits', deed: 'deeds', note: 'notes' };
 export function affixText(a: Affix, plus = 0): string {
@@ -250,6 +253,11 @@ function affixBase(a: Affix, plus: number): string {
 /** upgrade cost to go from +plus to +plus+1 */
 export function upgradeCost(g: GearInst) {
   const r = RARITIES.indexOf(g.rarity);
+  if (g.plus >= MAX_PLUS) {
+    // beyond +10: mostly gold, each step ~30% dearer than the last
+    const at10 = 15 * (g.tier + 1) * (MAX_PLUS + 1) * (1 + r * 0.3);
+    return { gold: Math.round(at10 * 1.5 * Math.pow(1.3, g.plus - MAX_PLUS)), shards: 5 * (1 + r) };
+  }
   return {
     gold: Math.round(15 * (g.tier + 1) * (g.plus + 1) * (1 + r * 0.3)),
     shards: (g.plus + 1) * (1 + r),

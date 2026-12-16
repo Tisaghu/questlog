@@ -2,7 +2,7 @@ import type { Difficulty, EquipSlot, Hero, Slot, StatKey } from './types';
 
 import type { Activity } from './types';
 import { classInfo, classStatBonus, type ClassId } from './classes';
-import { RARITIES, RARITY, setById, weaponKind, type GearInst, type Rarity, type Affix } from './gear';
+import { RARITIES, RARITY, plusEff, setById, weaponKind, type GearInst, type Rarity, type Affix } from './gear';
 import { EXTRA_BOSSES, ZONES, ZONE_NAMES } from './world';
 import { UNIQUE_COLOR, uniqueById } from './uniques';
 import { lootById } from './bossloot';
@@ -390,7 +390,7 @@ const hueOf = (s: string) => {
 
 export function instItem(g: GearInst, cls?: ClassId): Item {
   const base = g.leg !== undefined ? legendaryItem(g.leg, cls) : gearItem(g.slot, g.tier, cls, g.wk);
-  const mult = RARITY[g.rarity].statMult * (1 + g.plus * 0.1);
+  const mult = RARITY[g.rarity].statMult * (1 + plusEff(g.plus) * 0.1);
   const stats: Partial<Record<StatKey, number>> = {};
   for (const [k, v] of Object.entries(base.stats)) stats[k as StatKey] = Math.max(1, Math.round(v! * mult));
   const set = setById(g.set);

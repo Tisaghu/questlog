@@ -88,7 +88,7 @@ export function runPlaytest(opts: { days: number; deeds: number; tasks: number; 
       for (let pass = 0; pass < 3; pass++)
         for (const u of Object.values(g().hero.equipped)) {
           const it = (g().hero.inventory ?? []).find((x) => x.uid === u);
-          if (it && it.plus < 10) g().upgradeGear(it.uid);
+          if (it && it.plus < 40) g().upgradeGear(it.uid);
         }
     }
         // newest land

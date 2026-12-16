@@ -2480,7 +2480,6 @@ export const useStore = create<State>()(
           const s = get();
           const g = s.hero.inventory?.find((x) => x.uid === gid);
           if (!g) return;
-          if (g.plus >= MAX_PLUS) return get().toast('Already fully upgraded', 'bad');
           const c = upgradeCost(g);
           if (s.hero.gold < c.gold) return get().toast(`Need ${c.gold} 🪙`, 'bad');
           if ((s.hero.shards ?? 0) < c.shards) return get().toast(`Need ${c.shards} 💎 shards (salvage gear you don’t use)`, 'bad');
