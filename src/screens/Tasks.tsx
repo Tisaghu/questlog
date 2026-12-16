@@ -70,9 +70,8 @@ export function Tasks() {
       if (filter === 'upcoming') return t.due !== undefined && t.due >= eod;
       return !tuckedAway(t);
     });
-    return f.sort((a, b) =>
-      filter === 'done' ? (b.doneAt ?? 0) - (a.doneAt ?? 0) : (a.due ?? Infinity) - (b.due ?? Infinity) || a.createdAt - b.createdAt,
-    );
+    // newest quests always come first, so what you just added is right there at the top
+    return f.sort((a, b) => (filter === 'done' ? (b.doneAt ?? 0) - (a.doneAt ?? 0) : b.createdAt - a.createdAt));
   }, [tasks, filter]);
 
   const tucked = useMemo(() => tasks.filter((t) => tuckedAway(t)).length, [tasks]);
