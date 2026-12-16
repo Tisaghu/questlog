@@ -174,7 +174,42 @@ const E = ({ p, s, c }: { p: P; s: number; c: string }) => (
   </text>
 );
 
+/** levels past 5 keep the building's size and add grandeur around it: a golden ring, lanterns, banners, a stone path, sparkles */
 function Building({ id, lv, hour }: { id: BuildingId; lv: number; hour: number }) {
+  const up = Math.max(0, lv - 5);
+  const base = <BuildingBase id={id} lv={Math.min(lv, 5)} hour={hour} />;
+  if (!up) return base;
+  const p = SPOTS[id];
+  const night = hour < 6 || hour >= 21;
+  return (
+    <g>
+      <ellipse cx={p.x} cy={p.y + 2} rx="34" ry="7" fill="none" stroke="#fbbf24" strokeWidth="1.6" opacity="0.75" />
+      {up >= 4 && <path d={`M${p.x - 5} ${p.y + 3} L${p.x - 8} ${p.y + 14} L${p.x + 8} ${p.y + 14} L${p.x + 5} ${p.y + 3}Z`} fill="#d6d3d1" stroke="#0004" strokeWidth="0.6" />}
+      {up >= 3 &&
+        [-1, 1].map((sd) => (
+          <g key={'bn' + sd}>
+            <line x1={p.x + sd * 36} y1={p.y + 2} x2={p.x + sd * 36} y2={p.y - 30} stroke="#57534e" strokeWidth="1.2" />
+            <path d={`M${p.x + sd * 36} ${p.y - 30} l${sd * 9} 0 l0 12 l${-sd * 4.5} -3 l${-sd * 4.5} 3Z`} fill="#7c3aed" stroke="#fbbf24" strokeWidth="0.6" />
+          </g>
+        ))}
+      {base}
+      {up >= 2 &&
+        [-1, 1].map((sd) => (
+          <g key={'ln' + sd}>
+            <line x1={p.x + sd * 26} y1={p.y + 2} x2={p.x + sd * 26} y2={p.y - 12} stroke="#44403c" strokeWidth="1.2" />
+            <circle cx={p.x + sd * 26} cy={p.y - 14} r="2.6" fill={night ? '#fde047' : '#fbbf24'} stroke="#0005" strokeWidth="0.5" />
+            {night && <circle cx={p.x + sd * 26} cy={p.y - 14} r="7" fill="#fde047" opacity="0.25" />}
+          </g>
+        ))}
+      {up >= 5 &&
+        [[-30, -40], [28, -48], [0, -66], [-18, -58]].map(([dx, dy], i) => (
+          <path key={'sp' + i} className="win" d={`M${p.x + dx} ${p.y + dy - 4} L${p.x + dx + 1.2} ${p.y + dy - 1.2} L${p.x + dx + 4} ${p.y + dy} L${p.x + dx + 1.2} ${p.y + dy + 1.2} L${p.x + dx} ${p.y + dy + 4} L${p.x + dx - 1.2} ${p.y + dy + 1.2} L${p.x + dx - 4} ${p.y + dy} L${p.x + dx - 1.2} ${p.y + dy - 1.2}Z`} fill="#fef08a" />
+        ))}
+    </g>
+  );
+}
+
+function BuildingBase({ id, lv, hour }: { id: BuildingId; lv: number; hour: number }) {
   const p = SPOTS[id];
   if (!lv && id !== 'house') return <Plot p={p} emoji={buildingById(id).emoji} />;
   const night = hour < 6 || hour >= 21;

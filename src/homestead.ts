@@ -8,7 +8,8 @@ import type { Src } from './classes';
 import { HOUR } from './time';
 
 export type BuildingId = 'house' | 'garden' | 'mine' | 'vault' | 'library' | 'yard' | 'stable' | 'forge' | 'jeweler' | 'trophy';
-export const MAX_BLEVEL = 5;
+/** levels 1–5 are the classic climb; 6–10 cost mostly gold (little timber) and add grandeur */
+export const MAX_BLEVEL = 10;
 
 export interface Trophy {
   id: string;
@@ -46,16 +47,16 @@ export interface BuildingDef {
 
 /** permanent bonuses from buildings */
 export const BONUS: Partial<Record<BuildingId, { k: AffixKind; src?: Src[]; v: number[] }>> = {
-  library: { k: 'xp', src: ['task', 'timer'], v: [0, 3, 6, 9, 12, 16] },
-  yard: { k: 'boss', v: [0, 4, 8, 12, 17, 22] },
-  stable: { k: 'petxp', v: [0, 10, 20, 30, 45, 60] },
+  library: { k: 'xp', src: ['task', 'timer'], v: [0, 3, 6, 9, 12, 16, 18, 20, 22, 24, 27] },
+  yard: { k: 'boss', v: [0, 4, 8, 12, 17, 22, 25, 28, 31, 34, 38] },
+  stable: { k: 'petxp', v: [0, 10, 20, 30, 45, 60, 68, 76, 84, 92, 100] },
 };
 /** forge level → floor rarity of Forge Gear, extra socket from level 3 */
-export const FORGE_FLOOR = ['uncommon', 'uncommon', 'rare', 'rare', 'epic', 'epic'] as const;
+export const FORGE_FLOOR = ['uncommon', 'uncommon', 'rare', 'rare', 'epic', 'epic', 'epic', 'epic', 'epic', 'epic', 'epic'] as const;
 /** jeweler: % off fusing, % chance of a bonus gem when fusing */
-export const JEWELER = { off: [0, 15, 25, 35, 45, 55], bonus: [0, 6, 12, 18, 24, 30] };
+export const JEWELER = { off: [0, 15, 25, 35, 45, 55, 58, 61, 64, 67, 70], bonus: [0, 6, 12, 18, 24, 30, 33, 36, 39, 42, 46] };
 /** trophies on display (each +0.5% XP) */
-export const TROPHY_SLOTS = [0, 4, 8, 12, 18, 25];
+export const TROPHY_SLOTS = [0, 4, 8, 12, 18, 25, 30, 35, 40, 45, 50];
 
 /** passive production per hour, and how many hours it can store */
 export function production(id: BuildingId, lv: number, heroLevel: number): { per: Record<string, number>; cap: number } | undefined {
@@ -83,52 +84,52 @@ export function pending(h: Hero, id: BuildingId, now = Date.now()) {
 const n = (x: number) => Math.round(x * 10) / 10;
 export const BUILDINGS: BuildingDef[] = [
   {
-    id: 'house', emoji: '🏠', names: ['', 'Cottage', 'House', 'Lodge', 'Hall', 'Manor'], mat: 'herb',
+    id: 'house', emoji: '🏠', names: ['', 'Cottage', 'House', 'Lodge', 'Hall', 'Manor', 'Grand Manor', 'Estate', 'Keep', 'Castle', 'Palace'], mat: 'herb',
     desc: 'Your home. Other buildings can’t be upgraded past your house’s level.',
     effect: (lv) => `Other buildings up to level ${lv}`,
   },
   {
-    id: 'garden', emoji: '🌱', names: ['Empty plot', 'Herb Patch', 'Garden', 'Greenhouse', 'Orchard', 'Hanging Gardens'], mat: 'herb',
+    id: 'garden', emoji: '🌱', names: ['Empty plot', 'Herb Patch', 'Garden', 'Greenhouse', 'Orchard', 'Hanging Gardens', 'Royal Gardens', 'Glasshouse Grove', 'Moon Garden', 'Evergarden', 'Garden of Ages'], mat: 'herb',
     desc: 'Grows 🌿 Lifeleaf and 🔮 Wisdom Crystals while you’re away.',
     effect: (lv) => (lv ? `${n(0.35 * lv * 24)} 🌿 + ${n(0.12 * lv * 24)} 🔮 a day · holds ${12 + lv * 6}h` : 'Not built'),
   },
   {
-    id: 'mine', emoji: '⛏️', names: ['Empty plot', 'Dig Site', 'Mine', 'Deep Mine', 'Gem Mine', 'Mountain Hall'], mat: 'ore',
+    id: 'mine', emoji: '⛏️', names: ['Empty plot', 'Dig Site', 'Mine', 'Deep Mine', 'Gem Mine', 'Mountain Hall', 'Dwarven Delve', 'Crystal Halls', 'Heartstone Mine', 'Starfall Pit', 'Mine of Wonders'], mat: 'ore',
     desc: 'Digs up ⛏️ Iron Ore and, now and then, a gem.',
     effect: (lv) => (lv ? `${n(0.35 * lv * 24)} ⛏️ a day · a gem every ~${Math.round(40 / lv)}h · holds ${12 + lv * 6}h` : 'Not built'),
   },
   {
-    id: 'vault', emoji: '🏦', names: ['Empty plot', 'Strongbox', 'Counting House', 'Vault', 'Treasury', 'Golden Vault'], mat: 'crystal',
+    id: 'vault', emoji: '🏦', names: ['Empty plot', 'Strongbox', 'Counting House', 'Vault', 'Treasury', 'Golden Vault', 'Royal Mint', 'Dragon Hoard', 'Bank of Ages', 'Sunlit Treasury', 'Vault Eternal'], mat: 'crystal',
     desc: 'Your gold earns more gold.',
     effect: (lv, h) => (lv ? `${Math.round(lv * (4 + h.level * 0.35) * 24)} 🪙 a day (grows with your level) · holds ${12 + lv * 6}h` : 'Not built'),
   },
   {
-    id: 'library', emoji: '📚', names: ['Empty plot', 'Bookshelf', 'Study', 'Library', 'Archive', 'Grand Library'], mat: 'ink',
+    id: 'library', emoji: '📚', names: ['Empty plot', 'Bookshelf', 'Study', 'Library', 'Archive', 'Grand Library', 'Scriptorium', 'Athenaeum', 'Hall of Lore', 'Star Archive', 'Library Infinite'], mat: 'ink',
     desc: 'More XP from quests and tracked time.',
     effect: (lv) => `+${BONUS.library!.v[lv]}% XP from quests & tracked time`,
   },
   {
-    id: 'yard', emoji: '🎯', names: ['Empty plot', 'Practice Dummy', 'Training Yard', 'Barracks', 'War Camp', 'Arena'], mat: 'ore',
+    id: 'yard', emoji: '🎯', names: ['Empty plot', 'Practice Dummy', 'Training Yard', 'Barracks', 'War Camp', 'Arena', 'Colosseum', 'Champion’s Ground', 'War Academy', 'Hall of Valor', 'Arena of Legends'], mat: 'ore',
     desc: 'Train to hit bosses harder.',
     effect: (lv) => `+${BONUS.yard!.v[lv]}% boss damage`,
   },
   {
-    id: 'stable', emoji: '🐴', names: ['Empty plot', 'Pet Bed', 'Kennel', 'Stable', 'Menagerie', 'Beast Sanctuary'], mat: 'herb',
+    id: 'stable', emoji: '🐴', names: ['Empty plot', 'Pet Bed', 'Kennel', 'Stable', 'Menagerie', 'Beast Sanctuary', 'Wild Haven', 'Griffin Roost', 'Dragon Aerie', 'Beastlord’s Keep', 'Ark of Ages'], mat: 'herb',
     desc: 'Your pets grow faster.',
     effect: (lv) => `+${BONUS.stable!.v[lv]}% pet XP`,
   },
   {
-    id: 'forge', emoji: '⚒️', names: ['Empty plot', 'Anvil', 'Smithy', 'Forge', 'Great Forge', 'Masterforge'], mat: 'ore',
+    id: 'forge', emoji: '⚒️', names: ['Empty plot', 'Anvil', 'Smithy', 'Forge', 'Great Forge', 'Masterforge', 'Runeforge', 'Starforge', 'Titan’s Anvil', 'Heartforge', 'Forge of Legends'], mat: 'ore',
     desc: 'Better results from the Forge Gear recipe.',
     effect: (lv) => (lv ? `Forged gear is ${FORGE_FLOOR[lv]} or better${lv >= 3 ? ' and gets an extra socket' : ''}` : 'Forged gear is uncommon or better'),
   },
   {
-    id: 'jeweler', emoji: '💎', names: ['Empty plot', 'Gem Bench', 'Lapidary', 'Jeweler', 'Gemcrafter', 'Crown Jeweler'], mat: 'crystal',
+    id: 'jeweler', emoji: '💎', names: ['Empty plot', 'Gem Bench', 'Lapidary', 'Jeweler', 'Gemcrafter', 'Crown Jeweler', 'Gem Atelier', 'Prism House', 'Royal Lapidary', 'Starcutter', 'Jewel of Ages'], mat: 'crystal',
     desc: 'Cheaper gem fusing, with a chance of a bonus gem.',
     effect: (lv) => (lv ? `Fusing ${JEWELER.off[lv]}% cheaper · ${JEWELER.bonus[lv]}% chance of a bonus gem` : 'Not built'),
   },
   {
-    id: 'trophy', emoji: '🏆', names: ['Empty plot', 'Trophy Shelf', 'Trophy Room', 'Trophy Hall', 'Hall of Legends', 'Hall of Heroes'], mat: 'crystal',
+    id: 'trophy', emoji: '🏆', names: ['Empty plot', 'Trophy Shelf', 'Trophy Room', 'Trophy Hall', 'Hall of Legends', 'Hall of Heroes', 'Gallery of Deeds', 'Hall of Triumph', 'Pantheon', 'Hall of Ages', 'Hall Eternal'], mat: 'crystal',
     desc: 'Shows off your beaten Epic Quests. Each trophy on display gives +0.5% XP.',
     effect: (lv) => `${TROPHY_SLOTS[lv]} trophies on display (+${TROPHY_SLOTS[lv] * 0.5}% XP when full)`,
   },
@@ -139,9 +140,10 @@ export const buildingById = (id: BuildingId) => BUILDINGS.find((b) => b.id === i
 export function upgradeCostB(id: BuildingId, lv: number, heroLevel = 1) {
   const L = lv + 1;
   const big = id === 'house' ? 1.6 : 1;
+  // past level 5 the climb is mostly gold: timber stays at the level-5 amount
   return {
-    gold: scaled(150 * Math.pow(L, 1.8) * big, heroLevel),
-    timber: Math.round((4 + L * 5) * big),
+    gold: scaled(150 * Math.pow(L, 1.8) * big * (L > 5 ? Math.pow(1.6, L - 5) : 1), heroLevel),
+    timber: Math.round((4 + Math.min(L, 5) * 5) * big),
     mats: { [buildingById(id).mat]: Math.round(6 * L * big) } as Record<string, number>,
     shards: id === 'forge' || id === 'jeweler' ? 10 * L : 0,
   };

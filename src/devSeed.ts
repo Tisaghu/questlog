@@ -383,7 +383,7 @@ export function devHash() {
         bossIndex: Math.max(h0.bossIndex, 14),
         rep: { 0: 400, 1: 350, 2: 320 },
         home: {
-          lv: { house: 3, garden: 2, mine: 2, vault: 1, library: 2, yard: 1, trophy: 1, forge: 1 },
+          lv: p.has('homemax') ? { house: 10, garden: 10, mine: 9, vault: 8, library: 7, yard: 6, trophy: 10, forge: 10, stable: 10, jeweler: 7 } : { house: 3, garden: 2, mine: 2, vault: 1, library: 2, yard: 1, trophy: 1, forge: 1 },
           at: { garden: now - 30 * 3600e3, mine: now - 5 * 3600e3, vault: now - 2 * 3600e3 },
           timber: 42,
           trophies: [
