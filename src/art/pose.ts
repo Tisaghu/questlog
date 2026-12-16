@@ -102,7 +102,7 @@ function rawPose(cls: Cls, grip: Grip): Joints {
       hipL: P(105, 204), hipR: P(135, 204),
       kL: P(100, 272), kR: P(140, 272),
       aL: P(97, 336), aR: P(143, 336),
-      hem: 252,
+      hem: 234,
     };
   }
   // warrior / classless: hands resting on a planted weapon

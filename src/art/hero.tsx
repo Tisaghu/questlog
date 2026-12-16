@@ -840,7 +840,8 @@ function hide(x: X): ReactNode {
   const hl = j.hipL[0];
   const hr = j.hipR[0];
   const mat = ar.on ? ar.f : ('leather' as const);
-  // tunic to mid-thigh with a jagged hem
+  // tunic cinched at the waist, flaring to the upper thigh with a jagged hem
+  const wy = j.hipL[1] - 4;
   const n = 8;
   const L = hl - 14;
   const R = hr + 14;
@@ -849,14 +850,14 @@ function hide(x: X): ReactNode {
     const xm = R - ((R - L) * (i + 0.5)) / n;
     return `L${f1(xm)} ${hem + (i % 2 ? 9 : 4)} L${f1(x1)} ${hem}`;
   }).join(' ');
-  const body = `M${j.sL[0] + 6} ${sy - 8} Q${nx} ${ny - 4} ${j.sR[0] - 6} ${sy - 8} Q${j.sR[0] + 9} ${sy - 4} ${j.sR[0] + 4} ${sy + 24} Q${hr + 4} ${sy + 70} ${R} ${hem} ${jag} Q${hl - 4} ${sy + 70} ${j.sL[0] - 4} ${sy + 24} Q${j.sL[0] - 9} ${sy - 4} ${j.sL[0] + 6} ${sy - 8}Z`;
+  const body = `M${j.sL[0] + 6} ${sy - 8} Q${nx} ${ny - 4} ${j.sR[0] - 6} ${sy - 8} Q${j.sR[0] + 9} ${sy - 4} ${j.sR[0] + 4} ${sy + 24} Q${hr + 6} ${wy - 22} ${hr + 1} ${wy} Q${hr + 4} ${wy + 12} ${R} ${hem} ${jag} Q${hl - 4} ${wy + 12} ${hl - 1} ${wy} Q${hl - 6} ${wy - 22} ${j.sL[0] - 4} ${sy + 24} Q${j.sL[0] - 9} ${sy - 4} ${j.sL[0] + 6} ${sy - 8}Z`;
   return (
     <g>
       {/* named tunics: a leaf skirt, a long tattered hem behind (drawn first), a fur hem, hanging charms */}
       {ar.on && ar.style === 8 && (
         <S a={a} d={`M${L + 2} ${hem - 10} L${R - 2} ${hem - 10} ${Array.from({ length: 7 }, (_, i) => {
           const px = R - 2 - ((R - L - 4) * i) / 6;
-          return `L${f1(px)} ${hem + 26 + ((i * 5) % 3) * 6} L${f1(px - (R - L - 4) / 12)} ${hem + 10}`;
+          return `L${f1(px)} ${hem + 14 + ((i * 5) % 3) * 4} L${f1(px - (R - L - 4) / 12)} ${hem + 5}`;
         }).join(' ')}Z`} m={mat} fabric="leather" />
       )}
       <S a={a} d={body} m={mat} fabric="leather" />
@@ -878,6 +879,9 @@ function hide(x: X): ReactNode {
           </g>
         ))}
       <Stitch d={`M${L + 4} ${hem - 4} L${R - 4} ${hem - 4}`} />
+      {/* a cord sash at the waist so the body reads as chest + skirt, not one long block */}
+      <path d={`M${hl - 2} ${wy - 3} Q120 ${wy + 2} ${hr + 2} ${wy - 3} L${hr + 2} ${wy + 3} Q120 ${wy + 8} ${hl - 2} ${wy + 3}Z`} fill="#3b2a1c" stroke={BLK} strokeWidth="0.7" />
+      <path d={`M${hl - 1} ${wy - 1} Q120 ${wy + 4} ${hr + 1} ${wy - 1}`} stroke="#8a6a48" strokeWidth="0.8" fill="none" opacity="0.7" />
       {/* lacing up the front */}
       <Seam d={`M120 ${ny + 6} L120 ${j.hipL[1] - 10}`} w={1} />
       {[0, 1, 2, 3, 4].map((i) => (
