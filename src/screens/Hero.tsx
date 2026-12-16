@@ -1,3 +1,4 @@
+import { MerchantCard } from '../components/Merchant';
 import { scaled } from '../prices';
 import { useEffect, useState } from 'react';
 import { exportData, useStore, type Data } from '../store';
@@ -250,6 +251,7 @@ export function TownScreen() {
     <div className="screen">
       <ChestsCard />
       <BountiesCard />
+      <MerchantCard />
       <TownCard />
       <ChronicleCard />
     </div>

@@ -218,6 +218,8 @@ export interface Hero {
   keys?: number;
   /** crafted items kept for later (e.g. reforging scrolls) */
   pouch?: Record<string, number>;
+  /** the traveling merchant: what you bought on which day */
+  merchant?: { day: string; bought: string[] };
   pets?: import('./pets').Pet[];
   eggs?: import('./pets').Egg[];
   /** active pet uid */

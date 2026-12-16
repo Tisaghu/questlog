@@ -1,3 +1,4 @@
+import { merchantStock } from './merchant';
 import { scaled, priceScale } from './prices';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -360,6 +361,7 @@ interface Actions {
   abandonQuest: (id: string) => void;
   turnInQuest: (id: string) => void;
   buyFromQm: (zone: number, itemId: string) => void;
+  buyFromMerchant: (offerId: string) => void;
   claimExalted: (zone: number) => void;
   socketGem: (uid: string, idx: number, gem: string) => void;
   unsocketGem: (uid: string, idx: number) => void;
@@ -1738,6 +1740,49 @@ export const useStore = create<State>()(
             lines.push(`${gemEmoji(gid)} ${gemName(gid)}`);
           }
           commit(d, {}, { kind: 'reward', tone: 'good', title: `${npc.emoji} ${npc.name}`, subtitle: say ? `“${say}”` : 'Contract complete. Thanks, friend!', xp: g.xp, gold: g.gold, lines });
+        },
+        buyFromMerchant: (offerId) => {
+          const s = get();
+          const day = dayKey(Date.now());
+          const o = merchantStock(day, s.hero.level).find((x) => x.id === offerId);
+          if (!o) return get().toast('The merchant has moved on. New wares today!', 'bad');
+          const m = s.hero.merchant?.day === day ? s.hero.merchant : { day, bought: [] };
+          if (m.bought.includes(o.id)) return get().toast('Already bought today', 'bad');
+          if (s.hero.gold < o.gold) return get().toast(`Costs ${o.gold} 🪙`, 'bad');
+          const d = draftOf(s);
+          const h = d.hero;
+          h.gold -= o.gold;
+          h.merchant = { day, bought: [...m.bought, o.id] };
+          const lines: string[] = [];
+          if (o.kind === 'chest') {
+            h.chests = addChest(h.chests, o.n);
+            lines.push(`${CHESTS[o.n].emoji} ${CHESTS[o.n].name}`);
+          } else if (o.kind === 'egg') {
+            (h.eggs ??= []).push({ uid: uid(), rarity: o.n === 2 ? 'mythic' : 'rare', prog: 0 });
+            lines.push(`🥚 ${o.name}`);
+          } else if (o.kind === 'gems') {
+            const z = currentZone(h).id;
+            for (let i = 0; i < o.n; i++) {
+              const gid = randomGem(gemBase(z) + 1, 0.4);
+              giveGem(h, gid);
+              lines.push(`${gemEmoji(gid)} ${gemName(gid)}`);
+            }
+          } else if (o.kind === 'timber') {
+            h.home = { ...homeOf(h), timber: homeOf(h).timber + o.n };
+            lines.push(`🪵 ${o.n} Timber`);
+          } else if (o.kind === 'key') {
+            h.keys = (h.keys ?? 0) + o.n;
+            lines.push(`🗝️ ${o.n} Dungeon Keys`);
+          } else if (o.kind === 'scroll') {
+            h.pouch = { ...(h.pouch ?? {}), reroll: (h.pouch?.reroll ?? 0) + o.n };
+            lines.push(`📜 ${o.n} Reforging Scrolls`);
+          } else if (o.kind === 'drill') {
+            h.pouch = { ...(h.pouch ?? {}), drill: (h.pouch?.drill ?? 0) + o.n };
+            lines.push('🪛 Socket Drill');
+          } else {
+            lines.push(`★ ${addGear(d, rollDrop(h, { uq: true, zone: currentZone(h).id }), false, 'the traveling merchant').name}`);
+          }
+          commit(d, {}, { kind: 'reward', tone: 'good', title: '🐪 The Traveling Merchant', subtitle: '“A fine choice. Safe travels!”', lines });
         },
         buyFromQm: (zone, itemId) => {
           const s = get();

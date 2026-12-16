@@ -1,4 +1,6 @@
 // Dev-only helpers: open http://localhost:5173/#tab=hero&seed to preview with sample data.
+import { affixText } from './gear';
+import { merchantStock } from './merchant';
 import { dungeonLootTier, makeBossLoot, rollDrop, storyLootTier } from './loot';
 import { lootById, storyTable } from './bossloot';
 import { bonusesFor, stat } from './effects';
@@ -493,6 +495,38 @@ export function devHash() {
   }
   if (p.has('fanfare')) {
     useStore.setState({ events: [{ kind: 'loot', name: 'Tinker’s Perfect Hands', rarity: 'legendary', icon: '', color: RARITY.legendary.color, lines: ['+42 STR · +18 VIT', '🌟 A rare chase piece · roll 87%'], big: true, from: 'Clockwork Overseer' }] });
+  }
+  if (p.has('smoke7')) {
+    // gold sinks: merchant (all kinds over many days), endless upgrades, decor polish, building past 5
+    const g = () => useStore.getState();
+    const log = (...a: unknown[]) => console.log('SMOKE7', ...a);
+    try {
+      useStore.setState({ hero: { ...g().hero, gold: 1e8, shards: 1e5, mats: { herb: 9999, ore: 9999, ink: 9999, crystal: 9999 } } });
+      const before = { chests: JSON.stringify(g().hero.chests), eggs: g().hero.eggs?.length ?? 0, keys: g().hero.keys ?? 0, inv: g().hero.inventory?.length ?? 0, timber: g().hero.home?.timber ?? 0 };
+      const kinds = new Set<string>();
+      for (let i = 0; i < 40; i++) {
+        const day = dayKey(Date.now() + i * 86400e3);
+        for (const o of merchantStock(day, g().hero.level)) {
+          kinds.add(o.kind);
+          useStore.setState({ hero: { ...g().hero, merchant: { day: dayKey(), bought: [] } } });
+        }
+      }
+      for (const o of merchantStock(dayKey(), g().hero.level)) g().buyFromMerchant(o.id);
+      for (const o of merchantStock(dayKey(), g().hero.level)) g().buyFromMerchant(o.id);
+      log('merchant kinds over 40 days', [...kinds].sort().join(','), 'bought', JSON.stringify(g().hero.merchant), 'before', JSON.stringify(before), 'after chests', JSON.stringify(g().hero.chests), 'eggs', g().hero.eggs?.length, 'keys', g().hero.keys, 'inv', g().hero.inventory?.length, 'timber', g().hero.home?.timber);
+      useStore.setState({ hero: { ...g().hero, inventory: [...(g().hero.inventory ?? []), { uid: 'sm7', slot: 'weapon', tier: 10, rarity: 'epic', plus: 0, affixes: [{ k: 'gold', v: 6 }] }] } });
+      const it = g().hero.inventory!.find((x) => x.uid === 'sm7')!;
+      const gold0 = g().hero.gold;
+      for (let i = 0; i < 25; i++) g().upgradeGear(it.uid);
+      const it2 = g().hero.inventory!.find((x) => x.uid === it.uid)!;
+      log('upgraded to +' + it2.plus, 'spent', Math.round(gold0 - g().hero.gold), 'affix', affixText(it2.affixes[0], it2.plus));
+      for (const id of ['house', 'garden', 'library'] as const) for (let i = 0; i < 12; i++) { useStore.setState({ hero: { ...g().hero, home: { ...(g().hero.home ?? { lv: { house: 1 }, at: {}, trophies: [], timber: 0 }), timber: 9999 } } }); g().upgradeBuilding(id); }
+      log('buildings', JSON.stringify(g().hero.home?.lv));
+      for (let i = 0; i < 5; i++) g().polishDecor('flowers');
+      log('decor stars', JSON.stringify(g().hero.home?.dlv), 'gold left', Math.round(g().hero.gold));
+    } catch (e) {
+      log('ERROR', String(e));
+    }
   }
   if (p.has('smoke6')) {
     const g = () => useStore.getState();
