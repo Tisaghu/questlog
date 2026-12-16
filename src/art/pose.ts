@@ -41,7 +41,23 @@ const P = (x: number, y: number): Pt => [x, y];
 /** heroic proportions: a shorter torso and longer legs (hips up 16, knees up 7, feet stay planted) */
 function proportion(j: Joints): Joints {
   const up = (p: Pt, d: number): Pt => [p[0], p[1] - d];
-  return { ...j, hipL: up(j.hipL, 16), hipR: up(j.hipR, 16), kL: up(j.kL, 7), kR: up(j.kR, 7), hem: j.hem && j.hem < 300 ? j.hem - 8 : j.hem };
+  // a shorter neck and torso and a slightly bigger head read as heroic, not lanky:
+  // head down 6, hips up 28, knees up 12; arms rise with the shoulders' new reach
+  return {
+    ...j,
+    head: up(j.head, -6),
+    hr: j.hr * 1.08,
+    neck: up(j.neck, -3),
+    eL: up(j.eL, 6),
+    eR: up(j.eR, 6),
+    hL: up(j.hL, 10),
+    hR: up(j.hR, 10),
+    hipL: up(j.hipL, 28),
+    hipR: up(j.hipR, 28),
+    kL: up(j.kL, 12),
+    kR: up(j.kR, 12),
+    hem: j.hem && j.hem < 300 ? j.hem - 14 : j.hem,
+  };
 }
 
 export function poseFor(cls: Cls, grip: Grip): Joints {
