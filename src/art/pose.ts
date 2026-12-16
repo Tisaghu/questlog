@@ -38,25 +38,30 @@ export function gripFor(art: string): Grip {
 
 const P = (x: number, y: number): Pt => [x, y];
 
-/** heroic proportions: a shorter torso and longer legs (hips up 16, knees up 7, feet stay planted) */
+/** heroic proportions: a shorter neck and torso and a slightly bigger head, legs only a touch longer */
 function proportion(j: Joints): Joints {
   const up = (p: Pt, d: number): Pt => [p[0], p[1] - d];
-  // a shorter neck and torso and a slightly bigger head read as heroic, not lanky:
-  // head down 6, hips up 28, knees up 12; arms rise with the shoulders' new reach
+  // the torso shortens by lowering the upper body (D) rather than raising the hips,
+  // so the legs stay close to their natural length; feet stay planted
+  const D = 16;
+  const HIP = 6;
   return {
     ...j,
-    head: up(j.head, -6),
+    head: up(j.head, -(D + 6)),
     hr: j.hr * 1.08,
-    neck: up(j.neck, -3),
-    eL: up(j.eL, 6),
-    eR: up(j.eR, 6),
-    hL: up(j.hL, 10),
-    hR: up(j.hR, 10),
-    hipL: up(j.hipL, 28),
-    hipR: up(j.hipR, 28),
-    kL: up(j.kL, 12),
-    kR: up(j.kR, 12),
-    hem: j.hem && j.hem < 300 ? j.hem - 14 : j.hem,
+    neck: up(j.neck, -(D + 3)),
+    sL: up(j.sL, -D),
+    sR: up(j.sR, -D),
+    eL: up(j.eL, -(D - 4)),
+    eR: up(j.eR, -(D - 4)),
+    hL: up(j.hL, -(D - 8)),
+    hR: up(j.hR, -(D - 8)),
+    hipL: up(j.hipL, HIP),
+    hipR: up(j.hipR, HIP),
+    kL: up(j.kL, 3),
+    kR: up(j.kR, 3),
+    // short tunics end at the upper thigh
+    hem: j.hem && j.hem < 300 ? j.hem - HIP + 10 : j.hem,
   };
 }
 
