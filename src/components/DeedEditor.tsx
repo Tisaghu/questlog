@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../store';
 import type { Deed } from '../types';
-import { parseDeed } from '../deeds';
+import { fmtDuration, parseDeed, parseDuration } from '../deeds';
 import { uid } from '../time';
 import { Sheet } from './ui';
 
@@ -17,11 +17,47 @@ export function Stepper({ value, onChange, step = 1 }: { value: number; onChange
   );
 }
 
+const TIMER_PRESETS = [30, 60, 120, 300, 600, 900];
+
+/** off, a quick preset, or a custom minutes + seconds length */
+export function TimerPicker({ value, onChange }: { value?: number; onChange: (secs: number | undefined) => void }) {
+  const [custom, setCustom] = useState(() => !!value && !TIMER_PRESETS.includes(value));
+  const m = Math.floor((value ?? 0) / 60);
+  const s = (value ?? 0) % 60;
+  const set = (mm: number, ss: number) => onChange(Math.min(3 * 3600, Math.max(5, mm * 60 + ss)));
+  return (
+    <div className="timer-pick" onClick={(e) => e.stopPropagation()}>
+      <div className="chips">
+        <button className={`chip ${!value ? 'on' : ''}`} onClick={() => (setCustom(false), onChange(undefined))}>
+          Off
+        </button>
+        {TIMER_PRESETS.map((p) => (
+          <button key={p} className={`chip ${value === p && !custom ? 'on' : ''}`} onClick={() => (setCustom(false), onChange(p))}>
+            {p < 60 ? `${p}s` : `${p / 60}m`}
+          </button>
+        ))}
+        <button className={`chip ${custom ? 'on' : ''}`} onClick={() => (setCustom(true), onChange(value || 180))}>
+          Custom
+        </button>
+      </div>
+      {custom && (
+        <div className="row gap timer-custom">
+          <input type="number" inputMode="numeric" min={0} value={m} onChange={(e) => set(Math.max(0, Number(e.target.value) || 0), s)} />
+          <span className="small muted">min</span>
+          <input type="number" inputMode="numeric" min={0} max={59} value={s} onChange={(e) => set(m, Math.min(59, Math.max(0, Number(e.target.value) || 0)))} />
+          <span className="small muted">sec</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function DeedRow({ d, onChange, onDelete }: { d: Deed; onChange: (d: Deed) => void; onDelete: () => void }) {
   const p = parseDeed(d.text);
   // local draft: saving trims the text, so typing straight into the saved value would eat spaces
   const [name, setName] = useState(p.unit);
   const [focused, setFocused] = useState(false);
+  const [timing, setTiming] = useState(false);
   const shown = focused ? name : p.unit;
   const raw = (count: number | null, n: string) => (count ? `${count} ${n.replace(/^\s+/, '')}` : n.replace(/^\s+/, ''));
   return (
@@ -53,7 +89,11 @@ function DeedRow({ d, onChange, onDelete }: { d: Deed; onChange: (d: Deed) => vo
               + count reps
             </button>
           )}
+          <button className={`btn tiny ${d.timer ? '' : 'ghost'}`} onClick={() => setTiming(!timing)}>
+            ⏱ {d.timer ? fmtDuration(d.timer) : 'add timer'}
+          </button>
         </div>
+        {timing && <TimerPicker value={d.timer} onChange={(t) => onChange({ ...d, timer: t })} />}
       </div>
       <button className="btn tiny ghost" onClick={onDelete} aria-label="delete">
         ✕
@@ -71,7 +111,8 @@ export function DeedListEditor() {
   const [name, setName] = useState('');
   const add = () => {
     if (!name.trim()) return;
-    saveDeeds([...deeds, { id: uid(), emoji: emoji || '✨', text: compose(Number(count) || null, name) }]);
+    const text = compose(Number(count) || null, name);
+    saveDeeds([...deeds, { id: uid(), emoji: emoji || '✨', text, timer: parseDuration(text) }]);
     setName('');
     setCount('');
     setEmoji('✨');
@@ -94,7 +135,7 @@ export function DeedListEditor() {
           Add
         </button>
       </div>
-      <div className="small muted">Put a number (like 10) to count reps. Leave it blank to count how many times you did it.</div>
+      <div className="small muted">Put a number (like 10) to count reps. Leave it blank to count how many times you did it. Tap ⏱ on a deed to give it a countdown.</div>
     </div>
   );
 }
@@ -120,11 +161,14 @@ export function AddDeedSheet({ onClose }: { onClose: () => void }) {
   const [emoji, setEmoji] = useState('✨');
   const [count, setCount] = useState('');
   const [name, setName] = useState('');
+  // the timer follows a time written in the name ("stretch for 2 min") until it's set by hand
+  const [timerSet, setTimerSet] = useState<{ v: number | undefined } | null>(null);
   const text = compose(Number(count) || null, name);
+  const timer = timerSet ? timerSet.v : parseDuration(text);
   const p = name.trim() ? parseDeed(text) : null;
   const add = () => {
     if (!name.trim()) return;
-    saveDeeds([...deeds, { id: uid(), emoji: emoji || '✨', text }]);
+    saveDeeds([...deeds, { id: uid(), emoji: emoji || '✨', text, timer }]);
     toast(`${emoji || '✨'} Added “${text}”`);
     onClose();
   };
@@ -135,6 +179,8 @@ export function AddDeedSheet({ onClose }: { onClose: () => void }) {
         <input autoFocus className="big-input" placeholder="e.g. lunges, floss, call a friend" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
         <label className="small muted">How many each time? (optional)</label>
         <input type="number" inputMode="numeric" placeholder="Leave blank to just count times" value={count} onChange={(e) => setCount(e.target.value)} />
+        <label className="small muted">Countdown timer (optional)</label>
+        <TimerPicker value={timer} onChange={(v) => setTimerSet({ v })} />
         <label className="small muted">Icon</label>
         <div className="emoji-pick">
           {QUICK_EMOJI.map((e) => (
@@ -149,14 +195,19 @@ export function AddDeedSheet({ onClose }: { onClose: () => void }) {
             <span className="gt-emoji">{emoji}</span>
             <div className="grow">
               <b>{text}</b>
-              <div className="small muted">{p.counted ? `Adds ${p.count} ${p.unit} each tap` : 'Counts each time you tap it'}</div>
+              <div className="small muted">
+                {timer
+                  ? `Tap to start a ${fmtDuration(timer)} timer · ${p.counted ? `adds ${p.count} ${p.unit}` : 'counts once'} when it ends`
+                  : p.counted
+                    ? `Adds ${p.count} ${p.unit} each tap`
+                    : 'Counts each time you tap it'}
+              </div>
             </div>
           </div>
         )}
         <button className="btn big primary" disabled={!name.trim()} onClick={add}>
           Add
         </button>
-        <div className="small muted">Tip: write a time like “stretch for 2 min” and it gets a countdown timer.</div>
       </div>
     </Sheet>
   );

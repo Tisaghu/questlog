@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../store';
 import { haptic } from '../native';
 import { addDays, dayKey, fmtTime, startOfDay } from '../time';
-import { neglectBonus, parseDeed, parseDuration, tallyDeeds } from '../deeds';
+import { neglectBonus, parseDeed, tallyDeeds } from '../deeds';
 import { AddDeedSheet, DeedEditorSheet } from '../components/DeedEditor';
 
 export function Good() {
@@ -106,8 +106,7 @@ function GoodGrid() {
               className={`gt-btn ${t ? 'has' : ''} ${bump?.id === d.id ? 'bump' : ''}`}
               onClick={() => {
                 haptic.good();
-                const secs = parseDuration(d.text);
-                if (secs) return useStore.getState().startDeedTimer(d, secs);
+                if (d.timer) return useStore.getState().startDeedTimer(d, d.timer);
                 quickLog(d);
                 setBump({ id: d.id, n: (bump?.n ?? 0) + 1 });
               }}
@@ -115,7 +114,7 @@ function GoodGrid() {
               <span className="gt-emoji">{d.emoji}</span>
               <span className="gt-name">{d.text}</span>
               {t && <span className="gt-count">{p.counted ? t.total : `×${t.times}`}</span>}
-              {parseDuration(d.text) && <span className="gt-timed">⏱</span>}
+              {!!d.timer && <span className="gt-timed">⏱</span>}
               {(() => {
                 const nb = neglectBonus(deedLog, d.text);
                 return nb.pct > 0 && !t ? <span className="gt-bonus">+{nb.pct}% XP</span> : null;

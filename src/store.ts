@@ -38,7 +38,7 @@ import { whenActive } from './gear';
 import { BUILDINGS, DECOR_MAX, DECOR_STAR_XP, EPIC_MIN_SUBTASKS, FORGE_FLOOR, JEWELER, MAX_BLEVEL, polishCost, buildingById, epicName, epicReward, homeOf, pending, upgradeCostB, type BuildingId } from './homestead';
 import { masteryLevel, masteryMatPct, masteryTitle, minutesOf, rankName } from './mastery';
 import { activityNowLine, activityWeekLine, compare, dataStart, diffText, toneIcon } from './insights';
-import { REP_MILESTONES, TIMES_MILESTONES, fmtDeedTotal, neglectBonus, parseDeed, tallyDeeds } from './deeds';
+import { REP_MILESTONES, TIMES_MILESTONES, fmtDeedTotal, neglectBonus, parseDeed, parseDuration, tallyDeeds } from './deeds';
 
 // ---------------- helpers ----------------
 export function subtreeIds(tasks: Task[], rootId: string): Set<string> {
@@ -406,7 +406,7 @@ function initialData(): Data {
     notesCreated: 0,
     breaks: [],
     lastBreakMin: 15,
-    deeds: DEFAULT_DEEDS.map(([emoji, text]) => ({ id: uid(), emoji, text })),
+    deeds: DEFAULT_DEEDS.map(([emoji, text]) => ({ id: uid(), emoji, text, timer: parseDuration(text) })),
     deedLog: [],
     hero: newHero(),
     xpByDay: {},
@@ -2929,7 +2929,7 @@ export const useStore = create<State>()(
     },
     {
       name: 'questlog-v1',
-      version: 5,
+      version: 6,
       migrate: (persisted, version) => {
         const st = persisted as Partial<Data>;
         // v2: auto-tracked apps get a start time (older builds read the phone's whole history by mistake)
@@ -2941,6 +2941,8 @@ export const useStore = create<State>()(
         if (version < 4 && st.hero) st.hero = { ...st.hero, ...starterKit() };
         // v5: collection book starts from what's in the bag
         if (version < 5 && st.hero) st.hero = { ...st.hero, found: [...new Set((st.hero.inventory ?? []).flatMap(foundKeys))] };
+        // v6: a deed's timer becomes its own setting instead of being read from its name
+        if (version < 6 && st.deeds) st.deeds = st.deeds.map((d) => (d.timer === undefined ? { ...d, timer: parseDuration(d.text) } : d));
         // v1: default squats 15 -> 10
         if (version < 1 && st.deeds) st.deeds = st.deeds.map((d) => (d.text === '15 squats' ? { ...d, text: '10 squats' } : d));
         return st as State;

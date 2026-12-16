@@ -391,6 +391,10 @@ main { padding: 0 12px; }
 .deed-editor { display: flex; flex-direction: column; gap: 8px; }
 .deed-edit-row { display: flex; align-items: flex-start; gap: 8px; padding: 8px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
 .deed-edit-main { display: flex; flex-direction: column; gap: 6px; }
+.timer-pick { display: flex; flex-direction: column; gap: 6px; }
+.timer-pick .chip { padding: 6px 11px; font-size: 13px; }
+.timer-custom { align-items: center; }
+.timer-custom input { width: 64px; }
 .deed-emoji { width: 48px !important; text-align: center; font-size: 20px; padding: 8px 4px !important; }
 .deed-add { display: flex; gap: 6px; align-items: center; }
 .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg2); }

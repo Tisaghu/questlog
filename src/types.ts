@@ -130,6 +130,8 @@ export interface Deed {
   id: string;
   text: string;
   emoji: string;
+  /** countdown length in seconds; tapping the deed starts a timer when set */
+  timer?: number;
 }
 
 export interface DeedLog {

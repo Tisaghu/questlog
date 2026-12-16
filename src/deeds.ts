@@ -23,6 +23,13 @@ export function parseDuration(text: string): number | undefined {
   return secs >= 5 && secs <= 3 * 3600 ? Math.round(secs) : undefined;
 }
 
+/** "1 min", "30 sec", "1 min 30 sec" */
+export function fmtDuration(secs: number): string {
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  return [m && `${m} min`, s && `${s} sec`].filter(Boolean).join(' ') || '0 sec';
+}
+
 export function parseDeed(text: string): DeedParts {
   let m = text.trim().match(/^(\d+)\s*(?:x|×)?\s+(.+)$/i) ?? text.trim().match(/^(\d+)(?:x|×)\s*(.+)$/i);
   // "5 min meditation" is a duration, not 5 reps

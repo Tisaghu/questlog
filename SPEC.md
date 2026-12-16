@@ -207,8 +207,11 @@ Handling or snoozing a break cancels its alarms and notifications.
 
 
 ## Timed deeds
-- A deed whose text names a duration ("for 1 min", "2 minutes", "30 sec", "5 min meditation";
-  parseDuration in deeds.ts, from 5 s to 3 h) gets a ⏱ badge. Durations are not counted as reps.
+- Each deed has an optional countdown timer (Deed.timer, seconds, 5 s to 3 h), set in the New deed
+  sheet or with the ⏱ button in the deed list editor: Off, 30s/1m/2m/5m/10m/15m, or custom min + sec.
+  Timed deeds get a ⏱ badge. Writing a time in the name ("stretch for 2 min"; parseDuration in
+  deeds.ts) only pre-fills the timer when adding; existing deeds were converted once (store v6).
+  Durations in the name are not counted as reps.
 - Tapping one (in the Good tab or the Time's up prompt) opens a full-screen countdown:
   - a ring and clock, with the screen kept awake (wake lock)
   - Cancel / Done early buttons; back = cancel
