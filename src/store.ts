@@ -213,7 +213,7 @@ export function todayLimit(s: { limitBoosts?: Record<string, Record<string, numb
 
 /** pages that existed before v1.9, so only the new ones get a 'new' dot */
 export const OLD_PAGES = ['track', 'good', 'tasks', 'habits', 'notes', 'hero', 'stats', 'home'];
-export type Tab = 'track' | 'good' | 'tasks' | 'habits' | 'notes' | 'hero' | 'gear' | 'trophies' | 'fight' | 'town' | 'home' | 'stats';
+export type Tab = 'launcher' | 'track' | 'good' | 'tasks' | 'habits' | 'notes' | 'hero' | 'gear' | 'trophies' | 'fight' | 'town' | 'home' | 'stats';
 
 export interface Data {
   /** adventure board: day + reroll count seed the offers */
@@ -258,7 +258,7 @@ export interface Data {
   sleepAsked?: string;
   /** minutes you moved "fell asleep" later than a phone-down bedtime (learns your wind-down) */
   sleepLags?: number[];
-  settings: { haptics: boolean; sounds: boolean; nudges?: NudgeSettings; /** pages opened at least once (others get a small 'new' dot) */ seen?: string[] };
+  settings: { haptics: boolean; sounds: boolean; nudges?: NudgeSettings; /** pages opened at least once (others get a small 'new' dot) */ seen?: string[]; /** home screen icon order (the first few also make the dock) */ appOrder?: string[] };
 }
 
 interface Actions {
@@ -1386,7 +1386,7 @@ export const useStore = create<State>()(
         quickNoteOpen: false,
         breakPromptId: null,
         openItem: null,
-        tab: 'track',
+        tab: 'launcher',
         deedTimer: null,
         sleepReview: null,
         processWorld: () => {

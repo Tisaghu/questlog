@@ -1,6 +1,6 @@
 import { DateTimeSheet, Top } from './components/Pickers';
 import { useEffect, useRef, useState } from 'react';
-import { OLD_PAGES, useStore, type Tab } from './store';
+import { useStore, type Tab } from './store';
 import { BreakPrompt, Celebration, HeroStrip, QuickNote, RunningBanner, Toasts } from './components/overlays';
 import { Track } from './screens/Track';
 import { DeedTimerOverlay } from './components/DeedTimer';
@@ -12,26 +12,10 @@ import { FightScreen, GearScreen, HeroScreen, HomeScreen, TownScreen, TrophiesSc
 import { Stats } from './screens/Stats';
 import { haptic } from './native';
 import { SleepReview, useSleepCheck } from './components/Sleep';
-import { useWorldAlerts } from './components/World';
-import { useCodexAlerts } from './components/Gear';
-import { useHomeAlerts } from './components/Home';
-
-/** six sections on the bottom bar; each opens its own row of sub-tabs */
-type Group = { id: string; icon: string; label: string; subs: { id: Tab; label: string }[] };
-const GROUPS: Group[] = [
-  { id: 'track', icon: '⏱️', label: 'Track', subs: [{ id: 'track', label: '⏱️ Timers' }, { id: 'good', label: '✨ Deeds' }] },
-  { id: 'quests', icon: '📜', label: 'Quests', subs: [{ id: 'tasks', label: '📜 Quests' }, { id: 'habits', label: '🔁 Habits' }] },
-  { id: 'notes', icon: '💡', label: 'Notes', subs: [{ id: 'notes', label: '💡 Notes' }] },
-  { id: 'hero', icon: '🛡️', label: 'Hero', subs: [{ id: 'hero', label: '🛡️ Hero' }, { id: 'gear', label: '🎒 Gear' }, { id: 'trophies', label: '🏆 Trophies' }] },
-  { id: 'world', icon: '🗺️', label: 'World', subs: [{ id: 'fight', label: '⚔️ Fight' }, { id: 'town', label: '🏘️ Town' }, { id: 'home', label: '🏡 Home' }] },
-  { id: 'stats', icon: '📊', label: 'Stats', subs: [{ id: 'stats', label: '📊 Stats' }] },
-];
-const groupOf = (t: Tab) => GROUPS.find((g) => g.subs.some((x) => x.id === t)) ?? GROUPS[0];
-/** every page in bottom-bar order, for swiping */
-const PAGES: Tab[] = GROUPS.flatMap((g) => g.subs.map((x) => x.id));
+import { Dock, Launcher, useAppOrder } from './components/Launcher';
 
 /** a sideways swipe on the page moves to the next/previous page. Ignored in text boxes, sheets and anything that scrolls sideways. */
-function useSwipe(tab: Tab, go: (t: Tab, dir: 1 | -1) => void) {
+function useSwipe(tab: Tab, pages: Tab[], go: (t: Tab, dir: 1 | -1) => void) {
   const start = useRef<{ x: number; y: number; t: number; ok: boolean } | null>(null);
   const blocked = (el: EventTarget | null) => {
     for (let n = el as HTMLElement | null; n && n !== document.body; n = n.parentElement) {
@@ -54,39 +38,28 @@ function useSwipe(tab: Tab, go: (t: Tab, dir: 1 | -1) => void) {
       const dx = p.clientX - s0.x;
       const dy = p.clientY - s0.y;
       if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6 || Date.now() - s0.t > 700) return;
-      const i = PAGES.indexOf(tab);
+      const i = pages.indexOf(tab);
+      if (i < 0) return;
       const j = i + (dx < 0 ? 1 : -1);
-      if (j < 0 || j >= PAGES.length) return;
-      go(PAGES[j], dx < 0 ? 1 : -1);
+      if (j < 0 || j >= pages.length) return;
+      go(pages[j], dx < 0 ? 1 : -1);
     },
   };
 }
 
-/** the sub-tab you were last on in each section, so going back lands where you left off */
-const lastSub: Record<string, Tab> = {};
-
 export function App() {
   const tab = useStore((s) => s.tab);
   const setTab = useStore((s) => s.setTab);
-  const statPoints = useStore((s) => s.hero.statPoints);
-  const codexN = useCodexAlerts();
-  const worldN = useWorldAlerts();
-  const homeN = useHomeAlerts();
-  const group = groupOf(tab);
-  // slide direction belongs to the page a swipe landed on; taps on the bars just fade
+  const pages = useAppOrder().map((a) => a.id as Tab);
+  // slide direction belongs to the page a swipe landed on; taps just fade
   const [anim, setAnim] = useState<{ tab: Tab; dir: 1 | -1 } | null>(null);
   const dir = anim?.tab === tab ? anim.dir : 0;
-  const swipe = useSwipe(tab, (t, d) => {
+  const swipe = useSwipe(tab, pages, (t, d) => {
     haptic.tap();
     setAnim({ tab: t, dir: d });
     setTab(t);
   });
-  lastSub[group.id] = tab;
-  const subBadge: Partial<Record<Tab, number>> = { hero: statPoints, gear: codexN, town: worldN, home: homeN };
-  const groupBadge: Record<string, number> = { hero: statPoints + codexN, world: worldN + homeN };
-  const seen = useStore((s) => s.settings.seen) ?? OLD_PAGES;
-  const isNew = (t: Tab) => !seen.includes(t);
-  const openTasks = useStore((s) => s.tasks.filter((t) => !t.done && !t.parentId && t.due !== undefined && t.due < Date.now()).length);
+  const onHome = tab === 'launcher';
 
   useEffect(() => {
     const s = useStore.getState();
@@ -119,21 +92,14 @@ export function App() {
 
   return (
     <div className="app">
-      <header className="top">
-        <HeroStrip />
-        <RunningBanner />
-      </header>
-      <main {...swipe} data-dir={dir > 0 ? 'next' : dir < 0 ? 'prev' : undefined} key={tab}>
-        {group.subs.length > 1 && (
-          <div className="hero-tabs sub-tabs">
-            {group.subs.map((x) => (
-              <button key={x.id} className={tab === x.id ? 'on' : ''} onClick={() => (haptic.tap(), setTab(x.id))}>
-                {x.label}
-                {(subBadge[x.id] ?? 0) > 0 ? <i className="badge">{subBadge[x.id]}</i> : isNew(x.id) && <i className="page-new" />}
-              </button>
-            ))}
-          </div>
-        )}
+      {!onHome && (
+        <header className="top">
+          <HeroStrip />
+          <RunningBanner />
+        </header>
+      )}
+      <main {...(onHome ? {} : swipe)} data-dir={dir > 0 ? 'next' : dir < 0 ? 'prev' : undefined} key={tab}>
+        {tab === 'launcher' && <Launcher />}
         {tab === 'track' && <Track />}
         {tab === 'good' && <Good />}
         {tab === 'tasks' && <Tasks />}
@@ -147,26 +113,7 @@ export function App() {
         {tab === 'home' && <HomeScreen />}
         {tab === 'stats' && <Stats />}
       </main>
-      <nav className="bottom-nav">
-        {GROUPS.map((t) => (
-          <button
-            key={t.id}
-            className={group.id === t.id ? 'on' : ''}
-            onClick={() => {
-              haptic.tap();
-              // tapping the section you're in goes back to its first page
-              setTab(group.id === t.id ? t.subs[0].id : (lastSub[t.id] ?? t.subs[0].id));
-            }}
-          >
-            <span className="nav-icon">
-              {t.icon}
-              {(groupBadge[t.id] ?? 0) > 0 ? <i className="badge">{groupBadge[t.id]}</i> : t.subs.some((x) => isNew(x.id)) && t.id !== 'quests' && <i className="page-new" />}
-              {t.id === 'quests' && openTasks > 0 && <i className="badge red">{openTasks}</i>}
-            </span>
-            <span className="nav-label">{t.label}</span>
-          </button>
-        ))}
-      </nav>
+      {!onHome && <Dock />}
       <QuickNote />
       <BreakPrompt />
       <DeedTimerOverlay />

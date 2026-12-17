@@ -343,7 +343,7 @@ export async function initNative() {
     if (s.quickNoteOpen) return s.setQuickNote(false);
     const top = backStack[backStack.length - 1];
     if (top) return top(); // close the newest open sheet
-    if (s.tab !== 'track') return s.setTab('track');
+    if (s.tab !== 'launcher') return s.setTab('launcher');
     if (!canGoBack) App.minimizeApp();
   });
 
