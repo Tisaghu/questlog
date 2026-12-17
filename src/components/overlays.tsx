@@ -3,6 +3,7 @@ import { ZONES } from '../world';
 import { ZoneScene } from '../art/ZoneScene';
 import { CreatureIcon } from '../art/CreatureIcon';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useStore } from '../store';
 import { haptic, silenceBreak } from '../native';
 import { fmtClock, fmtTime, MIN } from '../time';
@@ -498,8 +499,14 @@ export function RunningBanner() {
             <span className="running-clock">{fmtClock(b.endsAt - now)}</span>
           </div>
         ))}
-      <TrimSheet activityId={trimFor} onClose={() => setTrimFor(null)} />
-      <StopReview activityId={reviewFor} onClose={() => setReviewFor(null)} />
+      {/* to the page root: inside the sticky header these would sit under the bottom tab bar */}
+      {createPortal(
+        <>
+          <TrimSheet activityId={trimFor} onClose={() => setTrimFor(null)} />
+          <StopReview activityId={reviewFor} onClose={() => setReviewFor(null)} />
+        </>,
+        document.body,
+      )}
     </div>
   );
 }

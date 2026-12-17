@@ -1,5 +1,6 @@
 // Top-bar shortcuts: rewards waiting, search, settings. Reachable from every screen.
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useStore, type Tab } from '../store';
 import { haptic } from '../native';
 import { Sheet } from './ui';
@@ -115,7 +116,9 @@ export function useOpenItem(open: (id: string) => void) {
 
 /** the three round buttons on the right of the top strip */
 export function TopActions() {
-  const [open, setOpen] = useState<'rewards' | 'search' | 'settings' | null>(null);
+  const [open, setOpen] = useState<'rewards' | 'search' | 'settings' | null>(() =>
+    import.meta.env.DEV && location.hash.includes('rewards') ? 'rewards' : null,
+  );
   const n = useRewards().length;
   const btn = (id: typeof open, icon: string, label: string, badge = 0) => (
     <button
@@ -136,9 +139,16 @@ export function TopActions() {
       {btn('rewards', '🎁', 'Rewards waiting', n)}
       {btn('search', '🔍', 'Search')}
       {btn('settings', '⚙️', 'Settings')}
-      {open === 'rewards' && <RewardsSheet onClose={() => setOpen(null)} />}
-      {open === 'search' && <SearchSheet onClose={() => setOpen(null)} />}
-      {open === 'settings' && <SettingsSheet onClose={() => setOpen(null)} />}
+      {/* sheets go to the page root: inside the sticky header they'd sit under the bottom tab bar */}
+      {open &&
+        createPortal(
+          <>
+            {open === 'rewards' && <RewardsSheet onClose={() => setOpen(null)} />}
+            {open === 'search' && <SearchSheet onClose={() => setOpen(null)} />}
+            {open === 'settings' && <SettingsSheet onClose={() => setOpen(null)} />}
+          </>,
+          document.body,
+        )}
     </div>
   );
 }
