@@ -87,7 +87,9 @@ function ActivityTile({ a, onOpen }: { a: Activity; onOpen: () => void }) {
         aria-label="More"
         onPointerDown={(e) => e.stopPropagation()}
         onPointerMove={(e) => e.stopPropagation()}
-        onPointerUp={(e) => {
+        onPointerUp={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          // on click, not pointer-up: the click that follows would otherwise land on the sheet it opens
           e.stopPropagation();
           haptic.tap();
           onOpen();

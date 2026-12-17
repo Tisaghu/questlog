@@ -209,6 +209,9 @@ function AppGrid() {
   const [dragId, setDragId] = useState<PageTab | null>(null);
   const press = useRef<{ t: number; x: number; y: number; id: PageTab } | null>(null);
   const grid = useRef<HTMLDivElement>(null);
+  // a short press counts as a tap; the page opens on the click that follows, so that click is used up
+  // here instead of landing on whatever the new page draws under the finger (a habit's checkbox)
+  const tapped = useRef<PageTab | null>(null);
   const ids = draft ?? order.map((a) => a.id);
 
   const save = (next: PageTab[]) => useStore.setState((s) => ({ settings: { ...s.settings, appOrder: next } }));
@@ -263,15 +266,18 @@ function AppGrid() {
   };
   const onUp = (id: PageTab) => {
     const p = press.current;
+    tapped.current = p && !editing ? id : null;
     if (p) {
       clearTimeout(p.t);
       press.current = null;
-      if (!editing) {
-        haptic.tap();
-        setTab(id);
-      }
     }
     setDragId(null);
+  };
+  const onClick = (id: PageTab) => {
+    if (tapped.current !== id) return;
+    tapped.current = null;
+    haptic.tap();
+    setTab(id);
   };
 
   return (
@@ -288,6 +294,7 @@ function AppGrid() {
               onPointerDown={(e) => onDown(e, id)}
               onPointerMove={onMove}
               onPointerUp={() => onUp(id)}
+              onClick={() => onClick(id)}
               onPointerCancel={() => (press.current && clearTimeout(press.current.t), (press.current = null), setDragId(null))}
               onContextMenu={(e) => e.preventDefault()}
             >
