@@ -67,6 +67,7 @@ export function App() {
     s.processReports();
     s.processWorld();
     s.fireDueBreaks();
+    import('./update').then((u) => u.checkForUpdate());
     const t = setInterval(() => useStore.getState().fireDueBreaks(), 1000);
     return () => clearInterval(t);
   }, []);

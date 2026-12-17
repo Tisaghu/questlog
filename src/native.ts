@@ -331,6 +331,7 @@ export async function initNative() {
       useStore.getState().processReports();
       useStore.getState().processWorld();
       import('./usage').then((u) => (u.syncAppUsage(), u.configureWatcher()));
+      import('./update').then((u) => u.checkForUpdate());
       useStore.getState().fireDueBreaks();
       lastTimerSig = '';
       syncTimerNotification();

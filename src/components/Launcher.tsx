@@ -10,6 +10,7 @@ import { RewardsSheet, TopActions, useRewards } from './Hub';
 import { useCodexAlerts } from './Gear';
 import { useHomeAlerts } from './Home';
 import { useWorldAlerts } from './World';
+import { UpdateCard } from './Updates';
 
 export type PageTab = Exclude<Tab, 'launcher'>;
 type App = { id: PageTab; emoji: string; label: string; bg: string };
@@ -326,6 +327,7 @@ export function Launcher() {
         <h1 className="launcher-date">{today}</h1>
         <TopActions />
       </div>
+      <UpdateCard />
       <HeroWidget />
       <div className="widget-row">
         <TimerWidget />

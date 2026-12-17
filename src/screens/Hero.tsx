@@ -31,6 +31,7 @@ import { ChronicleCard } from '../components/Chronicle';
 import { StatArt } from '../art/StatArt';
 import { Medal } from '../art/Medal';
 import { JourneyCard } from '../components/Journey';
+import { UpdateRow } from '../components/Updates';
 
 function AvatarGallery() {
   const hero = useStore((s) => s.hero);
@@ -526,7 +527,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       <h3>Deeds list (break timer)</h3>
       <DeedListEditor />
 
-      <div className="small muted center">Questlog v{__APP_VERSION__}</div>
+      <UpdateRow />
 
       <h3>Backup</h3>
       <div className="row gap">

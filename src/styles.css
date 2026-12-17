@@ -1045,3 +1045,15 @@ main[data-dir='prev'] .screen { animation: slideFromLeft 0.22s ease; }
 .dock .app-icon { box-shadow: inset 0 1px 0 #ffffff38; }
 .dock .all-apps { width: 44px; height: 44px; background: var(--card2); color: var(--text); }
 .dock-label { font-size: 10.5px; font-weight: 600; }
+
+/* ---------- in-app updates ---------- */
+.update-card { flex-direction: row; align-items: center; gap: 12px; width: 100%; background: #10263f; border-color: #3b82f655; }
+.update-card-icon { font-size: 24px; }
+.block { display: block; }
+.update-notes { display: flex; flex-direction: column; gap: 6px; font-size: 14px; padding: 4px 0; }
+.update-notes p { margin: 0; }
+.update-head { margin-top: 6px; }
+.update-bullet { padding-left: 14px; position: relative; }
+.update-bullet::before { content: "•"; position: absolute; left: 2px; color: var(--muted); }
+.update-progress { display: flex; flex-direction: column; gap: 6px; }
+.update-row { align-items: center; margin: 4px 0; }

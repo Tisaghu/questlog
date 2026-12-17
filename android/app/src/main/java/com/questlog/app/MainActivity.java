@@ -15,6 +15,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(TimerNotificationPlugin.class);
         registerPlugin(AppUsagePlugin.class);
+        registerPlugin(AppUpdaterPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Edge-to-edge: keep the web view clear of the status/nav bars AND the on-screen keyboard,
