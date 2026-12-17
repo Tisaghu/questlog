@@ -133,12 +133,12 @@ export function MatDefs({ a, mats, rim, w, h, y = 0, x = 0 }: { a: Art; mats: Ma
       </mask>
       {/* whole-figure shadow */}
       <filter id={`${u}-black`}>
-        <feColorMatrix values="0 0 0 0 .01  0 0 0 0 .008  0 0 0 0 .02  0 0 0 1 0" />
+        <feColorMatrix values="0 0 0 0 .05  0 0 0 0 .04  0 0 0 0 .09  0 0 0 1 0" />
       </filter>
       <linearGradient id={`${u}-shadeG`} x1="0" x2="1">
-        <stop offset="0.1" stopColor="#fff" stopOpacity="0.92" />
-        <stop offset="0.38" stopColor="#fff" stopOpacity="0.72" />
-        <stop offset="0.56" stopColor="#fff" stopOpacity="0.3" />
+        <stop offset="0.1" stopColor="#fff" stopOpacity="0.62" />
+        <stop offset="0.38" stopColor="#fff" stopOpacity="0.46" />
+        <stop offset="0.56" stopColor="#fff" stopOpacity="0.18" />
         <stop offset="0.74" stopColor="#fff" stopOpacity="0" />
       </linearGradient>
       <mask id={`${u}-shade`} maskUnits="userSpaceOnUse" x={x} y={y} width={w} height={h}>
