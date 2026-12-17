@@ -505,3 +505,8 @@ Hero tab has 3 sub-tabs: 🛡️ Hero · 🗺️ World · 🎒 Items. The nav ba
 - **Traveling merchant** (Town): 4 offers a day from chests, rare/mythic eggs, gem satchels, timber, dungeon keys, reforging scrolls and socket drills, plus a unique item on about 40% of days. Each once a day.
 - **Style shop** (Town): purely visual. Dyes recolor the cloth of everything you wear, auras add a glow and drifting sparks around your hero, titles show under your name, and homestead themes (autumn, winter, blossom, twilight) restyle the scene with weather. The homestead's trees are now drawn instead of emoji.
 - Dev: `#smoke7` checks every gold sink; `#home&homemax` shows a maxed homestead; `#styled&theme=<id>` shows the style shop items in use.
+
+## In-app updates (update.ts, components/Updates.tsx, AppUpdaterPlugin.java)
+- On open and on resume (at most every 3 h) the app reads the latest GitHub release of Tisaghu/questlog. If its tag is newer than `__APP_VERSION__`, the home screen shows an "Update available" card; Settings has the version plus a manual "Check for updates".
+- The update sheet shows the release notes (simple markdown) and "Download and install": the native plugin downloads the release's .apk into the cache with progress, then opens Android's installer through the FileProvider. The first time, Android needs "Install unknown apps" allowed for Questlog; the sheet links to that switch and re-checks when you come back.
+- Releases must keep the APK attached and be signed with this PC's debug key, or the update won't install over the old app.
