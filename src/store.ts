@@ -254,6 +254,8 @@ export interface Data {
   nights?: SleepNight[];
   /** sleep goal in minutes */
   sleepGoal?: number;
+  /** bedtime reminder, "HH:MM" (unset = off) */
+  bedtime?: string;
   /** day the morning check was answered or skipped */
   sleepAsked?: string;
   /** minutes you moved "fell asleep" later than a phone-down bedtime (learns your wind-down) */
@@ -383,6 +385,7 @@ interface Actions {
   skipSleep: () => void;
   deleteNight: (id: string) => void;
   setSleepGoal: (min: number) => void;
+  setBedtime: (t?: string) => void;
   processReports: () => void;
   addAutoSessions: (items: { activityId: string; app: string; start: number; end: number }[], cursor: number) => void;
   importData: (d: Data) => void;
@@ -1952,6 +1955,7 @@ export const useStore = create<State>()(
         skipSleep: () => set({ sleepReview: null, sleepAsked: dayKey(), bedAt: undefined }),
         deleteNight: (id) => set({ nights: (get().nights ?? []).filter((n) => n.id !== id) }),
         setSleepGoal: (min) => set({ sleepGoal: min }),
+        setBedtime: (t) => set({ bedtime: t }),
         logSleep: (n, est) => {
           const s = get();
           const day = dayKey(n.end);

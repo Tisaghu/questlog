@@ -1,4 +1,4 @@
-import { DateTimeSheet, Top } from './Pickers';
+import { DateTimeSheet, TimeField, Top } from './Pickers';
 import { useEffect, useState } from 'react';
 import { useStore } from '../store';
 import { haptic } from '../native';
@@ -52,6 +52,14 @@ export function SleepCard() {
   const recent = nights.filter((n) => week.includes(n.day));
   const avg = recent.length ? recent.reduce((m, n) => m + sleptMin(n), 0) / recent.length : 0;
   const hour = new Date(now).getHours();
+  const bedtime = useStore((s) => s.bedtime);
+  const [bh, bm] = (bedtime ?? '').split(':').map(Number);
+  const nearBed = bedtime ? (() => {
+    const d = new Date(now);
+    const mins = d.getHours() * 60 + d.getMinutes();
+    const diff = (mins - (bh * 60 + bm) + 1440) % 1440; // minutes since bedtime, wrapping midnight
+    return diff >= 1440 - 60 || diff < 6 * 60;
+  })() : hour >= 19 || hour < 4;
 
   const wakeUp = async () => {
     haptic.tap();
@@ -90,11 +98,12 @@ export function SleepCard() {
           <b>{last ? `${fmtDur(sleptMin(last))} last night` : 'Sleep'}</b>
           <div className="small muted">
             {recent.length ? `Avg ${fmtDur(avg)} · goal ${fmtDur(goal)}` : `Goal ${fmtDur(goal)} · tap “Bed” when you lie down`}
+            {bedtime && ` · 🌙 ${fmtTime(new Date(2000, 0, 1, bh, bm).getTime())}`}
           </div>
           {recent.length > 0 && <SleepBars nights={nights} days={week} goal={goal} />}
         </div>
         <div className="sleep-actions" onClick={(e) => e.stopPropagation()}>
-          <button className={`btn ${hour >= 19 || hour < 4 ? 'primary' : 'ghost'}`} onClick={() => (goToBed(), haptic.tap())}>
+          <button className={`btn ${nearBed ? 'primary' : 'ghost'}`} onClick={() => (goToBed(), haptic.tap())}>
             🛏️ Bed
           </button>
           {!last && hour >= 4 && hour < 16 && (
@@ -131,7 +140,8 @@ function SleepHistory({ onClose }: { onClose: () => void }) {
   const nights = useStore((s) => s.nights) ?? NONE;
   const goal = useStore((s) => s.sleepGoal ?? DEFAULT_SLEEP_GOAL);
   const lags = useStore((s) => s.sleepLags);
-  const { setSleepGoal, deleteNight, setSleepReview } = useStore.getState();
+  const bedtime = useStore((s) => s.bedtime);
+  const { setSleepGoal, setBedtime, deleteNight, setSleepReview } = useStore.getState();
   const list = [...nights].reverse().slice(0, 30);
   const lag = learnedLag(lags);
   return (
@@ -140,6 +150,13 @@ function SleepHistory({ onClose }: { onClose: () => void }) {
       <Chips options={[360, 420, 450, 480, 510, 540].map((m) => ({ value: m, label: fmtDur(m) }))} value={goal} onChange={(m) => setSleepGoal(m)} />
       <p className="small muted">
         Hit your goal: bonus XP, gold, VIT training and +25% HP. Within 1½ hours of it: a smaller XP bonus. Short nights are just logged, with no penalty.
+      </p>
+      <div className="sleep-label">Bedtime reminder</div>
+      <TimeField value={bedtime} onChange={(t) => setBedtime(t)} placeholder="Off" title="🌙 Bedtime" initial="22:00" clearable />
+      <p className="small muted">
+        {bedtime
+          ? 'A notification at bedtime (and one more 30 min later) reminds you to tap 🛏️ Bed. You can tap “Going to bed” right on the notification. It skips nights you’ve already tapped Bed.'
+          : 'Pick a time to get a nightly reminder to tap 🛏️ Bed, so you don’t forget.'}
       </p>
       <div className="sleep-label">How it works</div>
       <p className="small muted">

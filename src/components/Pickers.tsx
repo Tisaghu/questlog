@@ -199,9 +199,9 @@ export function DateTimeSheet({ title, value, onDone, onClose, dateOnly, start =
 }
 
 /** pick just a time of day as "HH:MM" */
-export function TimeSheet({ title, value, onDone, onClose }: { title: string; value?: string; onDone: (v: string) => void; onClose: () => void }) {
+export function TimeSheet({ title, value, onDone, onClose, initial = '09:00' }: { title: string; value?: string; onDone: (v: string) => void; onClose: () => void; initial?: string }) {
   const [hm, setHm] = useState(() => {
-    const [h, m] = (value ?? '09:00').split(':').map(Number);
+    const [h, m] = (value ?? initial).split(':').map(Number);
     return { h: h || 0, m: m || 0 };
   });
   const label = fmtTime(new Date(2000, 0, 1, hm.h, hm.m).getTime());
@@ -229,7 +229,7 @@ export function DateTimeField({ value, onChange, placeholder = 'Pick a date & ti
 }
 
 /** a button that shows an "HH:MM" time and opens the clock */
-export function TimeField({ value, onChange, placeholder = 'Pick a time', title = 'Pick a time', clearable }: { value?: string; onChange: (v?: string) => void; placeholder?: string; title?: string; clearable?: boolean }) {
+export function TimeField({ value, onChange, placeholder = 'Pick a time', title = 'Pick a time', clearable, initial }: { value?: string; onChange: (v?: string) => void; placeholder?: string; title?: string; clearable?: boolean; initial?: string }) {
   const [open, setOpen] = useState(false);
   const [h, m] = (value ?? '').split(':').map(Number);
   return (
@@ -242,7 +242,7 @@ export function TimeField({ value, onChange, placeholder = 'Pick a time', title 
           ✕
         </button>
       )}
-      {open && <Top><TimeSheet title={title} value={value} onDone={onChange} onClose={() => setOpen(false)} /></Top>}
+      {open && <Top><TimeSheet title={title} value={value} initial={initial} onDone={onChange} onClose={() => setOpen(false)} /></Top>}
     </div>
   );
 }

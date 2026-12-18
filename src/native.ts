@@ -52,10 +52,24 @@ function desiredNotifications(): LocalNotificationSchema[] {
   const now = Date.now();
   const out: LocalNotificationSchema[] = [];
   // NOTE: past-due items are still returned, so the sync never cancels a notification that is firing right now
-  const add = (key: string, at: number, title: string, body: string, channelId: string, extra: Record<string, string>, ongoing = false) => {
+  const add = (key: string, at: number, title: string, body: string, channelId: string, extra: Record<string, string>, ongoing = false, actionTypeId?: string) => {
     if (at < now - DAY_MS) return;
-    out.push({ id: hashId(key), title, body, channelId, schedule: { at: new Date(at), allowWhileIdle: true }, extra, smallIcon: 'ic_stat_quest', ongoing, autoCancel: !ongoing });
+    out.push({ id: hashId(key), title, body, channelId, schedule: { at: new Date(at), allowWhileIdle: true }, extra, smallIcon: 'ic_stat_quest', ongoing, autoCancel: !ongoing, actionTypeId });
   };
+
+  // bedtime: a reminder at the set time and one nudge 30 min later, until 🛏️ Bed is tapped
+  if (s.bedtime) {
+    const [hh, mm] = s.bedtime.split(':').map(Number);
+    for (let i = 0; i < 7; i++) {
+      const day = addDays(startOfDay(), i);
+      const at = day + (hh * 60 + mm) * MIN;
+      const inBed = (t?: number) => t !== undefined && t > at - 4 * HOUR_MS && t < at + 8 * HOUR_MS;
+      if (inBed(s.bedAt) || s.nights?.some((n) => inBed(n.bedAt ?? n.start))) continue;
+      const k = `bedtime-${dayKey(day)}`;
+      add(k, at, `🌙 It's ${fmtTime(at)}, bedtime`, 'Tap 🛏️ when you lie down so Questlog can track your sleep', CH_REMIND, { route: 'sleep' }, false, 'bedtime');
+      add(`${k}-2`, at + 30 * MIN, '🌙 Still up?', `Bedtime was ${fmtTime(at)}. Tap 🛏️ when you head to bed`, CH_REMIND, { route: 'sleep' }, false, 'bedtime');
+    }
+  }
 
   for (const t of s.tasks) {
     if (t.done) continue;
@@ -116,6 +130,7 @@ function desiredNotifications(): LocalNotificationSchema[] {
 }
 
 const DAY_MS = 24 * 60 * MIN;
+const HOUR_MS = 60 * MIN;
 
 /** the main break alarm plus two nags if it's ignored (fired natively via AlarmManager.setAlarmClock) */
 function breakAlerts(id: string, endsAt: number) {
@@ -308,6 +323,13 @@ function handleAction(d: { action?: string; activityId?: string; route?: string;
     case 'habits':
       s.setTab('habits');
       break;
+    case 'sleep':
+      s.setTab('track');
+      break;
+    case 'bed':
+      if (!s.bedAt) s.goToBed();
+      s.setTab('track');
+      break;
   }
 }
 
@@ -317,10 +339,11 @@ export async function initNative() {
     const perm = await LocalNotifications.checkPermissions();
     if (perm.display !== 'granted') await LocalNotifications.requestPermissions();
     await setupChannels();
+    await LocalNotifications.registerActionTypes({ types: [{ id: 'bedtime', actions: [{ id: 'bed', title: '🛏️ Going to bed' }] }] });
   } catch (e) {
     console.warn(e);
   }
-  LocalNotifications.addListener('localNotificationActionPerformed', (e) => handleAction((e.notification.extra ?? {}) as Record<string, string>));
+  LocalNotifications.addListener('localNotificationActionPerformed', (e) => handleAction(e.actionId === 'bed' ? { action: 'bed' } : ((e.notification.extra ?? {}) as Record<string, string>)));
   TimerNotification.addListener('launchAction', handleAction);
   TimerNotification.getLaunchAction()
     .then((d) => d && (d.action || d.activityId) && handleAction(d))
@@ -356,7 +379,7 @@ export async function initNative() {
       dismissNotifications(done.flatMap((t) => [hashId(`task-r-${t.id}`), hashId(`task-d-${t.id}`)]));
     }
     if (s.running !== prev.running || s.activities !== prev.activities) syncTimerNotification();
-    if (s.tasks !== prev.tasks || s.habits !== prev.habits || s.breaks !== prev.breaks || s.running !== prev.running || s.deedTimer !== prev.deedTimer || s.limitBoosts !== prev.limitBoosts) scheduleSync();
+    if (s.tasks !== prev.tasks || s.habits !== prev.habits || s.breaks !== prev.breaks || s.running !== prev.running || s.deedTimer !== prev.deedTimer || s.limitBoosts !== prev.limitBoosts || s.bedtime !== prev.bedtime || s.bedAt !== prev.bedAt || s.nights !== prev.nights) scheduleSync();
   });
   syncTimerNotification();
   scheduleSync();
