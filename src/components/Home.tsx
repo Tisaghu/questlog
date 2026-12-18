@@ -355,12 +355,36 @@ function BuildingThumb({ id, lv }: { id: BuildingId; lv: number }) {
 }
 
 function Bubble({ p, text, full }: { p: P; text: string; full: boolean }) {
+  if (!full)
+    return (
+      <g>
+        <rect x={p.x - 13} y={p.y - 66} width="26" height="17" rx="8" fill="#fff" stroke="#0003" strokeWidth={1} />
+        <text x={p.x} y={p.y - 54} fontSize="10" textAnchor="middle">
+          {text}
+        </text>
+      </g>
+    );
+  // full: a glow on the ground, a bobbing green "ready" bubble with a pulse ring and sparkles
+  const star = (x: number, y: number, r: number, d: number) => (
+    <path className="bubble-spark" style={{ animationDelay: `${d}s` }} d={`M${x} ${y - r} L${x + r * 0.3} ${y - r * 0.3} L${x + r} ${y} L${x + r * 0.3} ${y + r * 0.3} L${x} ${y + r} L${x - r * 0.3} ${y + r * 0.3} L${x - r} ${y} L${x - r * 0.3} ${y - r * 0.3}Z`} fill="#fef08a" />
+  );
   return (
-    <g className={full ? 'bubble-full' : ''}>
-      <rect x={p.x - 13} y={p.y - 66} width="26" height="17" rx="8" fill="#fff" stroke={full ? '#22c55e' : '#0003'} strokeWidth={full ? 2 : 1} />
-      <text x={p.x} y={p.y - 54} fontSize="10" textAnchor="middle">
-        {text}
-      </text>
+    <g pointerEvents="none">
+      <ellipse className="bld-glow" cx={p.x} cy={p.y + 2} rx="34" ry="9" fill="#4ade80" />
+      <g className="bubble-full">
+        <rect className="bubble-ring" x={p.x - 19} y={p.y - 73} width="38" height="23" rx="11.5" fill="none" stroke="#4ade80" strokeWidth="2" />
+        <rect x={p.x - 19} y={p.y - 73} width="38" height="23" rx="11.5" fill="#16a34a" stroke="#bbf7d0" strokeWidth="1.5" />
+        <text x={p.x - 6} y={p.y - 57} fontSize="12" textAnchor="middle">
+          {text}
+        </text>
+        <text x={p.x + 9} y={p.y - 56.5} fontSize="11" fontWeight="800" fill="#fff" textAnchor="middle">
+          !
+        </text>
+        <path d={`M${p.x - 4} ${p.y - 50.5} L${p.x} ${p.y - 45} L${p.x + 4} ${p.y - 50.5}Z`} fill="#16a34a" />
+        {star(p.x - 22, p.y - 74, 3.5, 0)}
+        {star(p.x + 22, p.y - 66, 2.8, 0.6)}
+        {star(p.x + 15, p.y - 80, 2.2, 1.1)}
+      </g>
     </g>
   );
 }
@@ -438,8 +462,12 @@ export function HomeCard() {
       <div className="bld-grid">
         {BUILDINGS.map((b) => {
           const lv = home.lv[b.id] ?? 0;
+          const pd = pending(hero, b.id);
+          const state = pd.full ? 'full' : Object.keys(pd.got).length ? 'ready' : '';
           return (
-            <button key={b.id} className={`bld-chip ${lv ? '' : 'dim'}`} onClick={() => setPick(b.id)}>
+            <button key={b.id} className={`bld-chip ${lv ? '' : 'dim'} ${state}`} onClick={() => setPick(b.id)}>
+              {state === 'full' && <i className="bld-flag">Full!</i>}
+              {state === 'ready' && <i className="bld-dot" />}
               <BuildingThumb id={b.id} lv={lv} />
               <span className="small">{lv ? `Lv ${lv}` : 'Build'}</span>
             </button>

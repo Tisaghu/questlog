@@ -761,6 +761,19 @@ button.codex-item { width: 100%; text-align: left; color: inherit; }
 .bld-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .bld-chip { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 12px; border: 1px solid var(--line); background: #0004; color: inherit; font-size: 18px; }
 .bld-chip.dim { opacity: 0.5; }
+.bld-chip { position: relative; }
+.bld-chip.ready { border-color: #4ade8088; }
+.bld-chip.full { border-color: #4ade80; background: #16a34a26; box-shadow: 0 0 0 0 #4ade8099; animation: bld-pulse 1.8s ease-out infinite; }
+.bld-flag { position: absolute; top: -7px; right: -4px; font-style: normal; font-size: 10px; font-weight: 800; color: #fff; background: #16a34a; border: 1px solid #bbf7d0; border-radius: 8px; padding: 1px 5px; z-index: 1; }
+.bld-dot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #4ade80; }
+@keyframes bld-pulse { 0% { box-shadow: 0 0 0 0 #4ade8099; } 70% { box-shadow: 0 0 0 8px #4ade8000; } 100% { box-shadow: 0 0 0 0 #4ade8000; } }
+.bld-glow { opacity: 0.35; animation: bld-glow 1.8s ease-in-out infinite; }
+@keyframes bld-glow { 50% { opacity: 0.6; } }
+.bubble-ring { transform-box: fill-box; transform-origin: center; animation: bubble-ring 1.8s ease-out infinite; }
+@keyframes bubble-ring { 0% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(1.6); opacity: 0; } }
+.bubble-spark { transform-box: fill-box; transform-origin: center; animation: spark 1.8s ease-in-out infinite; }
+@keyframes spark { 0%, 100% { transform: scale(0.3); opacity: 0; } 50% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bld-chip.full, .bld-glow, .bubble-ring, .bubble-spark { animation: none; } }
 .bld-levels { display: flex; align-items: center; gap: 4px; margin: 6px 0; }
 .bld-pip { width: 22px; height: 6px; border-radius: 3px; background: #ffffff1a; }
 .bld-pip.on { background: #fbbf24; }
