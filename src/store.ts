@@ -21,7 +21,7 @@ import {
   BODY_MSG, bodyStage, heroPower, POTION, SUBTASK_XP, TRAIN, TRAIN_PER_POINT, bossAt, guessStat, critChance, gearScore, instItem, isClearUpgrade, itemPower, placeFor, foundKeys, itemById, legendaryItem, maxHp,
   monthlyGoal, titleFor, totalStats, weeklyGoal, xpToNext,
 } from './game';
-import { DAY, MIN, addDays, dayKey, keyToDate, fmtDate, fmtDur, minutesByDay, minutesIn, startOfDay, startOfMonth, startOfWeek, uid } from './time';
+import { DAY, HOUR, MIN, addDays, dayKey, keyToDate, fmtDate, fmtDur, fmtTime, minutesByDay, minutesIn, startOfDay, startOfMonth, startOfWeek, uid } from './time';
 
 import { anchored, nextOccurrence } from './recur';
 import { DEFAULT_SLEEP_GOAL, sleptMin, type SleepEstimate, type SleepNight } from './sleep';
@@ -256,6 +256,8 @@ export interface Data {
   sleepGoal?: number;
   /** bedtime reminder, "HH:MM" (unset = off) */
   bedtime?: string;
+  /** day key of the evening the on-time bedtime bonus was last paid */
+  bedBonus?: string;
   /** day the morning check was answered or skipped */
   sleepAsked?: string;
   /** minutes you moved "fell asleep" later than a phone-down bedtime (learns your wind-down) */
@@ -1090,6 +1092,15 @@ function hitBoss(d: Draft, dmg: number) {
 }
 
 /** returns final xp/gold/crit/damage. `src` lets class skills apply. */
+/** the bedtime ("HH:MM") closest to `now`: tonight's, or last night's if it's past midnight */
+function bedtimeNear(t: string, now: number) {
+  const [h, m] = t.split(':').map(Number);
+  let at = startOfDay(now) + (h * 60 + m) * MIN;
+  if (now - at > 12 * HOUR) at += 24 * HOUR;
+  if (at - now > 12 * HOUR) at -= 24 * HOUR;
+  return at;
+}
+
 function grant(
   d: Draft,
   baseXp: number,
@@ -1947,8 +1958,23 @@ export const useStore = create<State>()(
         renamePet: (u, name) => set((s) => ({ hero: { ...s.hero, pets: (s.hero.pets ?? []).map((p) => (p.uid === u ? { ...p, name: name.trim().slice(0, 20) || p.name } : p)) } })),
         setTitle: (t) => set((s) => ({ hero: { ...s.hero, title: t } })),
         goToBed: () => {
-          set({ bedAt: Date.now() });
-          get().toast('😴 Good night! Questlog will work out when you actually fell asleep.', 'info');
+          const s = get();
+          const now = Date.now();
+          const at = s.bedtime ? bedtimeNear(s.bedtime, now) : 0;
+          // on time = any time in the evening before bedtime, up to 30 min after it
+          const onTime = at && now <= at + 30 * MIN && now >= at - 4 * HOUR;
+          const night = at ? dayKey(at) : '';
+          if (!onTime || s.bedBonus === night) {
+            set({ bedAt: now });
+            s.toast(at && !onTime && now > at ? '😴 Good night! Try for within 30 min of bedtime for a bonus.' : '😴 Good night! Questlog will work out when you actually fell asleep.', 'info');
+            return;
+          }
+          const d = draftOf(s);
+          const r = grant(d, 25, 12, { train: ['VIT', TRAIN.habit], src: 'habit', noCount: true });
+          const early = Math.round((at - now) / MIN);
+          const lines = [early > 0 ? `🌙 ${fmtDur(early)} before your ${fmtTime(at)} bedtime` : `🌙 Bedtime was ${fmtTime(at)}, you made it`];
+          if (r.crit) lines.unshift('💥 CRITICAL!');
+          commit(d, { bedAt: now, bedBonus: night } as Partial<Data>, { kind: 'reward', tone: 'good', title: '😴 In bed on time', subtitle: 'Good night!', xp: r.xp, gold: r.gold, lines });
         },
         cancelBed: () => set({ bedAt: undefined }),
         setSleepReview: (e) => set({ sleepReview: e }),

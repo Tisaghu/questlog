@@ -66,7 +66,7 @@ function desiredNotifications(): LocalNotificationSchema[] {
       const inBed = (t?: number) => t !== undefined && t > at - 4 * HOUR_MS && t < at + 8 * HOUR_MS;
       if (inBed(s.bedAt) || s.nights?.some((n) => inBed(n.bedAt ?? n.start))) continue;
       const k = `bedtime-${dayKey(day)}`;
-      add(k, at, `🌙 It's ${fmtTime(at)}, bedtime`, 'Tap 🛏️ when you lie down so Questlog can track your sleep', CH_REMIND, { route: 'sleep' }, false, 'bedtime');
+      add(k, at, `🌙 It's ${fmtTime(at)}, bedtime`, 'Tap 🛏️ in the next 30 min for an on-time bonus', CH_REMIND, { route: 'sleep' }, false, 'bedtime');
       add(`${k}-2`, at + 30 * MIN, '🌙 Still up?', `Bedtime was ${fmtTime(at)}. Tap 🛏️ when you head to bed`, CH_REMIND, { route: 'sleep' }, false, 'bedtime');
     }
   }

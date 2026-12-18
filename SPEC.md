@@ -328,6 +328,8 @@ Typing a quest shows a 4-chip difficulty row (Trivial / Easy / Medium / Hard, wi
 - No Bed tap: the morning check (4am–2pm, once a day) still estimates last night from 6pm onward.
 - Rewards (once per night): goal met (within 15 min) = 40 XP, 20 gold, VIT training, +25% HP. Within 90 min = 20 XP. Short nights are only logged, with no penalty.
 - Goal 6–9h (default 8h); history with edit/delete.
+- Bedtime reminder (v1.15.3, off until set; clock opens at 10 PM): a notification at bedtime and a nudge 30 min later, each with a "🛏️ Going to bed" button; skipped once Bed is tapped that evening. The Bed button turns primary from an hour before bedtime.
+- On-time bonus: tapping Bed anywhere from 4h before bedtime to 30 min after = 25 XP, 12 gold, VIT training, once per evening (paid on the tap).
 
 ## Habits clean sweep
 - Completed habits leave today's list (short fade) and return the next day; "✓ Done today (N)" expands them.

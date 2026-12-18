@@ -155,8 +155,8 @@ function SleepHistory({ onClose }: { onClose: () => void }) {
       <TimeField value={bedtime} onChange={(t) => setBedtime(t)} placeholder="Off" title="🌙 Bedtime" initial="22:00" clearable />
       <p className="small muted">
         {bedtime
-          ? 'A notification at bedtime (and one more 30 min later) reminds you to tap 🛏️ Bed. You can tap “Going to bed” right on the notification. It skips nights you’ve already tapped Bed.'
-          : 'Pick a time to get a nightly reminder to tap 🛏️ Bed, so you don’t forget.'}
+          ? 'Tap 🛏️ Bed before bedtime, or up to 30 min after, for bonus XP, gold and VIT. A notification at bedtime (and one more 30 min later) reminds you, and you can tap “Going to bed” right on it. It skips nights you’ve already tapped Bed.'
+          : 'Pick a time to get a nightly reminder, plus a bonus for getting to bed on time.'}
       </p>
       <div className="sleep-label">How it works</div>
       <p className="small muted">
