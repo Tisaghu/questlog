@@ -17,6 +17,8 @@ export interface Activity {
   monthlyTarget?: number;
   /** apps whose foreground time is logged to this activity automatically */
   autoApps?: { pkg: string; label: string; /** only usage after this time is logged */ since?: number }[];
+  /** good timers: stop automatically when an auto-tracked time-sink app is opened */
+  stopOnApps?: boolean;
   /** remind "still going?" after this many minutes */
   maxMin: number;
   archived?: boolean;

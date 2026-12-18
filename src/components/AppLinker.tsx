@@ -91,6 +91,25 @@ function AppIcon({ app }: { app: { label: string; icon?: string } }) {
 }
 
 /** section inside the activity editor */
+/** good timers: stop when a time-sink app is opened */
+export function StopOnAppsField({ a, onChange }: { a: Activity; onChange: (on: boolean) => void }) {
+  const acts = useStore((s) => s.activities);
+  const apps = acts.filter((x) => !x.archived && x.kind === 'bad').flatMap((x) => (x.autoApps ?? []).map((p) => p.label));
+  return (
+    <div className="field">
+      <label className="check-row">
+        <input type="checkbox" checked={!!a.stopOnApps} disabled={!apps.length && !a.stopOnApps} onChange={(e) => onChange(e.target.checked)} />
+        📵 Stop this timer when I open a time-sink app
+      </label>
+      <small className="muted">
+        {apps.length
+          ? `If you open ${apps.length > 3 ? `${apps.slice(0, 3).join(', ')} or another tracked app` : apps.join(' or ')} while this runs, the timer stops at that moment. Time before it still counts.`
+          : 'Link apps to a time sink (like Scrolling) first, then this can stop when you open one.'}
+      </small>
+    </div>
+  );
+}
+
 export function AppLinkField({ a, onChange }: { a: Activity; onChange: (apps: Activity['autoApps']) => void }) {
   const [picking, setPicking] = useState(() => import.meta.env.DEV && location.hash.includes('apppick'));
   const linked = a.autoApps ?? [];

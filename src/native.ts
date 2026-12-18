@@ -353,7 +353,7 @@ export async function initNative() {
       useStore.getState().processDays();
       useStore.getState().processReports();
       useStore.getState().processWorld();
-      import('./usage').then((u) => (u.syncAppUsage(), u.configureWatcher()));
+      import('./usage').then((u) => (u.syncAppUsage(), u.autoStopTimers(), u.configureWatcher()));
       import('./update').then((u) => u.checkForUpdate());
       useStore.getState().fireDueBreaks();
       lastTimerSig = '';
@@ -386,9 +386,10 @@ export async function initNative() {
   syncBreakAlarms();
   import('./usage').then((u) => {
     u.syncAppUsage();
+    u.autoStopTimers();
     u.configureWatcher();
     useStore.subscribe((s, prev) => {
-      if (s.activities !== prev.activities || s.settings !== prev.settings || s.deeds !== prev.deeds || s.sessions !== prev.sessions || s.limitBoosts !== prev.limitBoosts) u.configureWatcher();
+      if (s.activities !== prev.activities || s.settings !== prev.settings || s.deeds !== prev.deeds || s.sessions !== prev.sessions || s.limitBoosts !== prev.limitBoosts || s.running !== prev.running) u.configureWatcher();
       if (s.activities !== prev.activities) u.syncAppUsage();
     });
   });

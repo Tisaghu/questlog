@@ -1,6 +1,6 @@
 import { registerPlugin } from '@capacitor/core';
 import { DEFAULT_NUDGES, todayLimit, useStore } from './store';
-import { DAY, minutesIn, startOfDay } from './time';
+import { DAY, fmtTime, minutesIn, startOfDay } from './time';
 import { isNative } from './native';
 
 export interface InstalledApp {
@@ -88,6 +88,37 @@ export async function syncAppUsage() {
   }
 }
 
+/**
+ * Good timers set to "stop when I open a time-sink app": if one of those apps was opened after the timer
+ * started, stop the timer at that moment (runs when Questlog opens; the background watcher already told you).
+ */
+export async function autoStopTimers() {
+  if (!isNative) return;
+  const s = useStore.getState();
+  const targets = s.running.filter((r) => !r.stopAt && s.activities.find((a) => a.id === r.activityId)?.stopOnApps);
+  if (!targets.length) return;
+  const labels = new Map<string, string>();
+  for (const a of s.activities) if (!a.archived && a.kind === 'bad') for (const app of a.autoApps ?? []) labels.set(app.pkg, app.label);
+  if (!labels.size) return;
+  try {
+    if (!(await AppUsage.hasAccess()).granted) return;
+    const from = Math.min(...targets.map((r) => r.start));
+    const { sessions } = await AppUsage.getSessions({ packages: [...labels.keys()], from, to: Date.now() });
+    const opens = sessions.filter((x) => x.ongoing || x.end - x.start >= 15_000).sort((a, b) => a.start - b.start);
+    for (const r of targets) {
+      const hit = opens.find((x) => x.start >= r.start);
+      if (!hit) continue;
+      const st = useStore.getState();
+      const a = st.activities.find((x) => x.id === r.activityId)!;
+      if (!st.running.some((x) => x.activityId === r.activityId && x.start === r.start)) continue;
+      st.stopTimer(r.activityId, hit.start);
+      st.toast(`📵 ${a.emoji} ${a.name} stopped at ${fmtTime(hit.start)}, when you opened ${labels.get(hit.pkg)}`, 'info');
+    }
+  } catch (e) {
+    console.warn('auto-stop failed', e);
+  }
+}
+
 export interface UsageCheck {
   access: boolean;
   lastSync?: number;
@@ -145,8 +176,17 @@ export function configureWatcher() {
           extraTodayMin: Math.round(manual),
         }));
       });
+    // good timers that should stop when one of these apps is opened
+    const stopOn = s.running
+      .filter((r) => !r.stopAt && s.activities.find((a) => a.id === r.activityId)?.stopOnApps)
+      .map((r) => {
+        const a = s.activities.find((x) => x.id === r.activityId)!;
+        return { activityId: a.id, name: a.name, emoji: a.emoji, start: r.start };
+      });
     const cfg = {
-      enabled: n.enabled && apps.length > 0,
+      enabled: apps.length > 0 && (n.enabled || stopOn.length > 0),
+      nudges: n.enabled,
+      stopOn,
       sessionMin: n.sessionMin,
       dailyAlerts: n.dailyAlerts,
       deeds: s.deeds.map((d) => `${d.text.charAt(0).toLowerCase()}${d.text.slice(1)} ${d.emoji}`),

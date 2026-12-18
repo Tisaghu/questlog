@@ -112,10 +112,14 @@ public class UsageWatcher extends BroadcastReceiver {
         if (cfg == null || !cfg.optBoolean("enabled")) return;
         try {
             PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
-            if (pm == null || pm.isInteractive()) check(ctx, cfg);
+            if (pm == null || pm.isInteractive()) {
+                autoStop(ctx, cfg);
+                if (cfg.optBoolean("nudges", true)) check(ctx, cfg);
+            }
         } catch (Exception ignored) {
         }
-        schedule(ctx, INTERVAL);
+        JSONArray stopOn = cfg.optJSONArray("stopOn");
+        schedule(ctx, stopOn != null && stopOn.length() > 0 ? 30_000 : INTERVAL);
     }
 
     private static long startOfDay(long t) {
@@ -178,6 +182,62 @@ public class UsageWatcher extends BroadcastReceiver {
         if (minutes < 60) return minutes + "m";
         long h = minutes / 60, m = minutes % 60;
         return m == 0 ? h + "h" : h + "h " + m + "m";
+    }
+
+    /**
+     * Good timers marked "stop when I open a time-sink app": once a watched app is opened after the timer
+     * started, take the timer out of the shade and say so. The app itself backdates the stop next time it opens.
+     */
+    private static void autoStop(Context ctx, JSONObject cfg) throws Exception {
+        JSONArray stopOn = cfg.optJSONArray("stopOn");
+        if (stopOn == null || stopOn.length() == 0) return;
+        JSONArray apps = cfg.getJSONArray("apps");
+        Map<String, String> labels = new HashMap<>();
+        for (int i = 0; i < apps.length(); i++) labels.put(apps.getJSONObject(i).getString("pkg"), apps.getJSONObject(i).optString("label", "a tracked app"));
+        if (labels.isEmpty()) return;
+        long from = Long.MAX_VALUE;
+        for (int i = 0; i < stopOn.length(); i++) from = Math.min(from, stopOn.getJSONObject(i).getLong("start"));
+        long now = System.currentTimeMillis();
+        List<Sess> all = sessions(ctx, labels.keySet(), from, now);
+        SharedPreferences p = prefs(ctx);
+        Set<String> done = new HashSet<>(p.getStringSet("autoStopped", new HashSet<>()));
+        boolean changed = false;
+        for (int i = 0; i < stopOn.length(); i++) {
+            JSONObject t = stopOn.getJSONObject(i);
+            String id = t.getString("activityId");
+            long start = t.getLong("start");
+            String key = id + ":" + start;
+            if (done.contains(key)) continue;
+            Sess hit = null;
+            for (Sess s : all) {
+                if (s.start >= start && (s.ongoing || s.end - s.start >= 15_000)) {
+                    hit = s;
+                    break;
+                }
+            }
+            if (hit == null) continue;
+            done.add(key);
+            changed = true;
+            // remove its running-timer notification (the first timer is held by the foreground service)
+            int nid = 770000 + Math.abs(id.hashCode() % 100000);
+            if (TimerService.pending != null && TimerService.pendingId == nid) {
+                TimerService.pending = null;
+                ctx.stopService(new Intent(ctx, TimerService.class));
+            }
+            NotificationManagerCompat.from(ctx).cancel(nid);
+            long mins = Math.max(0, (hit.start - start) / 60000);
+            java.text.DateFormat tf = android.text.format.DateFormat.getTimeFormat(ctx);
+            notify(ctx, NOTIF_BASE + 500 + Math.abs(id.hashCode() % 400),
+                    "📵 " + t.optString("emoji", "") + " " + t.optString("name", "Timer") + " stopped",
+                    "You opened " + labels.get(hit.pkg) + " at " + tf.format(new java.util.Date(hit.start)) + ". Your " + dur(mins) + " before that still count.");
+        }
+        if (changed) {
+            // keep only keys for timers that are still configured
+            Set<String> keep = new HashSet<>();
+            for (int i = 0; i < stopOn.length(); i++) keep.add(stopOn.getJSONObject(i).getString("activityId") + ":" + stopOn.getJSONObject(i).getLong("start"));
+            done.retainAll(keep);
+            p.edit().putStringSet("autoStopped", done).apply();
+        }
     }
 
     private static void check(Context ctx, JSONObject cfg) throws Exception {

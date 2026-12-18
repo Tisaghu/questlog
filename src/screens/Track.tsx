@@ -8,6 +8,7 @@ import { DAY, MIN, addDays, dayKey, fmtClock, fmtDateTime, fmtDur, fmtTime, minu
 import { Bar, Chips, Ring, Sheet, useNow } from '../components/ui';
 import { AppLinkField, UsageAccessWarning } from '../components/AppLinker';
 import { SleepCard } from '../components/Sleep';
+import { StopOnAppsField } from '../components/AppLinker';
 import { PinCard } from '../components/Pin';
 import { compare, dataStart, dayStreak, diffText, toneIcon, withRunning } from '../insights';
 
@@ -616,6 +617,7 @@ function ActivityEditor({ initial, onClose }: { initial: Activity; onClose: () =
         </label>
       )}
       <AppLinkField a={a} onChange={(autoApps) => up({ autoApps })} />
+      {a.kind === 'good' && <StopOnAppsField a={a} onChange={(stopOnApps) => up({ stopOnApps: stopOnApps || undefined })} />}
       <label className="field">
         <span>"Still going?" reminder after (min)</span>
         <input type="number" inputMode="numeric" value={a.maxMin} onChange={(e) => up({ maxMin: Math.max(5, Number(e.target.value) || 120) })} />
