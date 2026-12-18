@@ -8,7 +8,7 @@ import { Good } from './screens/Good';
 import { Tasks } from './screens/Tasks';
 import { Habits } from './screens/Habits';
 import { Notes } from './screens/Notes';
-import { FightScreen, GearScreen, HeroScreen, HomeScreen, TownScreen, TrophiesScreen } from './screens/Hero';
+import { ArmoryScreen, FightScreen, GearScreen, HeroScreen, HomeScreen, ShopScreen, TownScreen, TrophiesScreen } from './screens/Hero';
 import { Stats } from './screens/Stats';
 import { haptic } from './native';
 import { SleepReview, useSleepCheck } from './components/Sleep';
@@ -114,6 +114,8 @@ export function App() {
         {tab === 'town' && <TownScreen />}
         {tab === 'home' && <HomeScreen />}
         {tab === 'stats' && <Stats />}
+        {tab === 'armory' && <ArmoryScreen />}
+        {tab === 'shop' && <ShopScreen />}
       </main>
       {!onHome && <Dock />}
       <QuickNote />

@@ -199,14 +199,34 @@ export function HeroScreen() {
 
 /** gear: what you wear, the armory, gems and materials */
 export function GearScreen() {
-  const [shop, setShop] = useState(() => import.meta.env.DEV && location.hash.includes('armory'));
+  const setTab = useStore((s) => s.setTab);
   return (
     <div className="screen">
-      <EquipmentCard onArmory={() => setShop(true)} />
+      <EquipmentCard onArmory={() => setTab('armory')} />
       <BestDrops />
       <GemsCard />
       <CraftingCard />
-      {shop && <Shop onClose={() => setShop(false)} />}
+    </div>
+  );
+}
+
+/** the armory: plain gear for gold, with a try-on preview */
+export function ArmoryScreen() {
+  return (
+    <div className="screen">
+      <div className="card">
+        <Armory />
+      </div>
+    </div>
+  );
+}
+
+/** the general shop: the traveling merchant's daily wares and the style shop */
+export function ShopScreen() {
+  return (
+    <div className="screen">
+      <MerchantCard />
+      <StyleShopCard />
     </div>
   );
 }
@@ -254,8 +274,6 @@ export function TownScreen() {
     <div className="screen">
       <ChestsCard />
       <BountiesCard />
-      <MerchantCard />
-      <StyleShopCard />
       <TownCard />
       <ChronicleCard />
     </div>
@@ -275,7 +293,7 @@ const statStr = (it: Item) =>
     .map(([k, v]) => `+${v} ${k}`)
     .join(' ');
 
-function Shop({ onClose }: { onClose: () => void }) {
+function Armory() {
   const hero = useStore((s) => s.hero);
   const buy = useStore((s) => s.buyItem);
   const equip = useStore((s) => s.equip);
@@ -283,7 +301,8 @@ function Shop({ onClose }: { onClose: () => void }) {
   const [preview, setPreview] = useState<string | null>(null);
   const prevItem = itemById(preview ?? undefined, hero.cls);
   return (
-    <Sheet open onClose={onClose} title="🛒 Armory">
+    <>
+      <h3>🗡️ Armory</h3>
       <div className="shop-preview">
         <Avatar hero={hero} size={110} preview={preview ? { [slot]: preview } : undefined} />
         <div>
@@ -362,7 +381,7 @@ function Shop({ onClose }: { onClose: () => void }) {
         })}
       </div>
       <p className="small muted">Amulets and rings are never sold: find them as loot. Armory gear is always Common. Rarer gear with bonus effects drops from quests, habits, deeds, adventures and bosses.</p>
-    </Sheet>
+    </>
   );
 }
 

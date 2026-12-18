@@ -213,7 +213,7 @@ export function todayLimit(s: { limitBoosts?: Record<string, Record<string, numb
 
 /** pages that existed before v1.9, so only the new ones get a 'new' dot */
 export const OLD_PAGES = ['track', 'good', 'tasks', 'habits', 'notes', 'hero', 'stats', 'home'];
-export type Tab = 'launcher' | 'track' | 'good' | 'tasks' | 'habits' | 'notes' | 'hero' | 'gear' | 'trophies' | 'fight' | 'town' | 'home' | 'stats';
+export type Tab = 'launcher' | 'track' | 'good' | 'tasks' | 'habits' | 'notes' | 'hero' | 'gear' | 'trophies' | 'fight' | 'town' | 'home' | 'stats' | 'armory' | 'shop';
 
 export interface Data {
   /** adventure board: day + reroll count seed the offers */

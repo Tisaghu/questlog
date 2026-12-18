@@ -28,6 +28,8 @@ export const APPS: App[] = [
   { id: 'town', emoji: '🏘️', label: 'Town', bg: '#3d6b8f' },
   { id: 'home', emoji: '🏡', label: 'Home', bg: '#4f8a3a' },
   { id: 'stats', emoji: '📊', label: 'Stats', bg: '#3b5bdb' },
+  { id: 'armory', emoji: '🗡️', label: 'Armory', bg: '#6b7280' },
+  { id: 'shop', emoji: '🏪', label: 'Shop', bg: '#c2410c' },
 ];
 const byId = new Map(APPS.map((a) => [a.id, a]));
 /** how many icons from the top of the home screen also sit in the dock */

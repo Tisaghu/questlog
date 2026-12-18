@@ -91,7 +91,7 @@ export function EquipmentCard({ onArmory }: { onArmory: () => void }) {
             {newCount > 0 && <span className="new-dot">{newCount}</span>}
           </button>
           <button className="btn tiny primary" onClick={onArmory}>
-            🛒 Armory
+            🗡️ Armory
           </button>
         </div>
       </div>
