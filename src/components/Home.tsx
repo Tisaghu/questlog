@@ -415,6 +415,11 @@ function BuildingSheet({ id, onClose }: { id: BuildingId; onClose: () => void })
               </span>
             ))}
           </div>
+          {!max && !capped && cost.some(([k, ok]) => !ok && (k === 't' || (k !== 'g' && k !== 's'))) && (
+            <button className="btn tiny ghost" onClick={() => (onClose(), useStore.getState().setTab('shop'))}>
+              🏪 Short on {cost.some(([k, ok]) => k === 't' && !ok) ? 'timber' : 'materials'}? Buy some at the Supply Stall
+            </button>
+          )}
           <button className="btn primary" disabled={!can} onClick={() => (haptic.good(), upgradeBuilding(id))}>
             {capped ? `Upgrade your house first (Lv ${home.lv.house ?? 1})` : lv ? `Upgrade to ${b.names[lv + 1]}` : `Build ${b.names[1]}`}
           </button>

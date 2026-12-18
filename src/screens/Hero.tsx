@@ -1,5 +1,5 @@
 import { StyleShopCard } from '../components/StyleShop';
-import { MerchantCard } from '../components/Merchant';
+import { MerchantCard, StallCard } from '../components/Merchant';
 import { scaled } from '../prices';
 import { useEffect, useState } from 'react';
 import { exportData, useStore, type Data } from '../store';
@@ -225,6 +225,7 @@ export function ArmoryScreen() {
 export function ShopScreen() {
   return (
     <div className="screen">
+      <StallCard />
       <MerchantCard />
       <StyleShopCard />
     </div>

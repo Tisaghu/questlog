@@ -6,6 +6,10 @@ import { EggArt } from '../art/EggArt';
 import { GemArt } from '../art/GemArt';
 import { haptic } from '../native';
 import { useNow } from './ui';
+import { STALL, stallPrice } from '../stall';
+import { homeOf } from '../homestead';
+import { MATS } from '../crafting';
+import { MatArt } from '../art/MatArt';
 
 function OfferArt({ o }: { o: MerchantOffer }) {
   if (o.kind === 'chest') return <ChestArt tier={o.n} size={40} />;
@@ -49,6 +53,44 @@ export function MerchantCard() {
                   {o.gold.toLocaleString()} 🪙
                 </button>
               )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** always-open supply stall: timber and building materials, pricier with each bundle bought today */
+export function StallCard() {
+  const hero = useStore((s) => s.hero);
+  const buy = useStore((s) => s.buyStall);
+  const day = dayKey(useNow(60_000));
+  const bought = hero.stall?.day === day ? hero.stall.n : {};
+  const home = homeOf(hero);
+  return (
+    <div className="card">
+      <h3>🪵 Supply Stall</h3>
+      <p className="small muted">Always open, never cheap. Each bundle costs 15% more than the last one you bought today; prices reset at midnight.</p>
+      <div className="shop-list">
+        {STALL.map((it) => {
+          const price = stallPrice(it, bought[it.id] ?? 0, hero.level);
+          const have = it.id === 'timber' ? home.timber : (hero.mats?.[it.id] ?? 0);
+          return (
+            <div key={it.id} className="shop-item">
+              <span className="codex-icon">{it.id === 'timber' ? <span style={{ fontSize: 24 }}>🪵</span> : <MatArt id={it.id} size={30} />}</span>
+              <div className="grow">
+                <b>
+                  {it.n} {it.id === 'timber' ? 'Timber' : MATS[it.id].name}
+                </b>
+                <div className="small muted">
+                  You have {have}
+                  {bought[it.id] ? ` · bought ${bought[it.id]} today` : ''}
+                </div>
+              </div>
+              <button className="btn tiny primary" disabled={hero.gold < price} onClick={() => (haptic.good(), buy(it.id))}>
+                🪙 {price}
+              </button>
             </div>
           );
         })}

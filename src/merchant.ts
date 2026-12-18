@@ -21,7 +21,7 @@ const POOL: PoolItem[] = [
   { kind: 'egg', n: 1, name: 'Rare Pet Egg', desc: 'Warm, and it wiggles', base: 4000 },
   { kind: 'egg', n: 2, name: 'Mythic Pet Egg', desc: 'Glows faintly at night', base: 12000 },
   { kind: 'gems', n: 4, name: 'Jeweler’s Satchel', desc: '4 polished gems', base: 2600 },
-  { kind: 'timber', n: 25, name: 'Bundle of Timber', desc: '25 🪵 for your homestead', base: 3000 },
+  { kind: 'timber', n: 25, name: 'Bundle of Timber', desc: '25 🪵 for your homestead (cheaper than the stall)', base: 2000 },
   { kind: 'key', n: 2, name: 'Pair of Dungeon Keys', desc: 'Opens two dungeons', base: 1800 },
   { kind: 'scroll', n: 2, name: 'Reforging Scrolls', desc: '2 scrolls: re-roll an item’s bonuses', base: 1600 },
   { kind: 'drill', n: 1, name: 'Socket Drill', desc: 'Add a gem socket to an item', base: 2000 },

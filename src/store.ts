@@ -1,5 +1,6 @@
 import { cosmeticById, cosmeticPrice } from './cosmetics';
 import { merchantStock } from './merchant';
+import { STALL, stallPrice, type StallId } from './stall';
 import { scaled, priceScale } from './prices';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -367,6 +368,7 @@ interface Actions {
   turnInQuest: (id: string) => void;
   buyFromQm: (zone: number, itemId: string) => void;
   buyFromMerchant: (offerId: string) => void;
+  buyStall: (id: StallId) => void;
   buyCosmetic: (id: string) => void;
   wearCosmetic: (id: string) => void;
   claimExalted: (zone: number) => void;
@@ -1658,7 +1660,7 @@ export const useStore = create<State>()(
           if (id !== 'house' && lv >= (home.lv.house ?? 1)) return get().toast(`Upgrade your house first (buildings can’t pass its level)`, 'bad');
           const c = upgradeCostB(id, lv, s.hero.level);
           if (s.hero.gold < c.gold) return get().toast(`Needs ${c.gold} 🪙`, 'bad');
-          if (home.timber < c.timber) return get().toast(`Needs ${c.timber} 🪵 Timber (from Epic Quests and chests)`, 'bad');
+          if (home.timber < c.timber) return get().toast(`Needs ${c.timber} 🪵 Timber (from Epic Quests, chests or the Shop)`, 'bad');
           if ((s.hero.shards ?? 0) < c.shards) return get().toast(`Needs ${c.shards} 💎 shards`, 'bad');
           for (const [k, v] of Object.entries(c.mats)) if ((s.hero.mats?.[k] ?? 0) < v) return get().toast(`Needs ${v} ${MATS[k].emoji} ${MATS[k].name}`, 'bad');
           const hero = structuredClone(s.hero);
@@ -1822,6 +1824,24 @@ export const useStore = create<State>()(
             lines.push(`★ ${addGear(d, rollDrop(h, { uq: true, zone: currentZone(h).id }), false, 'the traveling merchant').name}`);
           }
           commit(d, {}, { kind: 'reward', tone: 'good', title: '🐪 The Traveling Merchant', subtitle: '“A fine choice. Safe travels!”', lines });
+        },
+        buyStall: (id) => {
+          const s = get();
+          const it = STALL.find((x) => x.id === id);
+          if (!it) return;
+          const day = dayKey(Date.now());
+          const st = s.hero.stall?.day === day ? s.hero.stall : { day, n: {} };
+          const k = st.n[id] ?? 0;
+          const price = stallPrice(it, k, s.hero.level);
+          if (s.hero.gold < price) return get().toast(`Costs ${price} 🪙`, 'bad');
+          const d = draftOf(s);
+          const h = d.hero;
+          h.gold -= price;
+          h.stall = { day, n: { ...st.n, [id]: k + 1 } };
+          if (id === 'timber') h.home = { ...homeOf(h), timber: homeOf(h).timber + it.n };
+          else h.mats = { ...(h.mats ?? {}), [id]: (h.mats?.[id] ?? 0) + it.n };
+          commit(d);
+          get().toast(`🏪 +${it.n} ${id === 'timber' ? '🪵 Timber' : `${MATS[id].emoji} ${MATS[id].name}`}`, 'good');
         },
         buyFromQm: (zone, itemId) => {
           const s = get();

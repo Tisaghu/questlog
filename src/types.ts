@@ -229,6 +229,8 @@ export interface Hero {
   homeTheme?: string;
   /** the traveling merchant: what you bought on which day */
   merchant?: { day: string; bought: string[] };
+  /** supply stall: bundles bought today, per item (prices climb with each one) */
+  stall?: { day: string; n: Record<string, number> };
   pets?: import('./pets').Pet[];
   eggs?: import('./pets').Egg[];
   /** active pet uid */

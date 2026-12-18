@@ -393,6 +393,7 @@ Hero tab has 3 sub-tabs: 🛡️ Hero · 🗺️ World · 🎒 Items. The nav ba
 - **Bestiary (bestiary.ts):** kills per monster type from adventures. Milestones at 25 (lore + gold + rep), 100 and 500 (mastered: +1% adventure progress forever). Titles: Monster Hunter (10 monsters at 100), Loremaster (all 36 at 25).
 
 ## Homestead & Epic Quests (v1.7)
+- Supply Stall (Shop page, v1.15.3): always buy 5 🪵 Timber (base 500g) or 10 of a basic building material (herb/ore/ink/crystal, base 350g), level-scaled; each bundle costs ×1.15 the last one bought that day, reset at midnight. The merchant's 25-timber bundle (base 2000g) stays the better deal. Building sheets link to the stall when timber or materials are short.
 - **Home sub-tab (homestead.ts, components/Home.tsx):** a drawn SVG village. The sky follows the time of day (night windows glow), plots show signs until built, and the active pet wanders. Bubbles show stored production, bobbing when full. Below it: building chips and an Epic Quests card. The tab badge counts full stores.
 - **Buildings (levels 0–5; the house starts at 1 and caps the others):**
   - Producers (stored up to 12+6×lv hours, Collect / Collect all): Garden (herbs + crystals), Mine (ore + a gem every ~40/lv h), Vault (gold, grows with your level)
