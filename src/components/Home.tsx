@@ -17,6 +17,7 @@ import { fmtDate } from '../time';
 import { Bar, Empty, Sheet, useNow } from './ui';
 import { PinButton } from './Pin';
 import { PetArt } from '../art/pets';
+import { EmptyPlot, HomeBuilding, HomeDefs, SceneDetails, SkyLife } from '../art/HomeArt';
 
 /** the current hour (sky colour); dev: #hour=22 */
 function useNowHour() {
@@ -77,6 +78,8 @@ function Tree({ x, y, s, c, round, snow }: { x: number; y: number; s: number; c:
   const k = s / 20;
   return (
     <g transform={`translate(${x} ${y}) scale(${k.toFixed(2)})`}>
+      <ellipse cx="0" cy="0.5" rx="7" ry="1.6" fill="#000" opacity="0.18" />
+      <g className="h-sway" style={{ animationDelay: `${(x * 7) % 3}s` }}>
       <rect x="-1.6" y="-6" width="3.2" height="6" fill="#6b4423" />
       {round ? (
         <g>
@@ -90,6 +93,7 @@ function Tree({ x, y, s, c, round, snow }: { x: number; y: number; s: number; c:
           {snow && <path d="M0 -24 L4 -18 L0 -19 L-4 -18Z M-5 -12 L5 -12 L3 -10 L-3 -10Z" fill="#fff" />}
         </g>
       )}
+      </g>
     </g>
   );
 }
@@ -131,7 +135,7 @@ function Sky({ hour, theme = 'default' }: { hour: number; theme?: string }) {
       ) : (
         <>
           <circle cx="40" cy="32" r="16" fill={dusk ? '#fb923c' : '#fde047'} opacity="0.95" />
-          <g fill="#fff" opacity="0.85">
+          <g className="h-cloud" fill="#fff" opacity="0.85">
             <ellipse cx="150" cy="30" rx="22" ry="8" />
             <ellipse cx="168" cy="26" rx="14" ry="8" />
             <ellipse cx="250" cy="20" rx="18" ry="6" />
@@ -153,64 +157,6 @@ function Sky({ hour, theme = 'default' }: { hour: number; theme?: string }) {
     </>
   );
 }
-
-/** a simple building: walls, roof, door, windows; grows with level */
-function Bld({ p, w, h, wall, roof, roofType = 'gable', lv, children }: { p: P; w: number; h: number; wall: string; roof: string; roofType?: 'gable' | 'flat' | 'dome'; lv: number; children?: ReactNode }) {
-  const s = 0.8 + lv * 0.08;
-  const W = w * s;
-  const H = h * s;
-  const x = p.x - W / 2;
-  const y = p.y - H;
-  const wins = Math.min(4, 1 + Math.floor(lv / 2));
-  return (
-    <g>
-      <ellipse cx={p.x} cy={p.y + 2} rx={W * 0.6} ry={4} fill="#0003" />
-      <rect x={x} y={y} width={W} height={H} rx="2" fill={wall} stroke="#0005" strokeWidth="1" />
-      {roofType === 'gable' && <path d={`M${x - 4} ${y + 1} L${p.x} ${y - H * 0.6} L${x + W + 4} ${y + 1}Z`} fill={roof} stroke="#0005" strokeWidth="1" />}
-      {roofType === 'flat' && (
-        <g fill={roof}>
-          <rect x={x - 2} y={y - 5} width={W + 4} height={6} />
-          {Array.from({ length: Math.floor(W / 8) }, (_, i) => (
-            <rect key={i} x={x - 2 + i * 8} y={y - 9} width={4} height={5} />
-          ))}
-        </g>
-      )}
-      {roofType === 'dome' && <path d={`M${x - 2} ${y + 1} Q${p.x} ${y - H * 0.9} ${x + W + 2} ${y + 1}Z`} fill={roof} stroke="#0005" strokeWidth="1" />}
-      <rect x={p.x - W * 0.1} y={p.y - H * 0.42} width={W * 0.2} height={H * 0.42} rx="2" fill="#5b3a1e" />
-      {Array.from({ length: wins }, (_, i) => {
-        const wx = x + ((i + 0.5) * W) / wins - 3;
-        if (Math.abs(wx + 3 - p.x) < W * 0.14) return null;
-        return <rect key={i} x={wx} y={y + H * 0.22} width={6} height={6} rx="1" fill="#fde68a" stroke="#0004" className="win" />;
-      })}
-      {lv >= 4 && (
-        <g>
-          <line x1={p.x} y1={y - H * 0.6} x2={p.x} y2={y - H * 0.6 - 12} stroke="#333" strokeWidth="1.2" />
-          <path d={`M${p.x} ${y - H * 0.6 - 12} l9 3 l-9 3Z`} fill={lv >= 5 ? '#fbbf24' : '#ef4444'} />
-        </g>
-      )}
-      {children}
-    </g>
-  );
-}
-
-function Plot({ p, emoji }: { p: P; emoji: string }) {
-  return (
-    <g opacity="0.85">
-      <ellipse cx={p.x} cy={p.y - 4} rx="20" ry="8" fill="#8b6b43" opacity="0.6" />
-      <line x1={p.x + 12} y1={p.y - 4} x2={p.x + 12} y2={p.y - 22} stroke="#6b4423" strokeWidth="2" />
-      <rect x={p.x + 2} y={p.y - 30} width="20" height="12" rx="2" fill="#c9a66b" stroke="#6b4423" />
-      <text x={p.x + 12} y={p.y - 21} fontSize="8" textAnchor="middle">
-        {emoji}
-      </text>
-    </g>
-  );
-}
-
-const E = ({ p, s, c }: { p: P; s: number; c: string }) => (
-  <text x={p.x} y={p.y} fontSize={s} textAnchor="middle">
-    {c}
-  </text>
-);
 
 /** levels past 5 keep the building's size and add grandeur around it: a golden ring, lanterns, banners, a stone path, sparkles */
 function Building({ id, lv, hour }: { id: BuildingId; lv: number; hour: number }) {
@@ -249,106 +195,31 @@ function Building({ id, lv, hour }: { id: BuildingId; lv: number; hour: number }
 
 function BuildingBase({ id, lv, hour }: { id: BuildingId; lv: number; hour: number }) {
   const p = SPOTS[id];
-  if (!lv && id !== 'house') return <Plot p={p} emoji={buildingById(id).emoji} />;
   const night = hour < 6 || hour >= 21;
-  switch (id) {
-    case 'house':
-      return (
-        <Bld p={p} w={54 + lv * 4} h={lv >= 3 ? 40 : 30} wall={lv >= 5 ? '#f5e6c8' : '#e8d3a8'} roof={lv >= 4 ? '#7c3aed' : '#b91c1c'} lv={lv}>
-          <rect x={p.x + 14} y={p.y - (lv >= 3 ? 40 : 30) * (0.8 + lv * 0.08) - 26} width="7" height="16" fill="#7c5a3a" />
-          <circle cx={p.x + 18} cy={p.y - 76 - lv * 3} r="4" fill="#e5e7eb" opacity="0.6" />
-          {lv >= 5 && (
-            <g>
-              <rect x={p.x - 50} y={p.y - 46} width="12" height="46" fill="#e8d3a8" stroke="#0005" />
-              <path d={`M${p.x - 52} ${p.y - 46} L${p.x - 44} ${p.y - 62} L${p.x - 36} ${p.y - 46}Z`} fill="#7c3aed" />
-              <rect x={p.x + 38} y={p.y - 46} width="12" height="46" fill="#e8d3a8" stroke="#0005" />
-              <path d={`M${p.x + 36} ${p.y - 46} L${p.x + 44} ${p.y - 62} L${p.x + 52} ${p.y - 46}Z`} fill="#7c3aed" />
-            </g>
-          )}
-        </Bld>
-      );
-    case 'garden': {
-      const plants = ['🌱', '🌿', '🥬', '🌻', '🍓', '🌳'];
-      return (
-        <g>
-          <rect x={p.x - 30} y={p.y - 22} width="60" height="24" rx="4" fill="#7a5532" opacity="0.8" />
-          {Array.from({ length: Math.min(8, lv * 2) }, (_, i) => (
-            <E key={i} p={{ x: p.x - 22 + (i % 4) * 15, y: p.y - 10 + Math.floor(i / 4) * 11 }} s={10} c={plants[Math.min(plants.length - 1, Math.floor(i / 2) + Math.floor(lv / 2))]} />
-          ))}
-          {lv >= 3 && <path d={`M${p.x + 22} ${p.y - 22} l12 -16 l12 16Z`} fill="#bae6fd" opacity="0.7" stroke="#fff" />}
-        </g>
-      );
-    }
-    case 'mine':
-      return (
-        <g>
-          <path d={`M${p.x - 34} ${p.y} Q${p.x} ${p.y - 52 - lv * 3} ${p.x + 34} ${p.y}Z`} fill="#78716c" stroke="#0005" />
-          <path d={`M${p.x - 11} ${p.y} V${p.y - 16} Q${p.x} ${p.y - 26} ${p.x + 11} ${p.y - 16} V${p.y}Z`} fill="#1c1917" />
-          <rect x={p.x - 13} y={p.y - 20} width="26" height="3" fill="#7c5a3a" />
-          {lv >= 2 && <E p={{ x: p.x + 24, y: p.y }} s={12} c="🛒" />}
-          {lv >= 4 && <E p={{ x: p.x - 22, y: p.y - 6 }} s={10} c="💎" />}
-          <E p={{ x: p.x - 16, y: p.y - 22 }} s={9} c="🏮" />
-        </g>
-      );
-    case 'vault':
-      return (
-        <Bld p={p} w={40} h={26} wall="#d6d3d1" roof="#a8a29e" roofType="flat" lv={lv}>
-          <E p={{ x: p.x, y: p.y - 26 - lv * 2 }} s={11} c="🪙" />
-          {lv >= 3 && [-14, 14].map((dx) => <rect key={dx} x={p.x + dx - 2} y={p.y - 22} width="4" height="22" fill="#f5f5f4" />)}
-        </Bld>
-      );
-    case 'library':
-      return (
-        <Bld p={p} w={40} h={26} wall="#e0e7ff" roof="#3b82f6" roofType="dome" lv={lv}>
-          <E p={{ x: p.x + 16, y: p.y - 4 }} s={10} c="📚" />
-        </Bld>
-      );
-    case 'yard':
-      return (
-        <g>
-          <ellipse cx={p.x} cy={p.y - 6} rx="30" ry="12" fill="#d6b98a" opacity="0.8" stroke="#7c5a3a" strokeDasharray="3 2" />
-          {Array.from({ length: Math.min(4, lv) }, (_, i) => (
-            <E key={i} p={{ x: p.x - 18 + i * 12, y: p.y - 4 }} s={11} c={i === 0 ? '🎯' : '🪵'} />
-          ))}
-          {lv >= 5 && <E p={{ x: p.x + 22, y: p.y - 16 }} s={12} c="🏟️" />}
-        </g>
-      );
-    case 'stable':
-      return (
-        <Bld p={p} w={38} h={22} wall="#b45309" roof="#7c2d12" lv={lv}>
-          <path d={`M${p.x - 4} ${p.y - 9} l8 9 M${p.x + 4} ${p.y - 9} l-8 9`} stroke="#fde68a" strokeWidth="1.2" />
-          {lv >= 2 && <E p={{ x: p.x + 24, y: p.y }} s={11} c="🐴" />}
-        </Bld>
-      );
-    case 'forge':
-      return (
-        <Bld p={p} w={36} h={22} wall="#57534e" roof="#292524" lv={lv}>
-          <rect x={p.x + 8} y={p.y - 44 - lv * 2} width="7" height="18" fill="#44403c" />
-          <circle cx={p.x + 11} cy={p.y - 48 - lv * 2} r="4" fill={night ? '#f97316' : '#9ca3af'} opacity="0.8" />
-          <E p={{ x: p.x - 24, y: p.y }} s={10} c="⚒️" />
-        </Bld>
-      );
-    case 'jeweler':
-      return (
-        <Bld p={p} w={32} h={22} wall="#ede9fe" roof="#9333ea" lv={lv}>
-          <E p={{ x: p.x, y: p.y - 26 - lv * 2 }} s={10} c="💎" />
-        </Bld>
-      );
-    case 'trophy':
-      return (
-        <Bld p={p} w={40} h={24} wall="#fef3c7" roof="#d97706" lv={lv}>
-          <E p={{ x: p.x, y: p.y - 28 - lv * 2 }} s={10} c="🏆" />
-        </Bld>
-      );
-  }
+  return (
+    <g transform={`translate(${p.x} ${p.y})`}>
+      {!lv && id !== 'house' ? (
+        <EmptyPlot
+          icon={
+            <text x="0" y="3" fontSize="8" textAnchor="middle">
+              {buildingById(id).emoji}
+            </text>
+          }
+        />
+      ) : (
+        <HomeBuilding id={id} lv={lv} night={night} />
+      )}
+    </g>
+  );
 }
 
 /** a building's own drawing, cropped for a button */
 function BuildingThumb({ id, lv }: { id: BuildingId; lv: number }) {
   const p = SPOTS[id];
-  const w = id === 'house' ? 84 : 58;
+  const w = id === 'house' ? 92 : id === 'mine' ? 80 : id === 'stable' || id === 'yard' ? 72 : 64;
   return (
     <svg viewBox={`${p.x - w / 2} ${p.y - w * 0.85} ${w} ${w}`} width="44" height="44" style={{ opacity: lv ? 1 : 0.6, filter: lv ? undefined : 'grayscale(0.6)' }} aria-hidden>
+      <HomeDefs />
       <Building id={id} lv={Math.max(1, lv)} hour={12} />
     </svg>
   );
@@ -398,7 +269,10 @@ export function HomeScene({ onPick }: { onPick: (id: BuildingId) => void }) {
   const pet = hero.pets?.find((p) => p.uid === hero.pet);
   return (
     <svg className={`home-scene ${hour < 6 || hour >= 21 ? 'night' : ''}`} viewBox="0 0 360 320" role="img" aria-label="Your homestead">
+      <HomeDefs />
       <Sky hour={hour} theme={cosmeticById(hero.homeTheme)?.value} />
+      <SkyLife night={hour < 6 || hour >= 21} />
+      <SceneDetails night={hour < 6 || hour >= 21} built={(Object.keys(SPOTS) as BuildingId[]).filter((id) => id !== 'house' && (home.lv[id] ?? 0) > 0).map((id) => SPOTS[id])} />
       {DECOR.filter((d) => d.has(hero) && !hide.has(d.id)).map((d) => {
         const s = DECOR_SPOT[d.id];
         const st = decorStars(hero, d.id);

@@ -1080,3 +1080,20 @@ main[data-dir='prev'] .screen { animation: slideFromLeft 0.22s ease; }
 .feedback-opt { align-items: flex-start; margin-bottom: 10px; }
 .feedback-opt input, .feedback-shot input { margin-right: 6px; }
 .feedback-err { color: #f87171; margin: 8px 0; }
+
+/* ---------- homestead life (v1.15.3) ---------- */
+.h-smoke { transform-box: fill-box; transform-origin: center; opacity: 0; animation: h-smoke 4.2s linear infinite; }
+@keyframes h-smoke { 0% { transform: translate(0, 0) scale(0.5); opacity: 0.75; } 100% { transform: translate(7px, -24px) scale(2.2); opacity: 0; } }
+.h-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: h-sway 3.6s ease-in-out infinite; }
+@keyframes h-sway { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+.h-flag { transform-box: fill-box; transform-origin: 0 50%; animation: h-flag 1.4s ease-in-out infinite; }
+@keyframes h-flag { 0%, 100% { transform: scaleX(1) skewY(0deg); } 50% { transform: scaleX(0.85) skewY(6deg); } }
+.h-glint { animation: h-glint 2.6s ease-in-out infinite; }
+@keyframes h-glint { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+.h-cart { animation: h-cart 6s ease-in-out infinite; }
+@keyframes h-cart { 0%, 15% { transform: translate(0, 0); } 45%, 60% { transform: translate(-12px, -3px); } 90%, 100% { transform: translate(0, 0); } }
+.h-cloud { animation: h-cloud 26s ease-in-out infinite alternate; }
+@keyframes h-cloud { from { transform: translateX(-14px); } to { transform: translateX(22px); } }
+.h-bird { animation: h-bird 28s linear infinite; }
+@keyframes h-bird { 0% { transform: translate(-30px, 10px); } 50% { transform: translate(180px, -6px); } 100% { transform: translate(400px, 8px); } }
+@media (prefers-reduced-motion: reduce) { .h-smoke, .h-sway, .h-flag, .h-glint, .h-cart, .h-cloud, .h-bird { animation: none; } .h-smoke { opacity: 0.4; } }
