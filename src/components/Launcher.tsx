@@ -136,6 +136,12 @@ function TimerWidget() {
             {a.emoji} {a.name}
           </span>
         </>
+      ) : brk && (brk.fired || brk.endsAt <= now) ? (
+        <>
+          <span className="widget-kicker">Break timer</span>
+          <span className="widget-big">⏰</span>
+          <span className="widget-sub">Break time! Tap to do a deed</span>
+        </>
       ) : brk ? (
         <>
           <span className="widget-kicker">Break timer</span>

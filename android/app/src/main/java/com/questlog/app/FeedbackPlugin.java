@@ -3,6 +3,7 @@ package com.questlog.app;
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Rect;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -28,7 +29,12 @@ public class FeedbackPlugin extends Plugin {
     public void screenshot(PluginCall call) {
         Activity act = getActivity();
         View root = act.getWindow().getDecorView();
-        int w = root.getWidth(), h = root.getHeight();
+        // just the app's own area, without the status and navigation bar strips
+        View wv = getBridge().getWebView();
+        int[] loc = new int[2];
+        wv.getLocationInWindow(loc);
+        Rect src = new Rect(loc[0], loc[1], loc[0] + wv.getWidth(), loc[1] + wv.getHeight());
+        int w = wv.getWidth(), h = wv.getHeight();
         if (w <= 0 || h <= 0) {
             call.reject("no window");
             return;
@@ -37,14 +43,14 @@ public class FeedbackPlugin extends Plugin {
         if (Build.VERSION.SDK_INT >= 26) {
             HandlerThread t = new HandlerThread("shot");
             t.start();
-            PixelCopy.request(act.getWindow(), bmp, (result) -> {
+            PixelCopy.request(act.getWindow(), src, bmp, (result) -> {
                 t.quitSafely();
                 if (result == PixelCopy.SUCCESS) finish(call, bmp);
                 else call.reject("copy failed " + result);
             }, new Handler(t.getLooper()));
         } else {
             act.runOnUiThread(() -> {
-                root.draw(new Canvas(bmp));
+                wv.draw(new Canvas(bmp));
                 finish(call, bmp);
             });
         }
