@@ -32,6 +32,7 @@ import { StatArt } from '../art/StatArt';
 import { Medal } from '../art/Medal';
 import { JourneyCard } from '../components/Journey';
 import { UpdateRow } from '../components/Updates';
+import { FeedbackRow } from '../components/Feedback';
 
 function AvatarGallery() {
   const hero = useStore((s) => s.hero);
@@ -465,6 +466,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <Sheet open onClose={onClose} title="⚙️ Settings">
+      <FeedbackRow onClose={onClose} />
       <label className="field">
         <span>Hero name</span>
         <input value={hero.name} onChange={(e) => updateHero({ name: e.target.value.slice(0, 24) })} />

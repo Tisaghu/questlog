@@ -12,6 +12,7 @@ import { FightScreen, GearScreen, HeroScreen, HomeScreen, TownScreen, TrophiesSc
 import { Stats } from './screens/Stats';
 import { haptic } from './native';
 import { SleepReview, useSleepCheck } from './components/Sleep';
+import { FeedbackHost } from './components/Feedback';
 import { Dock, Launcher, useAppOrder } from './components/Launcher';
 
 /** a sideways swipe on the page moves to the next/previous page. Ignored in text boxes, sheets and anything that scrolls sideways. */
@@ -119,6 +120,7 @@ export function App() {
       <BreakPrompt />
       <DeedTimerOverlay />
       <SleepReview />
+      <FeedbackHost />
       {import.meta.env.DEV && location.hash.includes('pickertest') && (
         <Top>
           <DateTimeSheet title="⏳ Deadline" value={Date.now()} start={location.hash.includes('clock') ? 'time' : 'date'} onDone={() => {}} onClose={() => {}} />
