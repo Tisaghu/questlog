@@ -10,6 +10,7 @@ import { AppLinkField, UsageAccessWarning } from '../components/AppLinker';
 import { SleepCard } from '../components/Sleep';
 import { StopOnAppsField } from '../components/AppLinker';
 import { PcLiveRow } from '../components/PcLink';
+import { EmojiPick } from '../components/EmojiPicker';
 import { PinCard } from '../components/Pin';
 import { compare, dataStart, dayStreak, diffText, toneIcon, withRunning } from '../insights';
 
@@ -520,14 +521,7 @@ function ActivityEditor({ initial, onClose }: { initial: Activity; onClose: () =
         <span>Name</span>
         <input value={a.name} autoFocus={!exists} onChange={(e) => up({ name: e.target.value })} placeholder="e.g. Guitar practice" />
       </label>
-      <div className="emoji-pick">
-        {EMOJIS.map((e) => (
-          <button key={e} className={a.emoji === e ? 'on' : ''} onClick={() => up({ emoji: e })}>
-            {e}
-          </button>
-        ))}
-        <input className="emoji-input" value={a.emoji} onChange={(e) => up({ emoji: e.target.value.slice(0, 4) })} />
-      </div>
+      <EmojiPick quick={EMOJIS} value={a.emoji} onChange={(emoji) => up({ emoji })} />
       <Chips options={[{ value: 'good', label: '⚔️ Good' }, { value: 'bad', label: '💀 Bad' }]} value={a.kind} onChange={(kind) => up({ kind })} />
       {a.kind === 'good' && (
         <label className="field">

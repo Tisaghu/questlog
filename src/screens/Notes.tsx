@@ -63,7 +63,7 @@ export function Notes() {
             >
               ➜ Make task
             </button>
-            <button className="btn ghost danger-text" onClick={() => (deleteNote(ed.id), setEditing(null))}>
+            <button className="btn ghost danger-text" onClick={() => confirm('Delete this note?') && (deleteNote(ed.id), setEditing(null))}>
               Delete
             </button>
             <button className="btn primary grow" onClick={() => setEditing(null)}>

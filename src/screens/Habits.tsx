@@ -1,3 +1,4 @@
+import { EmojiPick } from '../components/EmojiPicker';
 import { TimeField } from '../components/Pickers';
 import { useOpenItem } from '../components/Hub';
 import { useState } from 'react';
@@ -204,14 +205,7 @@ function HabitEditor({ initial, onClose }: { initial: Habit; onClose: () => void
         <span>Habit</span>
         <input value={h.name} autoFocus={!exists} placeholder="e.g. Drink 2L water" onChange={(e) => up({ name: e.target.value })} />
       </label>
-      <div className="emoji-pick">
-        {HABIT_EMOJI.map((e) => (
-          <button key={e} className={h.emoji === e ? 'on' : ''} onClick={() => up({ emoji: e })}>
-            {e}
-          </button>
-        ))}
-        <input className="emoji-input" value={h.emoji} onChange={(e) => up({ emoji: e.target.value.slice(0, 4) })} />
-      </div>
+      <EmojiPick quick={HABIT_EMOJI} value={h.emoji} onChange={(emoji) => up({ emoji })} />
       <h3>Repeat</h3>
       <div className="chips">
         <button className={`chip ${h.days.length === 0 ? 'on' : ''}`} onClick={() => up({ days: [] })}>

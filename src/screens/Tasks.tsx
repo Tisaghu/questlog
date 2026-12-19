@@ -339,7 +339,7 @@ function TaskEditor({ id, onClose, onOpen }: { id: string; onClose: () => void; 
           <span className={`grow ${k.done ? 'strike' : ''}`} onClick={() => onOpen(k.id)}>
             {k.title}
           </span>
-          <button className="btn tiny ghost" onClick={() => deleteTask(k.id)}>
+          <button className="btn tiny ghost" onClick={() => confirm(`Delete “${k.title}”?`) && deleteTask(k.id)}>
             ✕
           </button>
         </div>

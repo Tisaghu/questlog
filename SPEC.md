@@ -95,6 +95,11 @@ one or two taps for anything I do daily.
 - My good-deeds list is editable from the break card, the Time's up screen, the Log-a-deed sheet, and
   Settings: emoji, name, and a − / + rep count (or no count). The suggested deed on the Time's up screen
   has a stepper for doing a different amount this one time. Default list uses 10 push-ups / 10 squats.
+- **Pictures:** deeds, habits and activities choose from every emoji (about 1,900), grouped and searchable by
+  everyday words ("floss", "chess"); newer ones a phone can't draw are hidden. An emoji typed into the search
+  box works too (skin tones).
+- Deleting a deed, subtask, note or logged night always asks first. Logged deeds stay when the deed is removed.
+- The level-up screen names a title only on the level where it changes (every 5 levels).
 - **Rep tracking:** a deed that starts with a number ("10 push-ups", "15 squats") counts reps; others count
   times done. "push-ups" and "pushups" count as the same thing. Today's tallies show on the break card, the
   reward pop-up shows today and all-time totals, lifetime rep milestones (100, 250, 500, 1000…) give

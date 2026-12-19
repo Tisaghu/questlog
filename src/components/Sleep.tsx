@@ -181,7 +181,7 @@ function SleepHistory({ onClose }: { onClose: () => void }) {
             <button className="btn tiny ghost" onClick={() => setSleepReview({ start: n.start, end: n.end, awakeMin: n.awakeMin, bedAt: n.bedAt, blips: 0, lagMin: 0, fromPhone: false })}>
               Edit
             </button>
-            <button className="btn tiny ghost danger-text" onClick={() => deleteNight(n.id)}>
+            <button className="btn tiny ghost danger-text" onClick={() => confirm(`Delete the night of ${fmtDate(n.end)}?`) && deleteNight(n.id)}>
               ✕
             </button>
           </div>

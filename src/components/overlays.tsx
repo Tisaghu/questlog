@@ -150,7 +150,7 @@ export function Celebration() {
         <div className="celebrate pop" onClick={(e) => e.stopPropagation()}>
           <div className="levelup-burst">⬆️</div>
           <div className="celebrate-title big">LEVEL {ev.level}!</div>
-          <div className="celebrate-sub">You are now a {ev.title}</div>
+          {titleFor(ev.level) !== titleFor(ev.level - 1) && <div className="celebrate-sub">🏅 New title: {ev.title}</div>}
           <div className="celebrate-line">❤️ HP fully restored</div>
           <div className="celebrate-line">✨ +1 stat point to spend</div>
           {ev.skills?.map((x) => (

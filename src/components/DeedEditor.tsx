@@ -3,6 +3,7 @@ import { useStore } from '../store';
 import type { Deed } from '../types';
 import { fmtDuration, parseDeed, parseDuration } from '../deeds';
 import { uid } from '../time';
+import { EmojiButton, EmojiPick } from './EmojiPicker';
 import { Sheet } from './ui';
 
 const compose = (count: number | null, name: string) => (count ? `${count} ${name.trim()}` : name.trim());
@@ -62,7 +63,7 @@ function DeedRow({ d, onChange, onDelete }: { d: Deed; onChange: (d: Deed) => vo
   const raw = (count: number | null, n: string) => (count ? `${count} ${n.replace(/^\s+/, '')}` : n.replace(/^\s+/, ''));
   return (
     <div className="deed-edit-row">
-      <input className="deed-emoji" value={d.emoji} onChange={(e) => onChange({ ...d, emoji: e.target.value.slice(0, 4) })} />
+      <EmojiButton value={d.emoji} onChange={(emoji) => onChange({ ...d, emoji })} />
       <div className="grow deed-edit-main">
         <input
           value={shown}
@@ -76,7 +77,7 @@ function DeedRow({ d, onChange, onDelete }: { d: Deed; onChange: (d: Deed) => vo
             if (e.target.value.trim()) onChange({ ...d, text: raw(p.counted ? p.count : null, e.target.value) });
           }}
         />
-        <div className="row gap">
+        <div className="row gap wrap">
           {p.counted ? (
             <>
               <Stepper value={p.count} step={p.count >= 20 ? 5 : 1} onChange={(n) => onChange({ ...d, text: compose(n, p.unit) })} />
@@ -95,7 +96,7 @@ function DeedRow({ d, onChange, onDelete }: { d: Deed; onChange: (d: Deed) => vo
         </div>
         {timing && <TimerPicker value={d.timer} onChange={(t) => onChange({ ...d, timer: t })} />}
       </div>
-      <button className="btn tiny ghost" onClick={onDelete} aria-label="delete">
+      <button className="btn tiny ghost" onClick={onDelete} aria-label={`Delete ${d.text}`}>
         ✕
       </button>
     </div>
@@ -124,11 +125,11 @@ export function DeedListEditor() {
           key={d.id}
           d={d}
           onChange={(nd) => saveDeeds(deeds.map((x) => (x.id === d.id ? nd : x)))}
-          onDelete={() => saveDeeds(deeds.filter((x) => x.id !== d.id))}
+          onDelete={() => confirm(`Delete “${d.text}” from your deeds?\n\nTimes you already logged are kept.`) && saveDeeds(deeds.filter((x) => x.id !== d.id))}
         />
       ))}
       <div className="deed-add">
-        <input className="deed-emoji" value={emoji} onChange={(e) => setEmoji(e.target.value.slice(0, 4))} />
+        <EmojiButton value={emoji} onChange={setEmoji} />
         <input style={{ width: 64 }} type="number" inputMode="numeric" placeholder="#" value={count} onChange={(e) => setCount(e.target.value)} />
         <input className="grow" placeholder="e.g. lunges" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
         <button className="btn primary" disabled={!name.trim()} onClick={add}>
@@ -182,14 +183,7 @@ export function AddDeedSheet({ onClose }: { onClose: () => void }) {
         <label className="small muted">Countdown timer (optional)</label>
         <TimerPicker value={timer} onChange={(v) => setTimerSet({ v })} />
         <label className="small muted">Icon</label>
-        <div className="emoji-pick">
-          {QUICK_EMOJI.map((e) => (
-            <button key={e} className={emoji === e ? 'on' : ''} onClick={() => setEmoji(e)}>
-              {e}
-            </button>
-          ))}
-          <input className="deed-emoji" value={emoji} onChange={(e) => setEmoji(e.target.value.slice(0, 4))} aria-label="Custom emoji" />
-        </div>
+        <EmojiPick quick={QUICK_EMOJI} value={emoji} onChange={setEmoji} />
         {p && (
           <div className="add-deed-preview">
             <span className="gt-emoji">{emoji}</span>
