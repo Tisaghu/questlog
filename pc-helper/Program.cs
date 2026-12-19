@@ -148,7 +148,7 @@ namespace QuestlogPC
                 Dictionary<string, object> d = new Dictionary<string, object>();
                 d["pc"] = Environment.MachineName;
                 d["paused"] = cfg.Paused;
-                d["current"] = tracker.Current == null ? null : Json(tracker.Current);
+                d["current"] = tracker.Showing == null ? null : Json(tracker.Showing);
                 d["sessions"] = l;
                 JavaScriptSerializer j = new JavaScriptSerializer();
                 j.MaxJsonLength = int.MaxValue;
@@ -175,7 +175,7 @@ namespace QuestlogPC
 
         string NowText()
         {
-            Span c = tracker.Current;
+            Span c = tracker.Showing;
             return cfg.Paused ? "Paused" : c == null ? "Not counting (PC not in use)" : (c.Kind == "game" ? "Playing " + c.Name : "Using the computer") + ", " + Dur(c.End - c.Start);
         }
 
@@ -187,7 +187,7 @@ namespace QuestlogPC
             lock (gate)
             {
                 text = "Questlog PC: " + NowText();
-                want = cfg.Paused || tracker.Current == null ? idle : tracker.Current.Kind == "game" ? playing : using_;
+                want = cfg.Paused || tracker.Showing == null ? idle : tracker.Showing.Kind == "game" ? playing : using_;
             }
             if (text.Length > 63) text = text.Substring(0, 62) + "…"; // Windows' limit
             if (icon.Text != text) icon.Text = text;

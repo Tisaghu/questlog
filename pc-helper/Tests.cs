@@ -46,6 +46,25 @@ static class Tests
         Is("switching is split at the moment it happened", Show(t), "c::0-30 g:REPO:30-60 g:PEAK:60-90");
 
         t = new Tracker(null);
+        at = Feed(t, T0, 10, "computer", "", false);
+        at = Feed(t, at, 0.1, "game", "REPO", false);
+        Is("a game shows right away", t.Showing.Name, "REPO");
+        at = Feed(t, at, 10, "game", "REPO", false);
+        at = Feed(t, at, 0.5, "computer", "", false);
+        Is("a quick alt-tab still shows the game", t.Showing.Name, "REPO");
+
+        t = new Tracker(null);
+        at = Feed(t, T0, 10, "computer", "", false);
+        for (int i = 0; i < 5; i++)
+        {
+            at = Feed(t, at, 1, "game", "REPO", false);
+            at = Feed(t, at, 1, "computer", "", false);
+        }
+        at = Feed(t, at, 10, "game", "REPO", false);
+        t.Stop();
+        Is("going back and forth at the start still counts as the game", Show(t), "c::0-10 g:REPO:10-30");
+
+        t = new Tracker(null);
         at = Feed(t, T0, 20, "computer", "", false);
         at = Feed(t, at, 40, "computer", "", true);
         at = Feed(t, at, 10, "computer", "", false);

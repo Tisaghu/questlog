@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
@@ -66,12 +67,31 @@ namespace QuestlogPC
             return null;
         }
 
+        /// <summary>folders can be called "rocketleague"; Steam's own record of the install has the real name</summary>
+        static string SteamName(string path)
+        {
+            int i = path.IndexOf(Folders[0], StringComparison.OrdinalIgnoreCase);
+            if (i < 0) return null;
+            try
+            {
+                string folder = GameFolder(path);
+                foreach (string f in Directory.GetFiles(path.Substring(0, i) + @"\steamapps", "appmanifest_*.acf"))
+                {
+                    string t = File.ReadAllText(f, Encoding.UTF8);
+                    Match dir = Regex.Match(t, "\"installdir\"\\s+\"([^\"]+)\""), name = Regex.Match(t, "\"name\"\\s+\"([^\"]+)\"");
+                    if (name.Success && dir.Success && dir.Groups[1].Value.Equals(folder, StringComparison.OrdinalIgnoreCase)) return name.Groups[1].Value.Replace("®", "").Replace("™", "");
+                }
+            }
+            catch { }
+            return null;
+        }
+
         static readonly Dictionary<string, string> names = new Dictionary<string, string>();
         public static string NameOf(string path)
         {
             string n;
             if (names.TryGetValue(path, out n)) return n;
-            n = GameFolder(path);
+            n = SteamName(path) ?? GameFolder(path);
             if (n == null && path.IndexOf("minecraft", StringComparison.OrdinalIgnoreCase) >= 0) n = "Minecraft";
             if (n == null)
             {

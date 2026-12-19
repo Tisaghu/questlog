@@ -19,6 +19,7 @@ namespace QuestlogPC
         public const long Sec = 1000, Min = 60 * Sec;
         const long ComputerIdle = 5 * Min, GameIdle = 10 * Min; // longer for games: cutscenes, loading, waiting for a turn
         const long SwitchAfter = 2 * Min; // a quick alt-tab doesn't split a session
+        const long EnterGame = 30 * Sec; // going into a game from the desktop counts sooner, or alt-tabbing back and forth would keep it from ever counting
         const long MergeGap = 3 * Min, Shortest = 1 * Min, Asleep = 90 * Sec, Fresh = 15 * Sec;
         const long Keep = 30L * 24 * 60 * Min;
 
@@ -26,6 +27,8 @@ namespace QuestlogPC
         /// <summary>the open session; End is the last moment it was seen in use</summary>
         public Span Current;
         Span pending;
+        /// <summary>what to show as happening now: a game at once, though it only becomes a session of its own after EnterGame</summary>
+        public Span Showing { get { return pending != null && pending.Kind == "game" ? pending : Current; } }
         long lastTick;
         readonly string dir;
 
@@ -61,7 +64,7 @@ namespace QuestlogPC
             {
                 if (pending == null || pending.Kind != kind || pending.Name != name) pending = New(kind, name, now, now);
                 pending.End = now;
-                if (now - pending.Start >= SwitchAfter)
+                if (now - pending.Start >= (kind == "game" && Current.Kind != "game" ? EnterGame : SwitchAfter))
                 {
                     Span next = pending;
                     Close(next.Start);
