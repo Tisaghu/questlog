@@ -67,6 +67,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- find the PC helper on Wi-Fi even when a VPN is on -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- in-app updates: open the installer for a downloaded release APK -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

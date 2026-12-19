@@ -146,7 +146,7 @@ export async function checkUsage(): Promise<UsageCheck> {
       activity: `${a.emoji} ${a.name}`,
       phoneMin: mine.reduce((m, x) => m + (x.end - x.start) / 60000, 0),
       sessions: mine.length,
-      loggedMin: minutesIn(s.sessions.filter((x) => x.auto && x.app === app.label && x.activityId === a.id), t0, t0 + DAY),
+      loggedMin: minutesIn(s.sessions.filter((x) => x.auto && !x.pc && x.app === app.label && x.activityId === a.id), t0, t0 + DAY),
     });
   }
   return out;
@@ -165,7 +165,7 @@ export function configureWatcher() {
     const apps = s.activities
       .filter((a) => !a.archived && a.kind === 'bad' && a.autoApps?.length)
       .flatMap((a) => {
-        const manual = minutesIn(s.sessions.filter((x) => x.activityId === a.id && !x.auto), t0, t0 + DAY);
+        const manual = minutesIn(s.sessions.filter((x) => x.activityId === a.id && (!x.auto || x.pc)), t0, t0 + DAY);
         return a.autoApps!.map((app) => ({
           pkg: app.pkg,
           label: app.label,

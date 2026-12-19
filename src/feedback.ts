@@ -174,8 +174,8 @@ function snapshot() {
     }
     return v;
   };
-  const { events: _e, toasts: _t, ...rest } = useStore.getState() as unknown as Record<string, unknown>;
-  return trim(rest, 0);
+  const { events: _e, toasts: _t, pcLink, ...rest } = useStore.getState() as unknown as Record<string, unknown>;
+  return trim({ ...rest, pcLink: pcLink && { ...(pcLink as object), code: '(hidden)' } }, 0);
 }
 
 const b64 = (s: string) => {

@@ -16,6 +16,7 @@ import { RESPEC_COST, specsFor, spentIn, spentTotal, talentById, talentPoints } 
 import type {
   Activity, BreakTimer, CelebrationEvent, Deed, DeedLog, Difficulty, Habit, Hero, Note, Running,
   Session, SessionRewards, EquipSlot, Slot, StatKey, Task, Toast,
+  PcLink,
 } from './types';
 import {
   ACHIEVEMENTS, AchCtx, ASCEND_LEVEL, BOSSES, DEED_XP, DEFAULT_DEEDS, DIFFICULTY_XP, HABIT_XP, MAX_LEVEL, MILESTONES_H, NOTE_XP,
@@ -191,7 +192,7 @@ export function bogusAutoSessions(s: { sessions: Session[]; activities: Activity
     const t = Math.min(...(a.autoApps ?? []).map((x) => x.since ?? Infinity));
     since.set(a.id, Number.isFinite(t) ? t : Infinity);
   }
-  return s.sessions.filter((x) => x.auto && x.start < (since.get(x.activityId) ?? Infinity));
+  return s.sessions.filter((x) => x.auto && !x.pc && x.start < (since.get(x.activityId) ?? Infinity));
 }
 
 export interface DeedTimer {
@@ -243,6 +244,7 @@ export interface Data {
   lastDailyReport?: string;
   /** app-usage auto-tracking has been read up to this time */
   usageCursor?: number;
+  pcLink?: PcLink;
   /** banked minutes earned from good time, spendable on time-sink allowances */
   timeBank?: number;
   /** extra allowance bought with banked time: dayKey -> activityId -> minutes */
@@ -391,7 +393,7 @@ interface Actions {
   setSleepGoal: (min: number) => void;
   setBedtime: (t?: string) => void;
   processReports: () => void;
-  addAutoSessions: (items: { activityId: string; app: string; start: number; end: number }[], cursor: number) => void;
+  addAutoSessions: (items: { activityId: string; app: string; start: number; end: number }[], cursor: number, from?: 'apps' | 'pc') => void;
   importData: (d: Data) => void;
   resetAll: () => void;
 }
@@ -2846,21 +2848,24 @@ export const useStore = create<State>()(
             );
           } else set({ lastProcessedDay: yesterday });
         },
-        addAutoSessions: (items, cursor) => {
+        addAutoSessions: (items, cursor, from = 'apps') => {
           const s = get();
+          const pc = from === 'pc';
+          const seen: Partial<Data> = pc ? { pcLink: s.pcLink && { ...s.pcLink, cursor } } : { usageCursor: cursor };
           const now = Date.now();
           const added: Session[] = [];
           for (const it of items) {
             const covers: [number, number][] = [
-              ...s.sessions.filter((x) => x.activityId === it.activityId).map((x): [number, number] => [x.start, x.end]),
-              ...s.running.filter((r) => r.activityId === it.activityId).map((r): [number, number] => [r.start, now]),
+              // time on the PC also gives way to anything you timed yourself (a Deep Work timer isn't also Computer time)
+              ...s.sessions.filter((x) => x.activityId === it.activityId || (pc && !x.auto)).map((x): [number, number] => [x.start, x.end]),
+              ...s.running.filter((r) => r.activityId === it.activityId || pc).map((r): [number, number] => [r.start, r.stopAt ?? now]),
               ...added.filter((x) => x.activityId === it.activityId).map((x): [number, number] => [x.start, x.end]),
             ];
             for (const [a, b] of subtractIntervals([it.start, it.end], covers))
-              added.push({ id: uid(), activityId: it.activityId, start: a, end: b, auto: true, app: it.app });
+              added.push({ id: uid(), activityId: it.activityId, start: a, end: b, auto: true, pc: pc || undefined, app: it.app });
           }
           if (!added.length) {
-            set({ usageCursor: cursor });
+            set(seen);
             return;
           }
           const d = draftOf(s);
@@ -2902,15 +2907,15 @@ export const useStore = create<State>()(
               lines.push(`${a.emoji} ${a.name}: +${fmtDur(g.m)} (${breakdown})`);
             }
           }
-          const patch = { sessions: [...s.sessions, ...added], usageCursor: cursor, timeBank: Math.min(BANK_CAP, (s.timeBank ?? 0) + (good / BANK_RATE) * (1 + stat(s.hero, 'bank') / 100)) };
+          const patch = { sessions: [...s.sessions, ...added], ...seen, timeBank: Math.min(BANK_CAP, (s.timeBank ?? 0) + (good / BANK_RATE) * (1 + stat(s.hero, 'bank') / 100)) };
           if (bad >= 5) {
             if (hp) lines.push(`${bossTarget(s.hero).boss.icon} ${bossTarget(s.hero).boss.name} hits you for ${hp}`);
-            commit(d, patch, { kind: 'reward', tone: hp ? 'bad' : 'good', title: `📱 ${fmtDur(bad)} in time-sink apps`, subtitle: 'Auto-tracked since you last checked in', hp: hp ? -hp : undefined, xp: xp || undefined, gold: gold || undefined, lines });
+            commit(d, patch, { kind: 'reward', tone: hp ? 'bad' : 'good', title: pc ? `🖥️ ${fmtDur(bad)} on your PC` : `📱 ${fmtDur(bad)} in time-sink apps`, subtitle: 'Auto-tracked since you last checked in', hp: hp ? -hp : undefined, xp: xp || undefined, gold: gold || undefined, lines });
           } else if (good >= 5) {
-            commit(d, patch, { kind: 'reward', tone: 'good', title: `📱 +${fmtDur(good)} of good app time`, subtitle: 'Auto-tracked since you last checked in', xp, gold, lines });
+            commit(d, patch, { kind: 'reward', tone: 'good', title: pc ? `🖥️ +${fmtDur(good)} of good PC time` : `📱 +${fmtDur(good)} of good app time`, subtitle: 'Auto-tracked since you last checked in', xp, gold, lines });
           } else {
             commit(d, patch);
-            if (bad + good >= 1) get().toast(`📱 Auto-tracked ${fmtDur(bad + good)}`, 'info');
+            if (bad + good >= 1) get().toast(`${pc ? '🖥️' : '📱'} Auto-tracked ${fmtDur(bad + good)}`, 'info');
           }
         },
         processReports: () => {

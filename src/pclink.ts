@@ -1,0 +1,102 @@
+// Computer and game time from the Questlog PC helper (pc-helper/), fetched over home Wi-Fi and logged automatically.
+import { registerPlugin } from '@capacitor/core';
+import { isNative } from './native';
+import { useStore } from './store';
+import { DAY, fmtTime } from './time';
+
+interface PcLinkPlugin {
+  fetch(o: { code: string; from: string; host?: string }): Promise<{ host: string; json: string }>;
+}
+const Native = registerPlugin<PcLinkPlugin>('PcLink');
+
+export interface PcSpan {
+  kind: 'game' | 'computer';
+  name: string;
+  start: number;
+  end: number;
+}
+export interface PcReport {
+  pc: string;
+  paused: boolean;
+  /** still going; logged once it has ended */
+  current: PcSpan | null;
+  sessions: PcSpan[];
+}
+
+/** letters and digits only, the way the PC shows it */
+export const cleanCode = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+const MESSAGES: Record<string, string> = {
+  NO_WIFI: 'Your phone isn’t on Wi-Fi.',
+  WRONG_CODE: 'Found your PC, but the code didn’t match. Check it against the one on your PC.',
+  NOT_FOUND: 'Couldn’t find your PC. Check that Questlog PC is running, both are on the same Wi-Fi, and Windows was allowed to let it through.',
+};
+
+async function ask(code: string, from: number, host?: string): Promise<{ host: string; report: PcReport }> {
+  if (!isNative) throw new Error('Only available in the phone app.');
+  try {
+    const r = await Native.fetch({ code, from: String(from), host });
+    return { host: r.host, report: JSON.parse(r.json) as PcReport };
+  } catch (e) {
+    const c = (e as { code?: string }).code;
+    throw new Error((c && MESSAGES[c]) || (e instanceof Error ? e.message : String(e)));
+  }
+}
+
+/** try the code; on success, start logging from now on */
+export async function linkPc(typed: string, gameId?: string, computerId?: string) {
+  const code = cleanCode(typed);
+  const now = Date.now();
+  const { host, report } = await ask(code, now);
+  useStore.setState({ pcLink: { code, host, pc: report.pc, cursor: now, lastOk: now, gameId, computerId } });
+  return report;
+}
+
+let busy: Promise<PcReport | null> | null = null;
+/** fetch and log what's new. Throws when the PC can't be reached. */
+export function syncPc(): Promise<PcReport | null> {
+  return (busy ??= run().finally(() => (busy = null)));
+}
+
+/** on open and resume: the PC being off or out of reach is normal, so stay quiet */
+export const syncPcQuietly = () => void (isNative && syncPc().catch(() => {}));
+
+async function run() {
+  const l = useStore.getState().pcLink;
+  if (!l) return null;
+  // the helper keeps 30 days; anything older than two weeks isn't worth a surprise
+  const { host, report } = await ask(l.code, Math.max(l.cursor, Date.now() - 14 * DAY), l.host);
+  const now = useStore.getState().pcLink;
+  if (!now || now.code !== l.code) return null; // unlinked meanwhile
+  useStore.setState({ pcLink: { ...now, host, pc: report.pc, lastOk: Date.now() } });
+  applyPcReport(report);
+  return report;
+}
+
+export function applyPcReport(r: PcReport) {
+  const s = useStore.getState();
+  const l = s.pcLink;
+  if (!l) return;
+  const idOf = (x: PcSpan) => {
+    const id = x.kind === 'game' ? l.gameId : l.computerId;
+    return s.activities.some((a) => a.id === id && !a.archived) ? id : undefined;
+  };
+
+  // good timers set to stop at a time sink: going to the PC counts too
+  const sinks = [...r.sessions, ...(r.current ? [r.current] : [])].filter((x) => s.activities.find((a) => a.id === idOf(x))?.kind === 'bad');
+  for (const t of s.running) {
+    const a = s.activities.find((x) => x.id === t.activityId);
+    const hit = a?.stopOnApps && !t.stopAt && sinks.find((x) => x.start >= t.start);
+    if (!a || !hit) continue;
+    s.stopTimer(t.activityId, hit.start);
+    s.toast(`🖥️ ${a.emoji} ${a.name} stopped at ${fmtTime(hit.start)}, when you ${hit.kind === 'game' ? `started ${hit.name}` : 'got on your PC'}`, 'info');
+  }
+
+  const items = r.sessions.flatMap((x) => {
+    const activityId = idOf(x);
+    const start = Math.max(x.start, l.cursor);
+    return activityId && x.end - start >= 30_000 ? [{ activityId, app: x.name || 'PC', start, end: x.end }] : [];
+  });
+  // the PC's own clock decides where to continue, so a difference between the clocks can't lose time
+  useStore.getState().addAutoSessions(items, Math.max(l.cursor, ...r.sessions.map((x) => x.end)), 'pc');
+}

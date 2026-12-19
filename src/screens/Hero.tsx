@@ -14,6 +14,7 @@ import { Avatar } from '../art/Avatar';
 import { Bar, Chips, Info, Sheet } from '../components/ui';
 import { DeedListEditor } from '../components/DeedEditor';
 import { NudgeSettingsBox } from '../components/AppLinker';
+import { PcLinkBox } from '../components/PcLink';
 import { ClassSkillsCard } from '../components/Skills';
 import { AdventureCard, AscendCard, EquipmentCard, TalentsCard } from '../components/Progression';
 import { armorTotal, bonusesFor } from '../effects';
@@ -545,6 +546,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       )}
 
       <NudgeSettingsBox />
+      <PcLinkBox />
 
       <h3>Deeds list (break timer)</h3>
       <DeedListEditor />

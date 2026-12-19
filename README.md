@@ -10,6 +10,12 @@ Personal productivity RPG for Android. The full feature spec and build prompt is
 Everything (your hero, tasks, timers, and so on) is stored only on your phone and is never uploaded anywhere.
 Back up now and then with Hero → ⚙️ Settings → Backup.
 
+## Track games and computer time (Windows, optional)
+1. Run **QuestlogPC.exe** on your PC. It sits next to the clock and starts with Windows. If Windows asks about network access, choose Allow.
+2. In Questlog on your phone, open Settings, tap **Link my PC** and type the code your PC shows. Both need to be on the same Wi-Fi.
+
+Build it yourself with `powershell -ExecutionPolicy Bypass -File pc-helper/build.ps1`. Times go straight from your PC to your phone, encrypted.
+
 ## Build the APK
 ```
 powershell -ExecutionPolicy Bypass -File build-apk.ps1

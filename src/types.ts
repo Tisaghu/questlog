@@ -33,10 +33,26 @@ export interface Session {
   manual?: boolean;
   /** logged automatically from app usage */
   auto?: boolean;
+  /** auto session from the PC helper, not a phone app */
+  pc?: boolean;
   /** app label for auto sessions */
   app?: string;
   /** what this session gave/cost, so deleting it can take that back (loot and boss kills are kept) */
   rw?: SessionRewards;
+}
+
+/** the linked PC helper (pclink.ts) */
+export interface PcLink {
+  /** pairing code; left out of feedback reports */
+  code: string;
+  host: string;
+  pc: string;
+  /** PC sessions have been read up to this time (the PC's clock) */
+  cursor: number;
+  lastOk: number;
+  /** activities that games / other computer use are logged to */
+  gameId?: string;
+  computerId?: string;
 }
 
 export interface SessionRewards {

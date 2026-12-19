@@ -482,7 +482,7 @@ function ActivityDetail({ id, onClose, onEdit }: { id: string; onClose: () => vo
               <span>{fmtDateTime(s.start)}</span>
               <b>{fmtDur((s.end - s.start) / MIN)}</b>
               {s.manual && <span className="small muted">manual</span>}
-              {s.auto && <span className="small muted">📱 {s.app ?? 'auto'}</span>}
+              {s.auto && <span className="small muted">{s.pc ? '🖥️' : '📱'} {s.app ?? 'auto'}</span>}
               <button className="btn tiny ghost" onClick={() => confirm(s.rw?.xp ? `Delete this session? Its ${s.rw.xp} XP and ${s.rw.gold ?? 0} gold will be taken back (loot is kept).` : 'Delete this session?') && deleteSession(s.id)}>
                 ✕
               </button>

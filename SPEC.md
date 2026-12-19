@@ -155,6 +155,13 @@ one or two taps for anything I do daily.
   These came from an old bug where timestamps reached the native side as Long and were ignored.
 
 
+## Computer & game tracking (pc-helper/, pclink.ts, components/PcLink.tsx, PcLinkPlugin.java)
+- **PC helper:** `QuestlogPC.exe`, a Windows tray program. Build with `pc-helper/build.ps1` (runs its tests first; `-Install` also installs and starts it). Data is in `%LOCALAPPDATA%\QuestlogPC`, kept 30 days.
+- **Games** are programs in a game store's folder or on the list Windows keeps of games it has recognised (GameConfigStore). The tray menu can correct the last program used. Everything else counts as computer time, and which program it was is never stored.
+- **Only real use counts:** a session ends at the last input after 5 idle minutes (10 in a game, where controllers count as input), and right away on lock or sleep. A playing video counts as use for up to an hour without input. Alt-tabs under 2 minutes don't split a session.
+- **Link:** the phone finds the PC by broadcast on port 48653 and proves it knows the 12-letter code (HMAC over random numbers from both sides). Replies are AES encrypted. Not HTTP, so web pages can't reach it.
+- **Logging:** on open and resume the phone fetches finished sessions since `pcLink.cursor` and logs them through `addAutoSessions` with `pc: true`. Time covered by any timer or manual entry is skipped. Good timers set to stop at time sinks also stop when a PC session starts. Settings chooses which activities games and computer time go to.
+
 ## Time-sink allowance
 - A bad activity's daily limit is a free allowance. Time under it does no damage, and the pop-up shows
   "✅ Within your allowance: X left today". Only minutes past the limit hurt, at 0.5 × boss attack per

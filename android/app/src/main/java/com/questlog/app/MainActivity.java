@@ -17,6 +17,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AppUsagePlugin.class);
         registerPlugin(AppUpdaterPlugin.class);
         registerPlugin(FeedbackPlugin.class);
+        registerPlugin(PcLinkPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Edge-to-edge: keep the web view clear of the status/nav bars AND the on-screen keyboard,
