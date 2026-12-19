@@ -69,6 +69,8 @@ main { padding: 0 12px; }
 .running-row.long { border-color: #fbbf24; animation: warn 1s ease-in-out infinite; }
 .running-row.break { --c: #f59e0b; background: #2a2010; border: 1px dashed #f59e0b88; animation: none; box-shadow: none; }
 .running-name { flex: 1; font-weight: 600; font-size: 14px; }
+.running-row.pc-live { margin-bottom: 12px; }
+.pc-idle { margin: 0 4px 10px; }
 .running-clock { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 16px; }
 .pulse-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.25; transform: scale(0.7); } }

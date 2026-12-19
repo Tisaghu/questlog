@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { haptic } from '../native';
-import { cleanCode, linkPc, syncPc, type PcReport } from '../pclink';
+import { cleanCode, linkPc, syncPc, usePcLive, type PcReport } from '../pclink';
 import { useStore } from '../store';
 import { fmtDateTime, fmtDur } from '../time';
 import { Sheet } from './ui';
@@ -54,6 +54,29 @@ export function PcLinkBox() {
       )}
       {open && <LinkSheet onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+/** Timers page: what the linked PC is being used for right now. Nothing when there's no PC or it can't be reached. */
+export function PcLiveRow() {
+  const link = useStore((s) => s.pcLink);
+  const acts = useStore((s) => s.activities);
+  const timed = useStore((s) => s.running.some((r) => !r.stopAt));
+  const r = usePcLive();
+  if (!link || !r) return null;
+  const c = r.current;
+  if (!c) return <div className="pc-idle small muted">🖥️ {r.paused ? 'PC tracking is paused' : 'PC connected, not in use'}</div>;
+  const id = c.kind === 'game' ? link.gameId : link.computerId;
+  const a = acts.find((x) => x.id === id && !x.archived);
+  return (
+    <div className="running-row pc-live" style={{ ['--c' as string]: a?.color ?? '#8b5cf6' }}>
+      <span>{c.kind === 'game' ? '🎮' : '🖥️'}</span>
+      <span className="running-name">
+        On your PC: {c.kind === 'game' ? c.name : 'computer use'}
+        <span className="small muted block">{!a ? 'Not logged (see Settings)' : timed ? 'Your running timer counts instead' : `Goes to ${a.emoji} ${a.name} when you stop`}</span>
+      </span>
+      <span className="running-clock">{fmtDur((c.end - c.start) / 60000)}</span>
+    </div>
   );
 }
 

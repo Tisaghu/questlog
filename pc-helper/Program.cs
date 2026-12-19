@@ -2,7 +2,6 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.IO;
 using System.Net;
 using System.Reflection;
@@ -21,7 +20,7 @@ namespace QuestlogPC
     class Config
     {
         public string Code;
-        public bool Paused, First;
+        public bool Paused, First, Shown;
         /// <summary>your corrections: program path -> is it a game</summary>
         public readonly Dictionary<string, bool> Apps = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         readonly string path;
@@ -38,6 +37,7 @@ namespace QuestlogPC
                     string k = line.Substring(0, i), v = line.Substring(i + 1);
                     if (k == "code") Code = v;
                     else if (k == "paused") Paused = v == "1";
+                    else if (k == "shown") Shown = v == "1";
                     else if (k == "game") Apps[v] = true;
                     else if (k == "notgame") Apps[v] = false;
                 }
@@ -49,7 +49,7 @@ namespace QuestlogPC
 
         public void Save()
         {
-            List<string> l = new List<string> { "code=" + Code, "paused=" + (Paused ? "1" : "0") };
+            List<string> l = new List<string> { "code=" + Code, "paused=" + (Paused ? "1" : "0"), "shown=" + (Shown ? "1" : "0") };
             foreach (KeyValuePair<string, bool> a in Apps) l.Add((a.Value ? "game=" : "notgame=") + a.Key);
             File.WriteAllLines(path, l.ToArray(), new UTF8Encoding(false));
         }
@@ -73,6 +73,11 @@ namespace QuestlogPC
         long saved;
         string linkError;
         Form pair;
+        /// <summary>a phone with the right code just asked for sessions (set on a network thread)</summary>
+        volatile bool phoneCame;
+        readonly Icon idle = Sword.Icon(Color.FromArgb(95, 95, 110), Color.FromArgb(60, 60, 72)),
+            using_ = Sword.Icon(Color.FromArgb(124, 58, 237), Color.FromArgb(219, 39, 119)), // the app's own colours
+            playing = Sword.Icon(Color.FromArgb(22, 163, 74), Color.FromArgb(13, 110, 100));
 
         static long Now() { return (long)(DateTime.UtcNow - Epoch).TotalMilliseconds; }
 
@@ -94,13 +99,14 @@ namespace QuestlogPC
             timer.Start();
             if (test) return;
 
-            icon.Icon = MakeIcon();
+            icon.Icon = idle;
             icon.Text = "Questlog PC";
             icon.ContextMenuStrip = new ContextMenuStrip();
             icon.ContextMenuStrip.Items.Add("…");
             icon.ContextMenuStrip.Opening += delegate { BuildMenu(icon.ContextMenuStrip.Items); };
             icon.DoubleClick += delegate { ShowPair(); };
             icon.Visible = true;
+            timer.Tick += delegate { ShowStatus(); };
             if (cfg.First)
             {
                 SetStartup(true);
@@ -134,6 +140,7 @@ namespace QuestlogPC
 
         string Report(long from)
         {
+            phoneCame = true;
             lock (gate)
             {
                 List<object> l = new List<object>();
@@ -166,6 +173,59 @@ namespace QuestlogPC
             return m >= 60 ? (m / 60) + "h " + (m % 60) + "m" : m + "m";
         }
 
+        string NowText()
+        {
+            Span c = tracker.Current;
+            return cfg.Paused ? "Paused" : c == null ? "Not counting (PC not in use)" : (c.Kind == "game" ? "Playing " + c.Name : "Using the computer") + ", " + Dur(c.End - c.Start);
+        }
+
+        /// <summary>keeps the icon by the clock up to date: grey = not counting, purple = computer, green = game</summary>
+        void ShowStatus()
+        {
+            string text;
+            Icon want;
+            lock (gate)
+            {
+                text = "Questlog PC: " + NowText();
+                want = cfg.Paused || tracker.Current == null ? idle : tracker.Current.Kind == "game" ? playing : using_;
+            }
+            if (text.Length > 63) text = text.Substring(0, 62) + "…"; // Windows' limit
+            if (icon.Text != text) icon.Text = text;
+            if (icon.Icon != want) icon.Icon = want;
+            if (!cfg.Shown) PutByClock();
+            if (phoneCame)
+            {
+                phoneCame = false;
+                if (pair == null || pair.IsDisposed) return;
+                pair.Close();
+                icon.ShowBalloonTip(8000, "Linked to your phone", "Questlog PC keeps running here, next to the clock. Point at the sword to see what it’s counting.", ToolTipIcon.None);
+            }
+        }
+
+        /// <summary>Windows 11 hides new icons behind the ^ arrow. Bring ours out, once; after that it's up to you.</summary>
+        void PutByClock()
+        {
+            try
+            {
+                using (RegistryKey all = Registry.CurrentUser.OpenSubKey(@"Control Panel\NotifyIconSettings"))
+                {
+                    if (all == null) { cfg.Shown = true; cfg.Save(); return; } // older Windows
+                    foreach (string n in all.GetSubKeyNames())
+                        using (RegistryKey k = all.OpenSubKey(n, true))
+                        {
+                            if (k == null || !self.Equals(k.GetValue("ExecutablePath") as string, StringComparison.OrdinalIgnoreCase)) continue;
+                            k.SetValue("IsPromoted", 1, RegistryValueKind.DWord);
+                            cfg.Shown = true;
+                        }
+                }
+                if (!cfg.Shown) return; // Windows hasn't listed the icon yet; try again in a moment
+                cfg.Save();
+                icon.Visible = false; // added again so Windows notices
+                icon.Visible = true;
+            }
+            catch { cfg.Shown = true; }
+        }
+
         void BuildMenu(ToolStripItemCollection items)
         {
             items.Clear();
@@ -174,7 +234,7 @@ namespace QuestlogPC
             lock (gate)
             {
                 Span c = tracker.Current;
-                now = cfg.Paused ? "Paused" : c == null ? "Nothing right now" : (c.Kind == "game" ? "Playing " + c.Name : "Using the computer") + ", " + Dur(c.End - c.Start);
+                now = NowText();
                 List<Span> all = new List<Span>(tracker.Done);
                 if (c != null) all.Add(c);
                 foreach (Span s in all)
@@ -231,26 +291,12 @@ namespace QuestlogPC
         {
             if (pair != null && !pair.IsDisposed) { pair.Activate(); return; }
             string c = cfg.Code;
+            phoneCame = false;
             pair = new Form { Text = "Link Questlog on your phone", ClientSize = new Size(430, 250), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterScreen, BackColor = Color.FromArgb(24, 20, 40), ForeColor = Color.White, Font = new Font("Segoe UI", 10f), Icon = icon.Icon };
             pair.Controls.Add(new Label { Text = "In Questlog on your phone, open Settings, tap “Link my PC” and type this code:", Location = new Point(20, 18), Size = new Size(390, 44) });
             pair.Controls.Add(new Label { Text = c.Substring(0, 4) + " " + c.Substring(4, 4) + " " + c.Substring(8, 4), Font = new Font("Consolas", 24f, FontStyle.Bold), ForeColor = Color.FromArgb(196, 170, 255), Location = new Point(14, 68), Size = new Size(400, 50), TextAlign = ContentAlignment.MiddleCenter });
-            pair.Controls.Add(new Label { Text = "Phone and PC need to be on the same Wi-Fi. If Windows asks about network access, choose Allow.\n\nQuestlog PC runs next to the clock and starts with Windows. Right-click its icon to change that.", Location = new Point(20, 130), Size = new Size(390, 110), ForeColor = Color.FromArgb(180, 175, 200) });
+            pair.Controls.Add(new Label { Text = "Phone and PC need to be on the same Wi-Fi. If Windows asks about network access, choose Allow.\n\nThis window closes once your phone is linked. Questlog PC keeps running as a sword next to the clock, and starts with Windows.", Location = new Point(20, 130), Size = new Size(390, 110), ForeColor = Color.FromArgb(180, 175, 200) });
             pair.Show();
-        }
-
-        static Icon MakeIcon()
-        {
-            using (Bitmap b = new Bitmap(32, 32))
-            using (Graphics g = Graphics.FromImage(b))
-            using (SolidBrush bg = new SolidBrush(Color.FromArgb(139, 92, 246)))
-            using (Font f = new Font("Segoe UI", 17f, FontStyle.Bold, GraphicsUnit.Pixel))
-            using (StringFormat mid = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-            {
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                g.FillEllipse(bg, 0, 0, 31, 31);
-                g.DrawString("Q", f, Brushes.White, new RectangleF(0, 0, 32, 32), mid);
-                return Icon.FromHandle(b.GetHicon());
-            }
         }
     }
 

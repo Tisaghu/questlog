@@ -1,8 +1,9 @@
 // Computer and game time from the Questlog PC helper (pc-helper/), fetched over home Wi-Fi and logged automatically.
 import { registerPlugin } from '@capacitor/core';
+import { useEffect, useSyncExternalStore } from 'react';
 import { isNative } from './native';
 import { useStore } from './store';
-import { DAY, fmtTime } from './time';
+import { DAY, MIN, fmtTime } from './time';
 
 interface PcLinkPlugin {
   fetch(o: { code: string; from: string; host?: string }): Promise<{ host: string; json: string }>;
@@ -61,14 +62,51 @@ export function syncPc(): Promise<PcReport | null> {
 /** on open and resume: the PC being off or out of reach is normal, so stay quiet */
 export const syncPcQuietly = () => void (isNative && syncPc().catch(() => {}));
 
+// ---------------- what the PC is doing right now ----------------
+let live: PcReport | null = null;
+const subs = new Set<() => void>();
+/** null = the PC can't be reached (off, asleep, or the phone is elsewhere) */
+export const setPcLive = (r: PcReport | null) => {
+  live = r;
+  subs.forEach((f) => f());
+};
+
+/** the PC's latest report, refreshed while the component using this is on screen */
+export function usePcLive() {
+  const code = useStore((s) => s.pcLink?.code);
+  useEffect(() => {
+    if (!code || !isNative) return;
+    let t: ReturnType<typeof setTimeout>;
+    let gone = false;
+    const poll = async () => {
+      if (!document.hidden) await syncPc().catch(() => {});
+      if (!gone) t = setTimeout(poll, live ? 20_000 : 60_000);
+    };
+    poll();
+    return () => {
+      gone = true;
+      clearTimeout(t);
+    };
+  }, [code]);
+  return useSyncExternalStore(
+    (f) => (subs.add(f), () => subs.delete(f)),
+    () => live,
+  );
+}
+
 async function run() {
   const l = useStore.getState().pcLink;
   if (!l) return null;
   // the helper keeps 30 days; anything older than two weeks isn't worth a surprise
-  const { host, report } = await ask(l.code, Math.max(l.cursor, Date.now() - 14 * DAY), l.host);
+  const { host, report } = await ask(l.code, Math.max(l.cursor, Date.now() - 14 * DAY), l.host).catch((e) => {
+    setPcLive(null);
+    throw e;
+  });
   const now = useStore.getState().pcLink;
   if (!now || now.code !== l.code) return null; // unlinked meanwhile
-  useStore.setState({ pcLink: { ...now, host, pc: report.pc, lastOk: Date.now() } });
+  setPcLive(report);
+  // every change saves the whole app state, so don't do it on each live refresh
+  if (host !== now.host || report.pc !== now.pc || Date.now() - now.lastOk > 5 * MIN) useStore.setState({ pcLink: { ...now, host, pc: report.pc, lastOk: Date.now() } });
   applyPcReport(report);
   return report;
 }
@@ -92,6 +130,7 @@ export function applyPcReport(r: PcReport) {
     s.toast(`🖥️ ${a.emoji} ${a.name} stopped at ${fmtTime(hit.start)}, when you ${hit.kind === 'game' ? `started ${hit.name}` : 'got on your PC'}`, 'info');
   }
 
+  if (!r.sessions.length) return;
   const items = r.sessions.flatMap((x) => {
     const activityId = idOf(x);
     const start = Math.max(x.start, l.cursor);

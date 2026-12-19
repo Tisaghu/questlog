@@ -9,6 +9,7 @@ import { Bar, Chips, Ring, Sheet, useNow } from '../components/ui';
 import { AppLinkField, UsageAccessWarning } from '../components/AppLinker';
 import { SleepCard } from '../components/Sleep';
 import { StopOnAppsField } from '../components/AppLinker';
+import { PcLiveRow } from '../components/PcLink';
 import { PinCard } from '../components/Pin';
 import { compare, dataStart, dayStreak, diffText, toneIcon, withRunning } from '../insights';
 
@@ -123,6 +124,7 @@ export function Track() {
   return (
     <div className="screen">
       <UsageAccessWarning />
+      <PcLiveRow />
       <TodaySummary />
       <PinCard />
       <div className="section-head">
