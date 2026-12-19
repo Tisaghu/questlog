@@ -111,6 +111,11 @@ static class Tests
         Is("sessions survive a crash", Show(new Tracker(dir)), "g:Marvel's Spider-Man 2 é:0-20 c::20-30");
         Directory.Delete(dir, true);
 
+        Is("a controller lying there doesn't count", Pads.Moved(new byte[] { 1, 128, 127, 128, 126, 0, 0, 10 }, new byte[] { 1, 130, 125, 128, 127, 0, 0, 200 }), false);
+        Is("nor over Bluetooth, with its counter running", Pads.Moved(new byte[] { 0x31, 16, 128, 127, 128, 126, 0, 0 }, new byte[] { 0x31, 240, 129, 127, 128, 125, 0, 0 }), false);
+        Is("moving a stick counts", Pads.Moved(new byte[] { 1, 128, 127, 128, 126, 0, 0, 10 }, new byte[] { 1, 200, 127, 128, 126, 0, 0, 11 }), true);
+        Is("moving a stick over Bluetooth counts", Pads.Moved(new byte[] { 0x31, 16, 128, 127, 128, 126, 0, 0 }, new byte[] { 0x31, 32, 40, 127, 128, 126, 0, 0 }), true);
+
         HashSet<string> win = new HashSet<string> { @"e:\games\rimworld\rimworldwin64.exe" };
         Is("Steam game", Games.IsGame(@"E:\SteamLibrary\steamapps\common\PEAK\PEAK.exe", win), true);
         Is("Steam game's name", Games.NameOf(@"E:\SteamLibrary\steamapps\common\Half Sword Demo\HalfSwordUE5\Binaries\Win64\x.exe"), "Half Sword Demo");

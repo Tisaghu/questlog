@@ -11,7 +11,7 @@ Everything (your hero, tasks, timers, and so on) is stored only on your phone an
 Back up now and then with Hero → ⚙️ Settings → Backup.
 
 ## Track games and computer time (Windows, optional)
-1. Run **QuestlogPC.exe** on your PC. It sits next to the clock and starts with Windows. If Windows asks about network access, choose Allow.
+1. Download **QuestlogPC.exe** from the [latest release](https://github.com/Tisaghu/questlog/releases/latest) and run it on your PC. Windows may warn about an unknown publisher: choose More info, then Run anyway. It sits next to the clock and starts with Windows. If Windows asks about network access, choose Allow.
 2. In Questlog on your phone, open Settings, tap **Link my PC** and type the code your PC shows. Both need to be on the same Wi-Fi.
 
 Build it yourself with `powershell -ExecutionPolicy Bypass -File pc-helper/build.ps1`. Times go straight from your PC to your phone, encrypted.

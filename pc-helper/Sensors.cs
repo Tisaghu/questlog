@@ -222,19 +222,25 @@ namespace QuestlogPC
                 rest[dev] = was;
             }
             if (was == null) return;
-            int at = head + 8, len = Math.Min(7, (int)BitConverter.ToUInt32(buf, head));
+            int at = head + 8, len = Math.Min(8, (int)BitConverter.ToUInt32(buf, head));
             if (len < 2) return;
-            if (was.Length == len)
-            {
-                // sticks and triggers come right after the report id; ignore the tiny wobble of a pad lying on the table
-                bool moved = false;
-                for (int i = 1; i < len; i++) if (Math.Abs(buf[at + i] - was[i]) > 12) moved = true;
-                if (!moved) return;
-                LastUsed = DateTime.UtcNow;
-            }
             byte[] now = new byte[len];
             Buffer.BlockCopy(buf, at, now, 0, len);
+            if (was.Length == len && was[0] == now[0])
+            {
+                if (!Moved(was, now)) return;
+                LastUsed = DateTime.UtcNow;
+            }
             rest[dev] = now;
+        }
+
+        /// <summary>a stick or trigger moved, beyond the tiny wobble of a pad lying on the table. Being connected is not enough.</summary>
+        public static bool Moved(byte[] was, byte[] now)
+        {
+            // sticks follow the report id; in the two PlayStation Bluetooth modes a running counter or flags come first
+            int from = now[0] == 0x31 ? 2 : now[0] == 0x11 ? 3 : 1, to = Math.Min(now.Length, now[0] == 0x31 ? 8 : 7);
+            for (int i = from; i < to; i++) if (Math.Abs(now[i] - was[i]) > 12) return true;
+            return false;
         }
     }
 }
