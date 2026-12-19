@@ -122,10 +122,15 @@ namespace QuestlogPC
             return unchecked((uint)Environment.TickCount - i.dwTime); // right across the 49-day wrap too
         }
 
-        /// <summary>full path of the program in front, or null</summary>
-        public static string Foreground()
+        public static bool Running(uint pid)
         {
-            uint pid;
+            try { using (Process p = Process.GetProcessById((int)pid)) return true; }
+            catch (ArgumentException) { return false; }
+        }
+
+        /// <summary>full path of the program in front, or null</summary>
+        public static string Foreground(out uint pid)
+        {
             GetWindowThreadProcessId(GetForegroundWindow(), out pid);
             if (pid == 0) return null;
             IntPtr h = OpenProcess(0x1000, false, pid); // limited info: works for elevated programs as well

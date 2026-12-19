@@ -93,6 +93,12 @@ static class Tests
         Is("a night asleep isn't counted", Show(t), "c::0-20 c::500-510");
 
         t = new Tracker(null);
+        at = Feed(t, T0, 20, "game", "REPO", false);
+        t.GameClosed = true;
+        at = Feed(t, at, 0.1, "computer", "", false);
+        Is("closing a game ends it right away", Show(t) + " then " + t.Showing.Kind, "g:REPO:0-20 then computer");
+
+        t = new Tracker(null);
         at = Feed(t, T0, 0.5, "computer", "", false);
         t.Stop();
         Is("under a minute is dropped", Show(t), "");

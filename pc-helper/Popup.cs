@@ -33,15 +33,15 @@ namespace QuestlogPC
             Opacity = 0.96;
             Controls.Add(new Panel { BackColor = edge, Bounds = new Rectangle(0, 0, 4, Height) });
             Controls.Add(new PictureBox { Image = icon, SizeMode = PictureBoxSizeMode.Zoom, Bounds = new Rectangle(16, (Height - 32) / 2, 32, 32) });
-            Controls.Add(Text(title, 10f, FontStyle.Bold, Color.White, two ? 11 : 16));
-            if (two) Controls.Add(Text(detail, 9f, FontStyle.Regular, Color.FromArgb(180, 175, 200), 33));
+            Controls.Add(Line(title, 10f, FontStyle.Bold, Color.White, two ? 11 : 16));
+            if (two) Controls.Add(Line(detail, 9f, FontStyle.Regular, Color.FromArgb(180, 175, 200), 33));
             Rectangle area = Screen.PrimaryScreen.WorkingArea;
             Location = new Point(area.Right - Width - 12, area.Bottom - Height - 12);
             life.Interval = 4500;
             life.Tick += delegate { Close(); };
         }
 
-        static Label Text(string s, float size, FontStyle style, Color color, int y)
+        static Label Line(string s, float size, FontStyle style, Color color, int y)
         {
             return new Label { Text = s, UseMnemonic = false, AutoEllipsis = true, Font = new Font("Segoe UI", size, style), ForeColor = color, Bounds = new Rectangle(58, y, 244, 21) };
         }

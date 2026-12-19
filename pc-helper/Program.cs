@@ -20,7 +20,7 @@ namespace QuestlogPC
     class Config
     {
         public string Code;
-        public bool Paused, First, Shown;
+        public bool Paused, First, Shown, Quiet;
         /// <summary>your corrections: program path -> is it a game</summary>
         public readonly Dictionary<string, bool> Apps = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         readonly string path;
@@ -38,6 +38,7 @@ namespace QuestlogPC
                     if (k == "code") Code = v;
                     else if (k == "paused") Paused = v == "1";
                     else if (k == "shown") Shown = v == "1";
+                    else if (k == "quiet") Quiet = v == "1";
                     else if (k == "game") Apps[v] = true;
                     else if (k == "notgame") Apps[v] = false;
                 }
@@ -49,7 +50,7 @@ namespace QuestlogPC
 
         public void Save()
         {
-            List<string> l = new List<string> { "code=" + Code, "paused=" + (Paused ? "1" : "0"), "shown=" + (Shown ? "1" : "0") };
+            List<string> l = new List<string> { "code=" + Code, "paused=" + (Paused ? "1" : "0"), "shown=" + (Shown ? "1" : "0"), "quiet=" + (Quiet ? "1" : "0") };
             foreach (KeyValuePair<string, bool> a in Apps) l.Add((a.Value ? "game=" : "notgame=") + a.Key);
             File.WriteAllLines(path, l.ToArray(), new UTF8Encoding(false));
         }
@@ -76,8 +77,9 @@ namespace QuestlogPC
         /// <summary>a phone with the right code just asked for sessions (set on a network thread)</summary>
         volatile bool phoneCame;
         readonly Icon idle = Sword.Icon(Color.FromArgb(95, 95, 110), Color.FromArgb(60, 60, 72)),
-            using_ = Sword.Icon(Color.FromArgb(124, 58, 237), Color.FromArgb(219, 39, 119)), // the app's own colours
-            playing = Sword.Icon(Color.FromArgb(22, 163, 74), Color.FromArgb(13, 110, 100));
+            using_ = Sword.Icon(Color.FromArgb(139, 70, 250), Color.FromArgb(100, 35, 205)),
+            playing = Sword.Icon(Color.FromArgb(34, 197, 94), Color.FromArgb(18, 130, 60));
+        uint gamePid;
 
         static long Now() { return (long)(DateTime.UtcNow - Epoch).TotalMilliseconds; }
 
@@ -123,9 +125,13 @@ namespace QuestlogPC
         void Sample()
         {
             if (cfg.Paused || locked) { pads.Poll(false); return; }
-            string path = Win.Foreground();
+            uint pid;
+            string path = Win.Foreground(out pid);
             bool game = path != null && IsGame(path);
             pads.Poll(game);
+            if (game) gamePid = pid;
+            bool closed = !game && gamePid != 0 && !Win.Running(gamePid);
+            if (closed) gamePid = 0;
             if (path != null && !path.Equals(self, StringComparison.OrdinalIgnoreCase) && !path.EndsWith(@"\explorer.exe", StringComparison.OrdinalIgnoreCase)) lastApp = path;
             long now = Now(), ago = Win.InputAgoMs();
             if (game) ago = Math.Min(ago, (long)Math.Min(1e12, (DateTime.UtcNow - pads.LastUsed).TotalMilliseconds));
@@ -133,6 +139,8 @@ namespace QuestlogPC
             if (!game && ago < VideoCap && Win.VideoPlaying()) ago = 0;
             lock (gate)
             {
+                if (game) tracker.GameClosed = false;
+                else if (closed) tracker.GameClosed = true;
                 tracker.Tick(now, game ? "game" : "computer", game ? Games.NameOf(path) : "", now - ago);
                 if (now - saved > Tracker.Min) { saved = now; tracker.SaveCurrent(); }
             }
@@ -193,6 +201,7 @@ namespace QuestlogPC
             if (icon.Text != text) icon.Text = text;
             if (icon.Icon != want) icon.Icon = want;
             if (!cfg.Shown) PutByClock();
+            Announce();
             if (phoneCame)
             {
                 phoneCame = false;
@@ -200,6 +209,32 @@ namespace QuestlogPC
                 pair.Close();
                 icon.ShowBalloonTip(8000, "Linked to your phone", "Questlog PC keeps running here, next to the clock. Point at the sword to see what it’s counting.", ToolTipIcon.None);
             }
+        }
+
+        // what the last pop-up was about, and what it may change to once that has held for a few seconds
+        string said = "", next = "";
+        DateTime nextAt;
+        Span was;
+        string ended = "";
+
+        /// <summary>a small message when it starts, switches or stops</summary>
+        void Announce()
+        {
+            Span c;
+            lock (gate) c = cfg.Paused ? null : tracker.Showing;
+            string key = c == null ? "" : c.Kind + ":" + c.Name;
+            if (key == said) { next = key; if (c != null) was = c; return; }
+            if (key != next) { next = key; nextAt = DateTime.UtcNow; return; }
+            if ((DateTime.UtcNow - nextAt).TotalSeconds < 3) return; // not for windows that just flash by
+            said = key;
+            if (was != null) ended = was.End - was.Start < Tracker.Min ? "" : (was.Kind == "game" ? was.Name : "Computer time") + " ended, " + Dur(was.End - was.Start);
+            was = c;
+            if (cfg.Quiet) return;
+            bool game = c != null && c.Kind == "game";
+            Color edge = c == null ? Color.Gray : game ? Color.FromArgb(34, 197, 94) : Color.FromArgb(139, 70, 250);
+            using (Icon big = c == null ? (Icon)idle.Clone() : game ? (Icon)playing.Clone() : (Icon)using_.Clone())
+                Popup.Say(big.ToBitmap(), edge, c == null ? "Stopped counting" : game ? "Counting: " + c.Name : "Counting computer time", ended);
+            if (c != null) ended = ""; // after a stop nobody may have been there to read it, so repeat it with the next start
         }
 
         /// <summary>Windows 11 hides new icons behind the ^ arrow. Bring ours out, once; after that it's up to you.</summary>
@@ -260,6 +295,7 @@ namespace QuestlogPC
                 cfg.Save();
                 if (cfg.Paused) lock (gate) tracker.Stop();
             }));
+            items.Add(Toggle("Pop-ups when it starts or stops", !cfg.Quiet, delegate { cfg.Quiet = !cfg.Quiet; cfg.Save(); }));
             items.Add(Toggle("Start with Windows", Startup(), delegate { SetStartup(!Startup()); }));
             items.Add(new ToolStripSeparator());
             items.Add("Quit", null, delegate { Quit(); });

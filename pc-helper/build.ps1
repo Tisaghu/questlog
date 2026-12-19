@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $out = "$PSScriptRoot\bin"
 New-Item -ItemType Directory -Force $out | Out-Null
-$src = 'Tracker', 'Link', 'Sensors', 'Sword', 'Program' | ForEach-Object { "$PSScriptRoot\$_.cs" }
+$src = 'Tracker', 'Link', 'Sensors', 'Sword', 'Popup', 'Program' | ForEach-Object { "$PSScriptRoot\$_.cs" }
 $flags = '/nologo', '/codepage:65001', '/platform:anycpu', '/optimize+', '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Web.Extensions.dll'
 & $csc @flags /target:exe /main:Tests "/out:$out\tests.exe" @src "$PSScriptRoot\Tests.cs"
 if ($LASTEXITCODE) { throw 'compile failed' }

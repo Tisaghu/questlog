@@ -30,6 +30,8 @@ namespace QuestlogPC
         /// <summary>what to show as happening now: a game at once, though it only becomes a session of its own after EnterGame</summary>
         public Span Showing { get { return pending != null && pending.Kind == "game" ? pending : Current; } }
         long lastTick;
+        /// <summary>set when the current game was closed, so leaving it counts at once instead of after SwitchAfter</summary>
+        public bool GameClosed;
         readonly string dir;
 
         public Tracker(string dataDir)
@@ -64,7 +66,7 @@ namespace QuestlogPC
             {
                 if (pending == null || pending.Kind != kind || pending.Name != name) pending = New(kind, name, now, now);
                 pending.End = now;
-                if (now - pending.Start >= (kind == "game" && Current.Kind != "game" ? EnterGame : SwitchAfter))
+                if (now - pending.Start >= (GameClosed && Current.Kind == "game" ? 0 : kind == "game" && Current.Kind != "game" ? EnterGame : SwitchAfter))
                 {
                     Span next = pending;
                     Close(next.Start);
@@ -86,6 +88,7 @@ namespace QuestlogPC
             Span s = Current;
             Current = null;
             pending = null;
+            GameClosed = false;
             s.End = end;
             Span last = Done.Count > 0 ? Done[Done.Count - 1] : null;
             if (last != null && last.Kind == s.Kind && last.Name == s.Name && s.Start - last.End <= MergeGap && s.End > last.End) last.End = s.End;
