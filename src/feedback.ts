@@ -90,9 +90,12 @@ export function installDiagnostics() {
 export interface Draft {
   shot?: string; // base64 jpeg
   page: string;
+  /** the menu or popup that was open on top of the page, if it was reported from there */
+  menu?: string;
   at: number;
 }
 let draft: Draft | null = null;
+let opening = false;
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
 export const useFeedbackDraft = () =>
@@ -114,15 +117,22 @@ export async function takeScreenshot(): Promise<string | undefined> {
 
 /**
  * Open the feedback sheet. `closeFirst` closes whatever sheet the button was in, then waits for it to
- * animate away so the screenshot shows the page underneath.
+ * animate away so the screenshot shows the page underneath. Without it, everything stays open and the
+ * screenshot shows it as is; `menu` names what was open.
  */
-export async function openFeedback(closeFirst?: () => void) {
-  closeFirst?.();
-  if (closeFirst) await new Promise((r) => setTimeout(r, 450));
-  const page = useStore.getState().tab;
-  const shot = await takeScreenshot();
-  draft = { shot, page, at: Date.now() };
-  emit();
+export async function openFeedback({ closeFirst, menu }: { closeFirst?: () => void; menu?: string } = {}) {
+  if (opening || draft) return;
+  opening = true;
+  try {
+    closeFirst?.();
+    if (closeFirst) await new Promise((r) => setTimeout(r, 450));
+    const page = useStore.getState().tab;
+    const shot = await takeScreenshot();
+    draft = { shot, page, menu, at: Date.now() };
+    emit();
+  } finally {
+    opening = false;
+  }
 }
 
 // ---------------- the report ----------------
@@ -189,11 +199,11 @@ const when = (t: number) => new Date(t).toLocaleString('en-US', { month: 'short'
 const lines = (l: LogLine[]) => l.map((x) => `${when(x.t)}  ${x.kind === 'page' ? '' : `[${x.kind}] `}${x.msg}`).join('\n');
 
 export type FeedbackKind = 'bug' | 'idea' | 'other';
-export async function sendFeedback(o: { kind: FeedbackKind; text: string; shot?: string; page: string; at: number; includeData: boolean }) {
+export async function sendFeedback(o: { kind: FeedbackKind; text: string; shot?: string; page: string; menu?: string; at: number; includeData: boolean }) {
   if (!TOKEN) throw new Error('Feedback isn’t set up in this build.');
   const id = `${new Date(o.at).toISOString().slice(0, 19).replace(/[:T]/g, '-')}-${Math.random().toString(36).slice(2, 6)}`;
   const dev = await device();
-  const report = { id, kind: o.kind, text: o.text, page: o.page, at: new Date(o.at).toISOString(), device: dev, errors: log.errors, actions: log.actions, state: o.includeData ? snapshot() : undefined };
+  const report = { id, kind: o.kind, text: o.text, page: o.page, menu: o.menu, at: new Date(o.at).toISOString(), device: dev, errors: log.errors, actions: log.actions, state: o.includeData ? snapshot() : undefined };
 
   if (o.shot) await gh(`contents/shots/${id}.jpg`, 'PUT', { message: `Screenshot ${id}`, content: o.shot });
   await gh(`contents/reports/${id}.json`, 'PUT', { message: `Report ${id}`, content: b64(JSON.stringify(report, null, 1)) });
@@ -204,7 +214,7 @@ export async function sendFeedback(o: { kind: FeedbackKind; text: string; shot?:
   const body = [
     o.text || '_(no description)_',
     '',
-    `**Questlog ${dev.app}** · page \`${o.page}\` · ${when(o.at)} (${dev.timezone})`,
+    `**Questlog ${dev.app}** · page \`${o.page}\`${o.menu ? ` · menu “${o.menu}”` : ''} · ${when(o.at)} (${dev.timezone})`,
     devLine,
     '',
     o.shot ? `<img src="https://github.com/${REPO}/blob/main/shots/${id}.jpg?raw=true" width="320">` : '_No screenshot_',

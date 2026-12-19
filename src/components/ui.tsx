@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { openFeedback } from '../feedback';
 import { STAT_INFO } from '../game';
+import { haptic } from '../native';
 import type { StatKey } from '../types';
 
 export function useNow(ms = 1000) {
@@ -27,11 +29,30 @@ export function useBackHandler(active: boolean, handler: () => void) {
   }, [active]);
 }
 
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title?: string; children: ReactNode }) {
+/** 🐞 reports from inside a menu or popup: it stays open, so the screenshot shows it and nothing typed is lost */
+export function ReportButton({ floating, menu }: { floating?: boolean; menu?: string }) {
+  return (
+    <button
+      className={`report-btn ${floating ? 'floating' : ''}`}
+      aria-label="Report a bug or send an idea"
+      onClick={(e) => {
+        e.stopPropagation();
+        haptic.tap();
+        const popup = floating ? document.querySelector('.deed-timer-title, .celebrate-title')?.textContent?.trim() : undefined;
+        openFeedback({ menu: menu ?? popup ?? 'untitled menu' });
+      }}
+    >
+      🐞
+    </button>
+  );
+}
+
+export function Sheet({ open, onClose, title, noReport, children }: { open: boolean; onClose: () => void; title?: string; noReport?: boolean; children: ReactNode }) {
   useBackHandler(open, onClose);
   if (!open) return null;
   return (
     <div className="sheet-backdrop" onClick={onClose}>
+      {!noReport && <ReportButton menu={title} />}
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
         {title && <h2 className="sheet-title">{title}</h2>}

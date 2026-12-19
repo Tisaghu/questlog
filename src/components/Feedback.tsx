@@ -2,13 +2,25 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { haptic } from '../native';
 import { closeFeedback, diagCounts, feedbackReady, openFeedback, sendFeedback, useFeedbackDraft, type FeedbackKind } from '../feedback';
-import { Chips, Sheet } from './ui';
+import { Chips, ReportButton, Sheet } from './ui';
 
-/** mounted once in App: shows the feedback sheet whenever openFeedback() has been called */
+/**
+ * mounted once in App: shows the feedback sheet whenever openFeedback() has been called, above everything
+ * else, plus the 🐞 button for full-screen popups (sheets carry their own; CSS shows this one only over a popup)
+ */
 export function FeedbackHost() {
   const draft = useFeedbackDraft();
-  if (!draft) return null;
-  return createPortal(<FeedbackSheet key={draft.at} />, document.body);
+  return createPortal(
+    <>
+      <ReportButton floating />
+      {draft && (
+        <div className="feedback-layer">
+          <FeedbackSheet key={draft.at} />
+        </div>
+      )}
+    </>,
+    document.body,
+  );
 }
 
 function FeedbackSheet() {
@@ -23,7 +35,7 @@ function FeedbackSheet() {
   const send = async () => {
     setState({ k: 'sending' });
     try {
-      const n = await sendFeedback({ kind, text: text.trim(), shot: withShot ? draft.shot : undefined, page: draft.page, at: draft.at, includeData: withData });
+      const n = await sendFeedback({ kind, text: text.trim(), shot: withShot ? draft.shot : undefined, page: draft.page, menu: draft.menu, at: draft.at, includeData: withData });
       haptic.good();
       setState({ k: 'sent', n });
     } catch (e) {
@@ -34,7 +46,7 @@ function FeedbackSheet() {
 
   if (state.k === 'sent')
     return (
-      <Sheet open onClose={closeFeedback} title="✅ Sent, thank you!">
+      <Sheet open noReport onClose={closeFeedback} title="✅ Sent, thank you!">
         <p className="muted">Report #{state.n} is in. It has everything needed to look into it.</p>
         <button className="btn big primary" onClick={closeFeedback}>
           Done
@@ -43,7 +55,7 @@ function FeedbackSheet() {
     );
 
   return (
-    <Sheet open onClose={closeFeedback} title="🐞 Send feedback">
+    <Sheet open noReport onClose={closeFeedback} title="🐞 Send feedback">
       <Chips
         options={[
           { value: 'bug', label: '🐞 Something’s wrong' },
@@ -66,7 +78,7 @@ function FeedbackSheet() {
           <img src={`data:image/jpeg;base64,${draft.shot}`} alt="Screenshot" className={withShot ? '' : 'off'} />
           <span className="grow">
             <input type="checkbox" checked={withShot} onChange={(e) => setWithShot(e.target.checked)} /> Include this screenshot
-            <span className="small muted block">of the {draft.page} page</span>
+            <span className="small muted block">{draft.menu ? `of “${draft.menu}” on the ${draft.page} page` : `of the ${draft.page} page`}</span>
           </span>
         </label>
       ) : (
@@ -94,7 +106,7 @@ function FeedbackSheet() {
 /** a Settings row: closes the settings sheet so the screenshot shows the page behind it */
 export function FeedbackRow({ onClose }: { onClose: () => void }) {
   return (
-    <button className="btn feedback-row" onClick={() => (haptic.tap(), openFeedback(onClose))}>
+    <button className="btn feedback-row" onClick={() => (haptic.tap(), openFeedback({ closeFirst: onClose }))}>
       🐞 Report a bug or send an idea
     </button>
   );
