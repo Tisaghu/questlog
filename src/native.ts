@@ -277,6 +277,18 @@ export function syncTimerNotification() {
 
 // ---------------- launch actions (shortcuts, notification buttons) ----------------
 function handleAction(d: { action?: string; activityId?: string; route?: string; id?: string }) {
+  const id = d.id ?? d.activityId;
+  // a break timer the PC started may not be in the app yet
+  if (id?.startsWith('pc') && ['break', 'cancelbreak', 'extendbreak'].includes(d.action ?? d.route ?? '') && !useStore.getState().breaks.some((b) => b.id === id)) {
+    import('./pclink')
+      .then((p) => p.takePcBreaks())
+      .finally(() => runAction(d));
+    return;
+  }
+  runAction(d);
+}
+
+function runAction(d: { action?: string; activityId?: string; route?: string; id?: string }) {
   const s = useStore.getState();
   switch (d.action ?? d.route) {
     case 'stop':
@@ -292,7 +304,7 @@ function handleAction(d: { action?: string; activityId?: string; route?: string;
         const id = d.id ?? d.activityId;
         if (id) {
           s.fireDueBreaks();
-          if (s.breaks.some((b) => b.id === id)) s.setBreakPrompt(id);
+          if (useStore.getState().breaks.some((b) => b.id === id)) s.setBreakPrompt(id);
         }
       }
       break;
@@ -354,7 +366,7 @@ export async function initNative() {
       useStore.getState().processReports();
       useStore.getState().processWorld();
       import('./usage').then((u) => (u.syncAppUsage(), u.autoStopTimers(), u.configureWatcher()));
-      import('./pclink').then((p) => p.syncPcQuietly());
+      import('./pclink').then((p) => (p.syncPcQuietly(), p.rewatchPc(), p.takePcBreaks()));
       import('./update').then((u) => u.checkForUpdate());
       useStore.getState().fireDueBreaks();
       lastTimerSig = '';
@@ -385,7 +397,7 @@ export async function initNative() {
   syncTimerNotification();
   scheduleSync();
   syncBreakAlarms();
-  import('./pclink').then((p) => p.syncPcQuietly());
+  import('./pclink').then((p) => (p.initPcBreaks(), p.syncPcQuietly(), p.takePcBreaks()));
   import('./usage').then((u) => {
     u.syncAppUsage();
     u.autoStopTimers();

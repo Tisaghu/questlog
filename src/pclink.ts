@@ -1,5 +1,5 @@
 // Computer and game time from the Questlog PC helper (pc-helper/), fetched over home Wi-Fi and logged automatically.
-import { registerPlugin } from '@capacitor/core';
+import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { useEffect, useSyncExternalStore } from 'react';
 import { isNative } from './native';
 import { useStore } from './store';
@@ -7,6 +7,11 @@ import { DAY, MIN, fmtTime } from './time';
 
 interface PcLinkPlugin {
   fetch(o: { code: string; from: string; host?: string }): Promise<{ host: string; json: string }>;
+  /** keep listening for the PC on home Wi-Fi; an empty code stops it */
+  watch(o: { code: string; host: string }): Promise<void>;
+  setBreakState(o: { usual: number; ends: string }): Promise<void>;
+  takeBreaks(): Promise<{ json: string }>;
+  addListener(event: 'pcBreak', cb: () => void): Promise<PluginListenerHandle>;
 }
 const Native = registerPlugin<PcLinkPlugin>('PcLink');
 
@@ -51,6 +56,59 @@ export async function linkPc(typed: string, gameId?: string, computerId?: string
   const { host, report } = await ask(code, now);
   useStore.setState({ pcLink: { code, host, pc: report.pc, cursor: now, lastOk: now, gameId, computerId } });
   return report;
+}
+
+// ---------------- break timers started from the PC ----------------
+/** the phone listens for the PC (PcWatchService) while linked; it tells the PC whether a break timer is running */
+export function initPcBreaks() {
+  if (!isNative) return;
+  let sig = '';
+  const tell = () => {
+    const s = useStore.getState();
+    const ends = Math.max(0, ...s.breaks.filter((b) => !b.fired).map((b) => b.endsAt));
+    const next = `${s.lastBreakMin} ${ends}`;
+    if (next === sig) return;
+    sig = next;
+    Native.setBreakState({ usual: s.lastBreakMin, ends: String(ends) }).catch(() => {});
+  };
+  const watch = () => {
+    const l = useStore.getState().pcLink;
+    Native.watch({ code: l?.code ?? '', host: l?.host ?? '' }).catch(() => {});
+  };
+  Native.addListener('pcBreak', () => void takePcBreaks());
+  useStore.subscribe((s, prev) => {
+    if (s.breaks !== prev.breaks || s.lastBreakMin !== prev.lastBreakMin) tell();
+    if (s.pcLink?.code !== prev.pcLink?.code || s.pcLink?.host !== prev.pcLink?.host) watch();
+  });
+  tell();
+  watch();
+}
+
+/** on open and resume too: Android may have stopped the listener */
+export const rewatchPc = () => {
+  const l = useStore.getState().pcLink;
+  if (isNative && l) Native.watch({ code: l.code, host: l.host }).catch(() => {});
+};
+
+/** adopt break timers the PC started while the app was closed (their alarms are already set) */
+export async function takePcBreaks() {
+  if (!isNative) return;
+  let list: { id: string; startedAt: number; endsAt: number; min: number }[] = [];
+  try {
+    list = JSON.parse((await Native.takeBreaks()).json);
+  } catch {
+    return;
+  }
+  const s = useStore.getState();
+  const add = list.filter((b) => !s.breaks.some((x) => x.id === b.id));
+  if (!add.length) return;
+  useStore.setState((st) => ({
+    breaks: [...st.breaks, ...add.map((b) => ({ id: b.id, startedAt: b.startedAt, endsAt: b.endsAt, durationMin: b.min }))],
+    lastBreakMin: add[add.length - 1].min,
+  }));
+  const last = add[add.length - 1];
+  s.toast(`🖥️ Break timer started from your PC: ${last.min} min, rings at ${fmtTime(last.endsAt)}`, 'info');
+  useStore.getState().fireDueBreaks();
 }
 
 let busy: Promise<PcReport | null> | null = null;

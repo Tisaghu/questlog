@@ -287,12 +287,16 @@ public class TimerNotificationPlugin extends Plugin {
     }
 
     private PendingIntent activityIntent(int requestCode, String action, String activityId) {
-        Intent i = new Intent(getContext(), MainActivity.class);
+        return activityIntent(getContext(), requestCode, action, activityId);
+    }
+
+    static PendingIntent activityIntent(android.content.Context ctx, int requestCode, String action, String activityId) {
+        Intent i = new Intent(ctx, MainActivity.class);
         i.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         i.setAction("questlog." + action + "." + (activityId == null ? "" : activityId));
         i.putExtra(EXTRA_ACTION, action);
         if (activityId != null) i.putExtra(EXTRA_ACTIVITY, activityId);
-        return PendingIntent.getActivity(getContext(), requestCode, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        return PendingIntent.getActivity(ctx, requestCode, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     private Notification build(int nid, String id, String title, String text, long start, int color) {
@@ -388,6 +392,33 @@ public class TimerNotificationPlugin extends Plugin {
     private static final int BREAK_BASE = 900000;
     private static final int BREAK_RANGE = 40000;
 
+    static int countdownId(String breakId) {
+        return BREAK_BASE + Math.abs(breakId.hashCode() % BREAK_RANGE);
+    }
+
+    static Notification countdown(android.content.Context ctx, String id, long endsAt, String title, String text) {
+        int nid = countdownId(id);
+        return new NotificationCompat.Builder(ctx, CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_quest)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setWhen(endsAt)
+                .setShowWhen(true)
+                .setUsesChronometer(true)
+                .setChronometerCountDown(true)
+                .setTimeoutAfter(Math.max(1000, endsAt - System.currentTimeMillis()))
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setSilent(true)
+                .setColor(0xFFF59E0B)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+                .setContentIntent(activityIntent(ctx, nid, "track", null))
+                .addAction(0, "✕ Cancel", activityIntent(ctx, nid + BREAK_RANGE, "cancelbreak", id))
+                .addAction(0, "+5 min", activityIntent(ctx, nid + 2 * BREAK_RANGE, "extendbreak", id))
+                .build();
+    }
+
     /** {breaks: [{id, endsAt, title, text}]}: silent countdown notification per running break timer, with Cancel / +5 min */
     @PluginMethod
     public void updateBreakCountdowns(PluginCall call) {
@@ -397,27 +428,9 @@ public class TimerNotificationPlugin extends Plugin {
         try {
             for (JSONObject b : list.<JSONObject>toList()) {
                 String id = b.getString("id");
-                int nid = BREAK_BASE + Math.abs(id.hashCode() % BREAK_RANGE);
+                int nid = countdownId(id);
                 keep.add(nid);
-                Notification n = new NotificationCompat.Builder(getContext(), CHANNEL)
-                        .setSmallIcon(R.drawable.ic_stat_quest)
-                        .setContentTitle(b.optString("title", "⏰ Good-thing timer"))
-                        .setContentText(b.optString("text", "Counting down"))
-                        .setWhen(b.getLong("endsAt"))
-                        .setShowWhen(true)
-                        .setUsesChronometer(true)
-                        .setChronometerCountDown(true)
-                        .setTimeoutAfter(Math.max(1000, b.getLong("endsAt") - System.currentTimeMillis()))
-                        .setOngoing(true)
-                        .setOnlyAlertOnce(true)
-                        .setSilent(true)
-                        .setColor(0xFFF59E0B)
-                        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                        .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-                        .setContentIntent(activityIntent(nid, "track", null))
-                        .addAction(0, "✕ Cancel", activityIntent(nid + BREAK_RANGE, "cancelbreak", id))
-                        .addAction(0, "+5 min", activityIntent(nid + 2 * BREAK_RANGE, "extendbreak", id))
-                        .build();
+                Notification n = countdown(getContext(), id, b.getLong("endsAt"), b.optString("title", "⏰ Good-thing timer"), b.optString("text", "Counting down"));
                 try {
                     nmc.notify(nid, n);
                 } catch (SecurityException ignored) {

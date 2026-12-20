@@ -93,7 +93,8 @@ one or two taps for anything I do daily.
   suggestion from my list (10 push-ups, drink water, eat something, stretch, step outside…).
 - Logging the good deed gives XP and counts toward stats. "Snooze" and "repeat again" buttons.
 - My good-deeds list is editable from the break card, the Time's up screen, the Log-a-deed sheet, and
-  Settings: emoji, name, and a − / + rep count (or no count). The suggested deed on the Time's up screen
+  Settings. The editor opens as a plain list; tapping a deed opens a form (name, count, timer, icon) and nothing
+  changes until Save. Closing with unsaved changes asks first. The suggested deed on the Time's up screen
   has a stepper for doing a different amount this one time. Default list uses 10 push-ups / 10 squats.
 - **Pictures:** deeds, habits and activities choose from every emoji (about 1,900), grouped and searchable by
   everyday words ("floss", "chess"); newer ones a phone can't draw are hidden. An emoji typed into the search
@@ -160,13 +161,14 @@ one or two taps for anything I do daily.
   These came from an old bug where timestamps reached the native side as Long and were ignored.
 
 
-## Computer & game tracking (pc-helper/, pclink.ts, components/PcLink.tsx, PcLinkPlugin.java)
+## Computer & game tracking (pc-helper/, pclink.ts, components/PcLink.tsx, PcLinkPlugin.java, PcNet.java, PcWatchService.java)
 - **PC helper:** `QuestlogPC.exe`, a Windows tray program. Build with `pc-helper/build.ps1` (runs its tests first; `-Install` also installs and starts it). Data is in `%LOCALAPPDATA%\QuestlogPC`, kept 30 days.
 - **Games** are programs in a game store's folder or on the list Windows keeps of games it has recognised (GameConfigStore). The tray menu can correct the last program used. Everything else counts as computer time, and which program it was is never stored.
 - **Only real use counts:** a session ends at the last input after 5 idle minutes (10 in a game, where controllers count as input), and right away on lock or sleep. A playing video counts as use for up to an hour without input. Alt-tabs under 2 minutes don't split a session, so a switch is recorded after 2 minutes (30 seconds from the desktop into a game, at once when the game was closed), backdated; a game shows as current right away.
 - **Tray icon:** the app's sword by the clock (Sword.cs): grey = not counting, purple = computer, green = game. Pointing at it says what is being counted. Windows 11 hides new icons, so it brings itself out once (`IsPromoted`); hiding it later is respected. A small silent pop-up (Popup.cs, can be turned off in the menu) says when it starts, switches or stops; it never takes focus, and works during borderless full-screen games. The code window closes with a message once a phone links.
 - **Link:** the phone finds the PC by broadcast on port 48653 and proves it knows the 12-letter code (HMAC over random numbers from both sides). Replies are AES encrypted. Not HTTP, so web pages can't reach it.
 - **Live line:** the Timers page shows what the PC is being used for now and for how long, refreshed every 20 s while that page is open.
+- **Break timer reminders (Reminders.cs, PcWatchService.java):** while the phone is on home Wi-Fi, a foreground service with a silent, minimum-importance "Linked to your PC" notification listens on port 48654. The PC learns the phone's address from its verified requests (`phone=` in config.txt) and asks it (`Link.Ask`: the phone sends a random value, the PC sends "<random> <command> <mac>", the phone answers encrypted) for `status` or `break:N`. If no break timer is running, a pop-up with buttons (usual length, 30 or 60 min, Not now) appears when a game starts, after 10 min on the PC, then every 30; 10 min after a running timer rings; 5 min away starts it over. It takes clicks without taking focus. The tray menu can start one too and turn reminders off. The phone arms the same alarms as the app (same nids) and a countdown, and the app adopts the break (`takePcBreaks`) at once if it is running, or when it next opens or a break notification is tapped. Off Wi-Fi, or on a Wi-Fi whose router differs from the one the PC was found on, the service stops and a PendingIntent network callback starts it again (through an exact alarm if Android refuses a start from the background); it also starts on boot and after updates.
 - **Logging:** on open and resume the phone fetches finished sessions since `pcLink.cursor` and logs them through `addAutoSessions` with `pc: true`. Time covered by any timer or manual entry is skipped. Good timers set to stop at time sinks also stop when a PC session starts. Settings chooses which activities games and computer time go to.
 
 ## Time-sink allowance
@@ -222,7 +224,7 @@ Handling or snoozing a break cancels its alarms and notifications.
 
 ## Timed deeds
 - Each deed has an optional countdown timer (Deed.timer, seconds, 5 s to 3 h), set in the New deed
-  sheet or with the ⏱ button in the deed list editor: Off, 30s/1m/2m/5m/10m/15m, or custom min + sec.
+  sheet or in a deed's edit form: Off, 30s/1m/2m/5m/10m/15m, or custom min + sec.
   Timed deeds get a ⏱ badge. Writing a time in the name ("stretch for 2 min"; parseDuration in
   deeds.ts) only pre-fills the timer when adding; existing deeds were converted once (store v6).
   Durations in the name are not counted as reps.
@@ -302,8 +304,13 @@ Typing a quest shows a 4-chip difficulty row (Trivial / Easy / Medium / Hard, wi
   - Rarities run Common → Legendary. Rarity multiplies stats ×1–1.8 and adds 0–4 random affixes.
   - Drops roll on quests, habits, deeds and tracked good time: about 3% + 0.1% per base XP, boosted by loot find. A pity drop comes every 25 actions.
   - Monster kills and loot fire once per task and once per habit-day. A deed undo takes them back.
-  - Bosses drop their legendary as a gear instance. The Armory sells Common gear only.
+  - Bosses drop their legendary as a gear instance, always in its own slot (store v7 moved older misplaced ones). The Armory sells Common gear only.
   - The bag holds 60; past that, drops auto-salvage.
+  - **Upgrade notice**: when a spare piece has more stats than the one worn, the Gear page shows a green banner and the
+    Gear icon a number. Compare shows old and new side by side, with Equip, Equip all, and Keep mine (locks the worn
+    piece, so that slot is no longer suggested).
+  - **Clean up** (in the bag) lists spares no stronger than what's worn, ticked for salvage. Set pieces (including boss
+    sets) and uniques start unticked; worn, locked and loadout pieces are never listed.
 - **Upgrades**: each + costs gold and shards (💎 from salvaging) and gives +10% stats and +8% affix strength. Items can be locked against salvage.
 - **Class sets**: rare+ drops have a 30% chance to be set pieces, with 2/4/6-piece bonuses:
   - Warlord's Regalia

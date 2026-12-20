@@ -19,8 +19,8 @@ namespace QuestlogPC
 {
     class Config
     {
-        public string Code;
-        public bool Paused, First, Shown, Quiet;
+        public string Code, Phone = "";
+        public bool Paused, First, Shown, Quiet, Remind = true;
         /// <summary>your corrections: program path -> is it a game</summary>
         public readonly Dictionary<string, bool> Apps = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         readonly string path;
@@ -39,6 +39,8 @@ namespace QuestlogPC
                     else if (k == "paused") Paused = v == "1";
                     else if (k == "shown") Shown = v == "1";
                     else if (k == "quiet") Quiet = v == "1";
+                    else if (k == "remind") Remind = v == "1";
+                    else if (k == "phone") Phone = v;
                     else if (k == "game") Apps[v] = true;
                     else if (k == "notgame") Apps[v] = false;
                 }
@@ -50,7 +52,7 @@ namespace QuestlogPC
 
         public void Save()
         {
-            List<string> l = new List<string> { "code=" + Code, "paused=" + (Paused ? "1" : "0"), "shown=" + (Shown ? "1" : "0"), "quiet=" + (Quiet ? "1" : "0") };
+            List<string> l = new List<string> { "code=" + Code, "paused=" + (Paused ? "1" : "0"), "shown=" + (Shown ? "1" : "0"), "quiet=" + (Quiet ? "1" : "0"), "remind=" + (Remind ? "1" : "0"), "phone=" + Phone };
             foreach (KeyValuePair<string, bool> a in Apps) l.Add((a.Value ? "game=" : "notgame=") + a.Key);
             File.WriteAllLines(path, l.ToArray(), new UTF8Encoding(false));
         }
@@ -80,6 +82,16 @@ namespace QuestlogPC
             using_ = Sword.Icon(Color.FromArgb(139, 70, 250), Color.FromArgb(100, 35, 205)),
             playing = Sword.Icon(Color.FromArgb(34, 197, 94), Color.FromArgb(18, 130, 60));
         uint gamePid;
+        /// <summary>runs replies from the phone on this thread</summary>
+        readonly Control ui = new Control();
+        /// <summary>where a phone with the right code last came from (set on a network thread)</summary>
+        volatile string phoneSeen;
+        readonly Reminders rem = new Reminders();
+        bool asking;
+        /// <summary>what the phone said last: its usual break length, and when its break timer rings (0 = none)</summary>
+        int usual = 15;
+        long breakEnds;
+        static readonly Color Amber = Color.FromArgb(245, 158, 11);
 
         static long Now() { return (long)(DateTime.UtcNow - Epoch).TotalMilliseconds; }
 
@@ -87,7 +99,8 @@ namespace QuestlogPC
         {
             cfg = new Config(dir);
             tracker = new Tracker(dir);
-            try { new Link(bind, port, delegate { return cfg.Code; }, Report).Start(); }
+            IntPtr made = ui.Handle; // so BeginInvoke works
+            try { new Link(bind, port, delegate { return cfg.Code; }, Report) { PhoneSeen = delegate(IPAddress a) { phoneSeen = a.ToString(); } }.Start(); }
             catch (Exception e) { linkError = e.Message; }
 
             SystemEvents.SessionSwitch += delegate(object o, SessionSwitchEventArgs e)
@@ -108,7 +121,7 @@ namespace QuestlogPC
             icon.ContextMenuStrip.Opening += delegate { BuildMenu(icon.ContextMenuStrip.Items); };
             icon.DoubleClick += delegate { ShowPair(); };
             icon.Visible = true;
-            timer.Tick += delegate { ShowStatus(); };
+            timer.Tick += delegate { ShowStatus(); RemindTick(); };
             if (cfg.First)
             {
                 SetStartup(true);
@@ -174,6 +187,75 @@ namespace QuestlogPC
             return d;
         }
 
+        // ---------------- break timer reminders ----------------
+        static string At(long ms) { return Epoch.AddMilliseconds(ms).ToLocalTime().ToShortTimeString(); }
+
+        void RemindTick()
+        {
+            string seen = phoneSeen;
+            if (seen != null && seen != cfg.Phone) { cfg.Phone = seen; cfg.Save(); }
+            if (!cfg.Remind || cfg.Paused || asking) return;
+            // what the start/stop pop-ups settled on, so a window that only flashes by doesn't count
+            string key = said, game = key.StartsWith("game:") ? key.Substring(5) : null;
+            long now = Now();
+            if (!rem.Due(now, key != "", game)) return;
+            string started = rem.StartedGame;
+            asking = true;
+            AskPhone("status", delegate(Dictionary<string, object> r)
+            {
+                asking = false;
+                long t = Now();
+                if (r != null && breakEnds > t) { rem.BreakRunning(t, breakEnds); return; }
+                rem.Shown(t);
+                // the phone couldn't be asked: remind anyway, the buttons say so if it still can't be reached
+                string what = started != null ? "Starting " + started : (game != null ? "Playing " + game : "On the computer") + " for " + Dur(t - rem.ActiveSince);
+                int alt = usual == 30 ? 60 : 30;
+                using (Icon big = (Icon)(game != null ? playing : using_).Clone())
+                    Popup.Ask(big.ToBitmap(), Amber, "⏱ No break timer running", what + ". Set one on your phone?", new[] { usual + " min", alt + " min", "Not now" }, delegate(int i)
+                    {
+                        if (i == 0) StartBreak(usual);
+                        else if (i == 1) StartBreak(alt);
+                    });
+            });
+        }
+
+        void StartBreak(int min)
+        {
+            AskPhone("break:" + min, delegate(Dictionary<string, object> r)
+            {
+                using (Icon big = (Icon)using_.Clone())
+                {
+                    if (r == null) { Popup.Say(big.ToBitmap(), Color.Gray, "Couldn’t reach your phone", "Open Questlog on it, then try again"); return; }
+                    rem.BreakRunning(Now(), breakEnds);
+                    Popup.Say(big.ToBitmap(), Amber, "⏱ Break timer set on your phone", min + " min, rings at " + At(breakEnds));
+                }
+            });
+        }
+
+        /// <summary>asks the phone on another thread; done gets its answer on this one, or null if it couldn't be reached</summary>
+        void AskPhone(string cmd, Action<Dictionary<string, object>> done)
+        {
+            string ip = cfg.Phone, code = cfg.Code;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                Dictionary<string, object> r = null;
+                // a sleeping phone can take a moment to answer, so try twice
+                for (int i = 0; i < 2 && r == null && !string.IsNullOrEmpty(ip); i++)
+                    try { r = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(Link.Ask(IPAddress.Parse(ip), Link.PhonePort, code, cmd)); }
+                    catch { Thread.Sleep(500); }
+                ui.BeginInvoke((Action)delegate
+                {
+                    if (r != null)
+                    {
+                        object u, e;
+                        if (r.TryGetValue("usual", out u)) usual = Math.Max(1, Convert.ToInt32(u));
+                        if (r.TryGetValue("ends", out e)) breakEnds = Convert.ToInt64(e);
+                    }
+                    done(r);
+                });
+            });
+        }
+
         // ---------------- tray menu ----------------
         static string Dur(long ms)
         {
@@ -229,7 +311,7 @@ namespace QuestlogPC
             said = key;
             if (was != null) ended = was.End - was.Start < Tracker.Min ? "" : (was.Kind == "game" ? was.Name : "Computer time") + " ended, " + Dur(was.End - was.Start);
             was = c;
-            if (cfg.Quiet) return;
+            if (cfg.Quiet || Popup.Asking) return;
             bool game = c != null && c.Kind == "game";
             Color edge = c == null ? Color.Gray : game ? Color.FromArgb(34, 197, 94) : Color.FromArgb(139, 70, 250);
             using (Icon big = c == null ? (Icon)idle.Clone() : game ? (Icon)playing.Clone() : (Icon)using_.Clone())
@@ -288,6 +370,17 @@ namespace QuestlogPC
                 bool isGame = IsGame(app);
                 items.Add(Toggle("“" + Games.NameOf(app) + "” is a game", isGame, delegate { cfg.Apps[app] = !isGame; cfg.Save(); }));
             }
+            ToolStripMenuItem brk = new ToolStripMenuItem(breakEnds > Now() ? "Break timer on your phone rings at " + At(breakEnds) : "Start a break timer on your phone");
+            List<int> mins = new List<int> { usual };
+            foreach (int m in new[] { 15, 30, 45, 60 }) if (!mins.Contains(m)) mins.Add(m);
+            foreach (int m in mins)
+            {
+                int n = m;
+                brk.DropDownItems.Add(n + " min" + (n == usual ? " (usual)" : ""), null, delegate { StartBreak(n); });
+            }
+            items.Add(brk);
+            items.Add(Toggle("Remind me to set a break timer", cfg.Remind, delegate { cfg.Remind = !cfg.Remind; cfg.Save(); }));
+            items.Add(new ToolStripSeparator());
             items.Add("Link a phone…", null, delegate { ShowPair(); });
             items.Add(Toggle("Pause tracking", cfg.Paused, delegate
             {

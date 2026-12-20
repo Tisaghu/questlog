@@ -7,7 +7,7 @@ import { addDays, fmtClock, fmtTime, startOfDay } from '../time';
 import { titleFor, xpToNext } from '../game';
 import { Bar, useNow } from './ui';
 import { RewardsSheet, TopActions, useRewards } from './Hub';
-import { useCodexAlerts } from './Gear';
+import { useCodexAlerts, useGearUpgrades } from './Gear';
 import { useHomeAlerts } from './Home';
 import { useWorldAlerts } from './World';
 import { UpdateCard } from './Updates';
@@ -49,11 +49,12 @@ export function useAppOrder(): App[] {
 export function useAppBadges(): { count: Partial<Record<PageTab, number>>; isNew: (t: PageTab) => boolean } {
   const statPoints = useStore((s) => s.hero.statPoints);
   const codex = useCodexAlerts();
+  const ups = useGearUpgrades();
   const world = useWorldAlerts();
   const home = useHomeAlerts();
   const overdue = useStore((s) => s.tasks.filter((t) => !t.done && !t.parentId && t.due !== undefined && t.due < Date.now()).length);
   const seen = useStore((s) => s.settings.seen) ?? OLD_PAGES;
-  return { count: { hero: statPoints, gear: codex, town: world, home, tasks: overdue }, isNew: (t) => !seen.includes(t) };
+  return { count: { hero: statPoints, gear: codex + ups, town: world, home, tasks: overdue }, isNew: (t) => !seen.includes(t) };
 }
 
 function Icon({ app, badge, fresh, size = 60 }: { app: App; badge?: number; fresh?: boolean; size?: number }) {

@@ -3,6 +3,7 @@ package com.questlog.app;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
@@ -52,6 +53,48 @@ final class PcClient {
         } finally {
             s.close();
         }
+    }
+
+    interface Handler {
+        /** a verified command from the PC ("status", "break:15") -> the JSON answer */
+        String run(String cmd) throws Exception;
+    }
+
+    /**
+     * The other direction, for the phone's listener (PcWatchService): the PC connects and asks for something.
+     * The phone sends a random value, the PC answers "<its random> <command> <mac>", and the phone sends back the
+     * encrypted answer with its own mac. Both randoms go into every mac, so a recorded exchange can't be replayed.
+     */
+    static void serve(InputStream in, OutputStream out, String code, Handler h) throws Exception {
+        byte[] rnd = new byte[16];
+        new SecureRandom().nextBytes(rnd);
+        String mine = hex(rnd);
+        out.write((mine + "\n").getBytes(StandardCharsets.US_ASCII));
+        out.flush();
+        String[] p = readLine(in).split(" ");
+        if (p.length != 3 || p[1].length() > 40) {
+            out.write("NO\n".getBytes(StandardCharsets.US_ASCII));
+            return;
+        }
+        byte[] want = mac(code, "cmd " + mine + " " + p[0] + " " + p[1]).getBytes(StandardCharsets.US_ASCII);
+        if (!MessageDigest.isEqual(want, p[2].getBytes(StandardCharsets.US_ASCII))) {
+            out.write("NO\n".getBytes(StandardCharsets.US_ASCII));
+            return;
+        }
+        String body = encrypt(code, h.run(p[1]));
+        out.write((body + " " + mac(code, "reply " + mine + " " + p[0] + " " + body) + "\n").getBytes(StandardCharsets.US_ASCII));
+        out.flush();
+    }
+
+    private static String encrypt(String code, String text) throws GeneralSecurityException {
+        byte[] iv = new byte[16];
+        new SecureRandom().nextBytes(iv);
+        Cipher c = Cipher.getInstance("AES/CBC/PKCS5Padding");
+        c.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key("aes", code), "AES"), new IvParameterSpec(iv));
+        byte[] body = c.doFinal(text.getBytes(StandardCharsets.UTF_8));
+        byte[] all = Arrays.copyOf(iv, 16 + body.length);
+        System.arraycopy(body, 0, all, 16, body.length);
+        return hex(all);
     }
 
     private static byte[] key(String use, String code) throws GeneralSecurityException {

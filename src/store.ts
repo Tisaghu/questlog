@@ -9,7 +9,7 @@ import { armorTotal, bonusesFor, stat } from './effects';
 import { RARITIES, RARITY, MAX_PLUS, rollAffixes, rollFixedAffixes, salvageValue, upgradeCost, type GearInst, type Rarity } from './gear';
 import { BONUS_ROLL, MARKS, RARE_PITY, SIGNATURE_REPEAT, dungeonTable, lootById, markCost, markZone, pickLoot, rareChance, storyTable, tableKey, type BossLoot } from './bossloot';
 import { BONUS_GEMS, GEM_MAXQ, MAX_SOCKETS, STAT_GEM, actionGemChance, combineCost, gemEmoji, gemId, gemName, parseGem, rollGemQuality } from './gems';
-import { INVENTORY_CAP, PITY, dropChance, dungeonLootTier, repLootTier, makeBossLoot, migrateGear, rollDrop, storyLootTier, tierForLevel } from './loot';
+import { INVENTORY_CAP, PITY, dropChance, dungeonLootTier, fixLegendarySlots, repLootTier, makeBossLoot, migrateGear, rollDrop, storyLootTier, tierForLevel } from './loot';
 import { BOSS_TALES } from './chronicle';
 import { ELITE_CHANCE, REROLL_COST, eliteName, killsFor, makeBoard, type AdventureDef } from './adventures';
 import { RESPEC_COST, specsFor, spentIn, spentTotal, talentById, talentPoints } from './talents';
@@ -20,7 +20,7 @@ import type {
 } from './types';
 import {
   ACHIEVEMENTS, AchCtx, ASCEND_LEVEL, BOSSES, DEED_XP, DEFAULT_DEEDS, DIFFICULTY_XP, HABIT_XP, MAX_LEVEL, MILESTONES_H, NOTE_XP,
-  BODY_MSG, bodyStage, heroPower, POTION, SUBTASK_XP, TRAIN, TRAIN_PER_POINT, bossAt, guessStat, critChance, gearScore, instItem, isClearUpgrade, itemPower, placeFor, foundKeys, itemById, legendaryItem, maxHp,
+  BODY_MSG, bodyStage, equipSlotsOf, heroPower, POTION, SUBTASK_XP, TRAIN, TRAIN_PER_POINT, bossAt, guessStat, critChance, gearScore, instItem, isClearUpgrade, itemPower, placeFor, foundKeys, itemById, legendaryItem, maxHp,
   monthlyGoal, titleFor, totalStats, weeklyGoal, xpToNext,
 } from './game';
 import { DAY, HOUR, MIN, addDays, dayKey, keyToDate, fmtDate, fmtDur, fmtTime, minutesByDay, minutesIn, startOfDay, startOfMonth, startOfWeek, uid } from './time';
@@ -2573,7 +2573,8 @@ export const useStore = create<State>()(
           hero.gold = Math.max(0, hero.gold - (log.gold ?? 0));
           if (log.kills && hero.adventure) hero.adventure.kills = Math.max(0, hero.adventure.kills - log.kills);
           for (const sw of [...(log.swaps ?? [])].reverse()) {
-            if (sw.prev) hero.equipped[sw.slot] = sw.prev;
+            const prev = hero.inventory?.find((g) => g.uid === sw.prev);
+            if (prev && equipSlotsOf(prev.slot).includes(sw.slot)) hero.equipped[sw.slot] = prev.uid;
             else delete hero.equipped[sw.slot];
           }
           if (log.loot && !Object.values(hero.equipped).includes(log.loot)) {
@@ -2978,13 +2979,13 @@ export const useStore = create<State>()(
           d.events.unshift(...reports);
           commit(d, patch);
         },
-        importData: (data) => set({ ...initialData(), ...data, hero: migrateGear({ ...initialData().hero, ...data.hero }) }),
+        importData: (data) => set({ ...initialData(), ...data, hero: fixLegendarySlots(migrateGear({ ...initialData().hero, ...data.hero }), data.gearLocks) }),
         resetAll: () => set({ ...initialData() }),
       };
     },
     {
       name: 'questlog-v1',
-      version: 6,
+      version: 7,
       migrate: (persisted, version) => {
         const st = persisted as Partial<Data>;
         // v2: auto-tracked apps get a start time (older builds read the phone's whole history by mistake)
@@ -2998,6 +2999,8 @@ export const useStore = create<State>()(
         if (version < 5 && st.hero) st.hero = { ...st.hero, found: [...new Set((st.hero.inventory ?? []).flatMap(foundKeys))] };
         // v6: a deed's timer becomes its own setting instead of being read from its name
         if (version < 6 && st.deeds) st.deeds = st.deeds.map((d) => (d.timer === undefined ? { ...d, timer: parseDuration(d.text) } : d));
+        // v7: boss legendaries that dropped into a random slot go to their own
+        if (version < 7 && st.hero) st.hero = fixLegendarySlots(st.hero, st.gearLocks);
         // v1: default squats 15 -> 10
         if (version < 1 && st.deeds) st.deeds = st.deeds.map((d) => (d.text === '15 squats' ? { ...d, text: '10 squats' } : d));
         return st as State;

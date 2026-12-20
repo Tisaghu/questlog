@@ -3,7 +3,9 @@ import { useStore } from '../store';
 import type { Deed } from '../types';
 import { fmtDuration, parseDeed, parseDuration } from '../deeds';
 import { uid } from '../time';
-import { EmojiButton, EmojiPick } from './EmojiPicker';
+import { haptic } from '../native';
+import { EmojiPick } from './EmojiPicker';
+import { Top } from './Pickers';
 import { Sheet } from './ui';
 
 const compose = (count: number | null, name: string) => (count ? `${count} ${name.trim()}` : name.trim());
@@ -53,90 +55,29 @@ export function TimerPicker({ value, onChange }: { value?: number; onChange: (se
   );
 }
 
-function DeedRow({ d, onChange, onDelete }: { d: Deed; onChange: (d: Deed) => void; onDelete: () => void }) {
-  const p = parseDeed(d.text);
-  // local draft: saving trims the text, so typing straight into the saved value would eat spaces
-  const [name, setName] = useState(p.unit);
-  const [focused, setFocused] = useState(false);
-  const [timing, setTiming] = useState(false);
-  const shown = focused ? name : p.unit;
-  const raw = (count: number | null, n: string) => (count ? `${count} ${n.replace(/^\s+/, '')}` : n.replace(/^\s+/, ''));
-  return (
-    <div className="deed-edit-row">
-      <EmojiButton value={d.emoji} onChange={(emoji) => onChange({ ...d, emoji })} />
-      <div className="grow deed-edit-main">
-        <input
-          value={shown}
-          onFocus={() => (setName(p.unit), setFocused(true))}
-          onBlur={() => {
-            setFocused(false);
-            if (name.trim()) onChange({ ...d, text: compose(p.counted ? p.count : null, name) });
-          }}
-          onChange={(e) => {
-            setName(e.target.value);
-            if (e.target.value.trim()) onChange({ ...d, text: raw(p.counted ? p.count : null, e.target.value) });
-          }}
-        />
-        <div className="row gap wrap">
-          {p.counted ? (
-            <>
-              <Stepper value={p.count} step={p.count >= 20 ? 5 : 1} onChange={(n) => onChange({ ...d, text: compose(n, p.unit) })} />
-              <button className="btn tiny ghost" onClick={() => onChange({ ...d, text: p.unit })}>
-                no count
-              </button>
-            </>
-          ) : (
-            <button className="btn tiny ghost" onClick={() => onChange({ ...d, text: compose(10, p.unit) })}>
-              + count reps
-            </button>
-          )}
-          <button className={`btn tiny ${d.timer ? '' : 'ghost'}`} onClick={() => setTiming(!timing)}>
-            ⏱ {d.timer ? fmtDuration(d.timer) : 'add timer'}
-          </button>
-        </div>
-        {timing && <TimerPicker value={d.timer} onChange={(t) => onChange({ ...d, timer: t })} />}
-      </div>
-      <button className="btn tiny ghost" onClick={onDelete} aria-label={`Delete ${d.text}`}>
-        ✕
-      </button>
-    </div>
-  );
-}
-
-/** inline editor for the "do one good thing" list */
+/** the deeds as a plain list; nothing changes until you open one, edit it and save */
 export function DeedListEditor() {
   const deeds = useStore((s) => s.deeds);
-  const saveDeeds = useStore((s) => s.saveDeeds);
-  const [emoji, setEmoji] = useState('✨');
-  const [count, setCount] = useState('');
-  const [name, setName] = useState('');
-  const add = () => {
-    if (!name.trim()) return;
-    const text = compose(Number(count) || null, name);
-    saveDeeds([...deeds, { id: uid(), emoji: emoji || '✨', text, timer: parseDuration(text) }]);
-    setName('');
-    setCount('');
-    setEmoji('✨');
-  };
+  const [open, setOpen] = useState<Deed | 'new' | null>(null);
   return (
     <div className="deed-editor">
+      <div className="small muted">Tap a deed to edit it.</div>
       {deeds.map((d) => (
-        <DeedRow
-          key={d.id}
-          d={d}
-          onChange={(nd) => saveDeeds(deeds.map((x) => (x.id === d.id ? nd : x)))}
-          onDelete={() => confirm(`Delete “${d.text}” from your deeds?\n\nTimes you already logged are kept.`) && saveDeeds(deeds.filter((x) => x.id !== d.id))}
-        />
-      ))}
-      <div className="deed-add">
-        <EmojiButton value={emoji} onChange={setEmoji} />
-        <input style={{ width: 64 }} type="number" inputMode="numeric" placeholder="#" value={count} onChange={(e) => setCount(e.target.value)} />
-        <input className="grow" placeholder="e.g. lunges" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
-        <button className="btn primary" disabled={!name.trim()} onClick={add}>
-          Add
+        <button key={d.id} className="deed-row" onClick={() => (haptic.tap(), setOpen(d))}>
+          <span className="deed-row-emoji">{d.emoji}</span>
+          <span className="grow">{d.text}</span>
+          {!!d.timer && <span className="small muted">⏱ {fmtDuration(d.timer)}</span>}
+          <span className="muted">›</span>
         </button>
-      </div>
-      <div className="small muted">Put a number (like 10) to count reps. Leave it blank to count how many times you did it. Tap ⏱ on a deed to give it a countdown.</div>
+      ))}
+      <button className="btn" onClick={() => setOpen('new')}>
+        ＋ New deed
+      </button>
+      {open && (
+        <Top>
+          <DeedSheet deed={open === 'new' ? undefined : open} onClose={() => setOpen(null)} />
+        </Top>
+      )}
     </div>
   );
 }
@@ -154,30 +95,42 @@ export function DeedEditorSheet({ onClose }: { onClose: () => void }) {
 
 const QUICK_EMOJI = ['✨', '💧', '🧹', '💪', '🧘', '🚶', '🍎', '📚', '🌱', '😴', '🦷', '🧺', '🍳', '📞', '🎸', '🧠'];
 
-/** quick "add one new good thing" form (the full list editor stays behind the Edit button) */
-export function AddDeedSheet({ onClose }: { onClose: () => void }) {
+/** form for a new deed, or for one existing deed when `deed` is given; nothing is kept until Add / Save */
+export function DeedSheet({ deed, onClose }: { deed?: Deed; onClose: () => void }) {
   const deeds = useStore((s) => s.deeds);
   const saveDeeds = useStore((s) => s.saveDeeds);
   const toast = useStore((s) => s.toast);
-  const [emoji, setEmoji] = useState('✨');
-  const [count, setCount] = useState('');
-  const [name, setName] = useState('');
+  const was = deed && parseDeed(deed.text);
+  const [emoji, setEmoji] = useState(deed?.emoji ?? '✨');
+  const [count, setCount] = useState(was?.counted ? String(was.count) : '');
+  const [name, setName] = useState(was?.unit ?? '');
   // the timer follows a time written in the name ("stretch for 2 min") until it's set by hand
-  const [timerSet, setTimerSet] = useState<{ v: number | undefined } | null>(null);
+  const [timerSet, setTimerSet] = useState<{ v: number | undefined } | null>(deed ? { v: deed.timer } : null);
   const text = compose(Number(count) || null, name);
   const timer = timerSet ? timerSet.v : parseDuration(text);
   const p = name.trim() ? parseDeed(text) : null;
-  const add = () => {
+  const changed = !!deed && (emoji !== deed.emoji || text !== compose(was!.counted ? was!.count : null, was!.unit) || timer !== deed.timer);
+  const save = () => {
     if (!name.trim()) return;
-    saveDeeds([...deeds, { id: uid(), emoji: emoji || '✨', text, timer }]);
-    toast(`${emoji || '✨'} Added “${text}”`);
+    if (deed) {
+      if (changed) saveDeeds(deeds.map((x) => (x.id === deed.id ? { ...x, emoji, text, timer } : x)));
+    } else saveDeeds([...deeds, { id: uid(), emoji: emoji || '✨', text, timer }]);
+    if (!deed || changed) toast(`${emoji || '✨'} ${deed ? 'Saved' : 'Added'} “${text}”`);
+    onClose();
+  };
+  const close = () => {
+    if (!changed || confirm('Close without saving your changes?')) onClose();
+  };
+  const remove = () => {
+    if (!deed || !confirm(`Delete “${deed.text}” from your deeds?\n\nTimes you already logged are kept.`)) return;
+    saveDeeds(deeds.filter((x) => x.id !== deed.id));
     onClose();
   };
   return (
-    <Sheet open onClose={onClose} title="✨ New deed">
+    <Sheet open onClose={close} title={deed ? '✏️ Edit deed' : '✨ New deed'}>
       <div className="add-deed">
         <label className="small muted">What is it?</label>
-        <input autoFocus className="big-input" placeholder="e.g. lunges, floss, call a friend" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+        <input autoFocus={!deed} className="big-input" placeholder="e.g. lunges, floss, call a friend" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
         <label className="small muted">How many each time? (optional)</label>
         <input type="number" inputMode="numeric" placeholder="Leave blank to just count times" value={count} onChange={(e) => setCount(e.target.value)} />
         <label className="small muted">Countdown timer (optional)</label>
@@ -199,9 +152,14 @@ export function AddDeedSheet({ onClose }: { onClose: () => void }) {
             </div>
           </div>
         )}
-        <button className="btn big primary" disabled={!name.trim()} onClick={add}>
-          Add
+        <button className="btn big primary" disabled={!name.trim()} onClick={save}>
+          {deed ? 'Save' : 'Add'}
         </button>
+        {deed && (
+          <button className="btn ghost danger-text" onClick={remove}>
+            Delete deed
+          </button>
+        )}
       </div>
     </Sheet>
   );

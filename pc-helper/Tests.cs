@@ -124,6 +124,56 @@ static class Tests
         Is("Wallpaper Engine isn't a game", Games.IsGame(@"C:\Steam\steamapps\common\wallpaper_engine\ui32.exe", win), false);
         Is("Epic's launcher isn't a game", Games.IsGame(@"C:\Program Files\Epic Games\Launcher\Portal\EpicGamesLauncher.exe", win), false);
         Is("a browser isn't a game", Games.IsGame(@"C:\Program Files\Google\Chrome\Application\chrome.exe", win), false);
+        Reminders();
         return bad;
+    }
+
+    /// <summary>runs the reminder rules over minutes of use; returns the minutes it asked the phone at</summary>
+    static string Remind(Reminders r, ref long at, double mins, bool inUse, string game, long breakEnds)
+    {
+        List<string> l = new List<string>();
+        for (long end = at + (long)(mins * M); at < end; at += 2 * S)
+            if (r.Due(at, inUse, game))
+            {
+                l.Add(((at - T0) / M).ToString());
+                if (breakEnds > at) r.BreakRunning(at, breakEnds); else r.Shown(at);
+            }
+        return string.Join(" ", l.ToArray());
+    }
+
+    static void Reminders()
+    {
+        Reminders r = new Reminders();
+        long at = T0;
+        Is("on the computer: after 10 min, then every 30", Remind(r, ref at, 75, true, null, 0), "10 40 70");
+
+        r = new Reminders();
+        at = T0;
+        Is("a game starting asks at once", Remind(r, ref at, 12, true, "REPO", 0), "0");
+        Is("and then every 30", Remind(r, ref at, 20, true, "REPO", 0), "30");
+
+        r = new Reminders();
+        at = T0;
+        string got = Remind(r, ref at, 3, true, null, 0) + "|" + Remind(r, ref at, 1, true, "REPO", 0);
+        Is("starting a game after a few minutes on the PC", got, "|3");
+
+        r = new Reminders();
+        at = T0;
+        got = Remind(r, ref at, 10.1, true, null, 0) + "|" + Remind(r, ref at, 2, true, "PEAK", 0);
+        Is("no second reminder for a game started just after one", got, "10|");
+
+        r = new Reminders();
+        at = T0;
+        Is("a break timer running: nothing until 10 min after it rings", Remind(r, ref at, 60, true, null, T0 + 25 * M), "10 35");
+
+        r = new Reminders();
+        at = T0;
+        got = Remind(r, ref at, 8, true, null, 0) + "|" + Remind(r, ref at, 6, false, null, 0) + "|" + Remind(r, ref at, 12, true, null, 0);
+        Is("time away starts it over", got, "||24");
+
+        r = new Reminders();
+        at = T0;
+        got = Remind(r, ref at, 8, true, null, 0) + "|" + Remind(r, ref at, 2, false, null, 0) + "|" + Remind(r, ref at, 2, true, null, 0);
+        Is("a short pause doesn't", got, "||10");
     }
 }

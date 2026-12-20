@@ -3,8 +3,8 @@ import { ChestArt } from '../art/ChestArt';
 import { useState } from 'react';
 import { useStore } from '../store';
 import type { EquipSlot, Hero, Slot } from '../types';
-import { BOSSES, EQUIP_SLOTS, bossAt, gearColor, gearScore, instItem, itemPower, itemSlotOf, legendaryItem, lookItem, looksFor, slotsFor, wornFor, type Item } from '../game';
-import { MAX_PLUS, RARITIES, RARITY, SETS, affixText, implicitOf, salvageValue, setById, upgradeCost, weaponKind, type GearInst, type GearSet, type Rarity } from '../gear';
+import { BOSSES, EQUIP_SLOTS, bossAt, gearColor, gearScore, instItem, itemPower, itemSlotOf, legendaryItem, lookItem, looksFor, outgrownGear, slotsFor, upgradesFor, wornFor, type Item } from '../game';
+import { MAX_PLUS, RARITIES, RARITY, SETS, affixText, implicitOf, salvageValue, setById, upgradeCost, weaponKind, type GearInst, type GearSet } from '../gear';
 import { UNIQUES, UNIQUE_COLOR, uniqueById, uniquesIn } from '../uniques';
 import { CHESTS } from '../bounties';
 import { ZONES } from '../world';
@@ -12,6 +12,7 @@ import { SET_PAGE_NEED, codexClaimable, codexGoals, codexSets, codexTotal, legsF
 import { haptic } from '../native';
 import { Avatar } from '../art/Avatar';
 import { Bar, Chips, Sheet } from './ui';
+import { Top } from './Pickers';
 import { BonusSummary } from './Progression';
 import { SocketRow, LootTableSheet } from './Loot';
 import { bossSetName, bossSetSteps, wornSets } from '../bosssets';
@@ -61,6 +62,9 @@ const wornSlotOf = (h: Hero, uid: string) => (Object.keys(h.equipped) as EquipSl
 
 export const useCodexAlerts = () => useStore((s) => codexClaimable(s.hero).length);
 
+/** how many slots have something stronger waiting in the bag */
+export const useGearUpgrades = () => useStore((s) => upgradesFor(s.hero, s.gearLocks).length);
+
 /** sets you're wearing pieces of, with how many */
 function activeSets(h: Hero): [GearSet, number][] {
   const counts = new Map<string, number>();
@@ -78,6 +82,9 @@ export function EquipmentCard({ onArmory }: { onArmory: () => void }) {
   const [detail, setDetail] = useState<string | null>(() => (import.meta.env.DEV && location.hash.includes('item') ? (useStore.getState().hero.inventory?.find((g) => g.gems?.some(Boolean))?.uid ?? null) : null));
   const [sheet, setSheet] = useState<'loadouts' | 'looks' | 'codex' | null>(() => (import.meta.env.DEV ? ((location.hash.match(/gear=(\w+)/)?.[1] as 'codex') ?? null) : null));
   const claim = useCodexAlerts();
+  const locks = useStore((s) => s.gearLocks) ?? NONE;
+  const ups = upgradesFor(hero, locks);
+  const [comparing, setComparing] = useState(() => import.meta.env.DEV && location.hash.includes('upgrades'));
   const inv = hero.inventory ?? [];
   const newCount = inv.filter((g) => g.at && Date.now() - g.at < 86400_000 && !Object.values(hero.equipped).includes(g.uid)).length;
   const sets = activeSets(hero);
@@ -95,13 +102,24 @@ export function EquipmentCard({ onArmory }: { onArmory: () => void }) {
           </button>
         </div>
       </div>
+      {ups.length > 0 && (
+        <button className="upgrade-bar" onClick={() => (haptic.tap(), setComparing(true))}>
+          <span className="grow">
+            <b>
+              ▲ {ups.length} upgrade{ups.length > 1 ? 's' : ''} in your bag
+            </b>
+            <span className="small muted">Stronger than what you're wearing</span>
+          </span>
+          <span className="btn tiny primary">Compare</span>
+        </button>
+      )}
       <div className="equip-grid">
         {EQUIP_SLOTS.map((s) => {
           const g = inv.find((x) => x.uid === hero.equipped[s]);
           const it = g && instItem(g, hero.cls);
           const lab = slotLabel(s, hero.cls);
           const slot = itemSlotOf(s);
-          const better = inv.some((x) => x.slot === slot && !Object.values(hero.equipped).includes(x.uid) && itemPower(instItem(x, hero.cls)) > itemPower(it));
+          const better = ups.some((x) => x.at === s);
           return (
             <button
               key={s}
@@ -155,11 +173,158 @@ export function EquipmentCard({ onArmory }: { onArmory: () => void }) {
       ))}
       <BonusSummary />
       {bag && <BagSheet initial={bag} onClose={() => setBag(null)} onPick={setDetail} />}
+      {comparing && <UpgradesSheet onClose={() => setComparing(false)} />}
       {detail && <ItemSheet uid={detail} onClose={() => setDetail(null)} />}
       {sheet === 'loadouts' && <LoadoutsSheet onClose={() => setSheet(null)} />}
       {sheet === 'looks' && <LooksSheet onClose={() => setSheet(null)} />}
       {sheet === 'codex' && <CodexSheet onClose={() => setSheet(null)} />}
     </div>
+  );
+}
+
+// =============== UPGRADES & CLEAN UP ===============
+function GearPic({ g, size = 42 }: { g: GearInst; size?: number }) {
+  const cls = useStore((s) => s.hero.cls);
+  return (
+    <span className="gear-ico" style={{ borderColor: gearColor(g) }}>
+      <GearIcon it={instItem(g, cls)} cls={cls} rim={gearColor(g)} size={size} fallback={g.uq ? uniqueById(g.uq)!.icon : slotsFor(cls).find((x) => x.slot === g.slot)!.icon} />
+    </span>
+  );
+}
+/** the set a piece belongs to: a class or zone set, or a boss's set */
+const setNameOf = (g: GearInst) => {
+  if (g.set) return setById(g.set)?.name;
+  const l = bdLoot(g.bd);
+  return l && l.from.kind !== 'rep' ? bossSetName(keyOfLoot(l.id)) : undefined;
+};
+
+function CompareSide({ g, label }: { g?: GearInst; label: string }) {
+  const hero = useStore((s) => s.hero);
+  const u = uniqueById(g?.uq);
+  const set = g && setNameOf(g);
+  const implicit = g && g.slot === 'weapon' && g.leg === undefined && !u ? implicitOf(g, hero.cls) : undefined;
+  return (
+    <div className="cmp-side">
+      <span className="small muted">{label}</span>
+      {g ? (
+        <>
+          <GearPic g={g} />
+          <b style={{ color: gearColor(g) }}>{instItem(g, hero.cls).name}</b>
+          <span className="item-stats small">{statStr(instItem(g, hero.cls))}</span>
+          {[...(implicit ? [implicit] : []), ...(u?.fx ?? []), ...g.affixes].map((a, i) => (
+            <span key={i} className="small muted">
+              {affixText(a, g.plus)}
+            </span>
+          ))}
+          {set && <span className="small muted">🧩 {set}</span>}
+        </>
+      ) : (
+        <span className="muted">Nothing</span>
+      )}
+    </div>
+  );
+}
+
+/** old and new side by side for every slot with something stronger in the bag */
+function UpgradesSheet({ onClose }: { onClose: () => void }) {
+  const hero = useStore((s) => s.hero);
+  const locks = useStore((s) => s.gearLocks) ?? NONE;
+  const { equip, toggleLock } = useStore.getState();
+  const ups = upgradesFor(hero, locks);
+  return (
+    <Sheet open onClose={onClose} title="▲ Upgrades in your bag">
+      {ups.length === 0 && <p className="muted">All done. You're wearing the strongest gear you have.</p>}
+      {ups.map(({ at, cur, next }) => (
+        <div key={at} className="cmp">
+          <div className="row between">
+            <b>{slotLabel(at, hero.cls).name}</b>
+            <span className="good">▲{itemPower(instItem(next, hero.cls)) - itemPower(cur && instItem(cur, hero.cls))} stats</span>
+          </div>
+          <div className="cmp-pair">
+            <CompareSide g={cur} label="Wearing" />
+            <CompareSide g={next} label="In your bag" />
+          </div>
+          <div className="row gap">
+            {cur && (
+              <button className="btn tiny ghost" onClick={() => (haptic.tap(), toggleLock(cur.uid))}>
+                🔒 Keep mine
+              </button>
+            )}
+            <button className="btn tiny primary grow" onClick={() => (equip(at, next.uid), haptic.good())}>
+              Equip
+            </button>
+          </div>
+        </div>
+      ))}
+      {ups.length > 0 && <p className="small muted">🔒 Keep mine locks what you're wearing, so nothing is suggested for that slot until you unlock it. Gems move to the new piece.</p>}
+      {ups.length > 1 && (
+        <button className="btn big primary" onClick={() => (ups.forEach((x) => equip(x.at, x.next.uid)), haptic.good(), onClose())}>
+          Equip all {ups.length}
+        </button>
+      )}
+      {ups.length === 0 && (
+        <button className="btn big primary" onClick={onClose}>
+          Done
+        </button>
+      )}
+    </Sheet>
+  );
+}
+
+/** pick which outgrown pieces to turn into shards; set pieces and uniques start unticked */
+function CleanUpSheet({ onClose }: { onClose: () => void }) {
+  const hero = useStore((s) => s.hero);
+  const locks = useStore((s) => s.gearLocks) ?? NONE;
+  const list = outgrownGear(hero, locks);
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(list.filter((g) => !g.uq && !setNameOf(g)).map((g) => g.uid)));
+  const chosen = list.filter((g) => picked.has(g.uid));
+  const shards = chosen.reduce((a, g) => a + salvageValue(g), 0);
+  const all = chosen.length === list.length;
+  const toggle = (uid: string) => {
+    const n = new Set(picked);
+    if (!n.delete(uid)) n.add(uid);
+    setPicked(n);
+    haptic.tap();
+  };
+  return (
+    <Sheet open onClose={onClose} title="🧹 Clean up">
+      <p className="small muted">
+        These are no stronger than what you're wearing. Ticked pieces become 💎 shards, which pay for ⚒️ upgrades on the gear you keep. Set pieces and uniques start unticked.
+      </p>
+      <div className="row between">
+        <span className="small muted">
+          {chosen.length} of {list.length} ticked
+        </span>
+        <button className="btn tiny ghost" onClick={() => setPicked(new Set(all ? [] : list.map((g) => g.uid)))}>
+          {all ? 'Untick all' : 'Tick all'}
+        </button>
+      </div>
+      <div className="shop-list">
+        {list.map((g) => {
+          const on = picked.has(g.uid);
+          const it = instItem(g, hero.cls);
+          const set = setNameOf(g);
+          return (
+            <button key={g.uid} role="checkbox" aria-checked={on} className={`shop-item gear-row clean-row ${on ? 'on' : ''}`} style={{ ['--rc' as string]: gearColor(g) }} onClick={() => toggle(g.uid)}>
+              <span className="tick">{on ? '✓' : ''}</span>
+              <GearPic g={g} />
+              <span className="grow">
+                <b style={{ color: gearColor(g) }}>{it.name}</b>
+                <span className="small muted">
+                  {statStr(it)}
+                  {g.uq ? ' · ★ Unique' : set ? ` · 🧩 ${set}` : ''}
+                </span>
+              </span>
+              <span className="small">{salvageValue(g)} 💎</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="small muted">🔒 Locked gear and pieces saved in a loadout aren't listed. Gems go back to your pouch.</p>
+      <button className="btn big primary clean-go" disabled={!chosen.length} onClick={() => (useStore.getState().salvageGear(chosen.map((g) => g.uid)), haptic.good(), onClose())}>
+        {chosen.length ? `♻️ Salvage ${chosen.length} for ${shards} 💎` : 'Nothing ticked'}
+      </button>
+    </Sheet>
   );
 }
 
@@ -173,9 +338,8 @@ function BagSheet({ initial, onClose, onPick }: { initial: Slot | 'all'; onClose
   const items = (hero.inventory ?? [])
     .filter((g) => slot === 'all' || g.slot === slot)
     .sort((a, b) => Number(eq.has(b.uid)) - Number(eq.has(a.uid)) || Number(!!b.uq) - Number(!!a.uq) || RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity) || b.tier + b.plus - (a.tier + a.plus));
-  const junk = (r: Rarity) => (hero.inventory ?? []).filter((g) => !eq.has(g.uid) && !locks.includes(g.uid) && !g.uq && !g.set && RARITIES.indexOf(g.rarity) <= RARITIES.indexOf(r)).map((g) => g.uid);
-  const junkC = junk('common');
-  const junkU = junk('uncommon');
+  const outgrown = outgrownGear(hero, locks).length;
+  const [cleaning, setCleaning] = useState(() => import.meta.env.DEV && location.hash.includes('cleanup'));
   // duplicates: pieces with the same name (same slot, material, weapon type, set/unique/legendary)
   const dupKey = (g: GearInst) => `${g.slot}|${g.tier}|${g.slot === 'weapon' ? (g.wk ?? 0) : 0}|${g.set ?? ''}|${g.uq ?? ''}|${g.leg ?? ''}|${g.bd ?? ''}`;
   const groups = new Map<string, GearInst[]>();
@@ -192,6 +356,16 @@ function BagSheet({ initial, onClose, onPick }: { initial: Slot | 'all'; onClose
   return (
     <Sheet open onClose={onClose} title={`🎒 Bag (${hero.inventory?.length ?? 0}/60)`}>
       <Chips options={[{ value: 'all' as Slot | 'all', label: 'All' }, ...slotsFor(hero.cls).map((s) => ({ value: s.slot as Slot | 'all', label: s.icon }))]} value={slot} onChange={setSlot} />
+      {outgrown > 0 && (
+        <div className="dup-bar">
+          <span className="small">
+            🧹 {outgrown} spare piece{outgrown > 1 ? 's are' : ' is'} no stronger than what you wear
+          </span>
+          <button className="btn tiny primary" onClick={() => (haptic.tap(), setCleaning(true))}>
+            Clean up
+          </button>
+        </div>
+      )}
       {extras.length > 0 && (
         <div className="dup-bar">
           <span className="small">
@@ -262,21 +436,14 @@ function BagSheet({ initial, onClose, onPick }: { initial: Slot | 'all'; onClose
           </>
         );
       })()}
-      <div className="row gap wrap">
-        {junkC.length > 0 && (
-          <button className="btn tiny ghost" onClick={() => confirm(`Salvage ${junkC.length} unused common item(s)?`) && salvageGear(junkC)}>
-            ♻️ Salvage commons ({junkC.length})
-          </button>
-        )}
-        {junkU.length > junkC.length && (
-          <button className="btn tiny ghost" onClick={() => confirm(`Salvage ${junkU.length} unused common + uncommon item(s)?`) && salvageGear(junkU)}>
-            ♻️ Salvage commons + uncommons ({junkU.length})
-          </button>
-        )}
-      </div>
       <p className="small muted">
-        Clear upgrades are equipped for you automatically. When the bag is full, your weakest spare item is salvaged to make room. Worn, 🔒 locked, set and unique items are never bulk-salvaged.
+        Clear upgrades are equipped for you automatically. When the bag is full, your weakest spare item is salvaged to make room. 🧹 Clean up never touches worn or 🔒 locked items.
       </p>
+      {cleaning && (
+        <Top>
+          <CleanUpSheet onClose={() => setCleaning(false)} />
+        </Top>
+      )}
     </Sheet>
   );
 }

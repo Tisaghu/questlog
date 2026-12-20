@@ -1,6 +1,6 @@
 // Random gear drops.
-import type { Hero, Slot } from './types';
-import { BOSSES, TIERS, itemById, legendaryItem } from './game';
+import type { EquipSlot, Hero, Slot } from './types';
+import { BOSSES, TIERS, bossAt, itemById, itemSlotOf, legendaryItem, upgradesFor } from './game';
 import { RARITIES, RARITY, WEAPON_KIND_COUNT, rollAffixes, rollFixedAffixes, rollRarity, setFor, zoneSet, type GearInst, type Rarity } from './gear';
 import type { BossLoot } from './bossloot';
 import { rollSockets } from './gems';
@@ -41,7 +41,8 @@ export function rollDrop(h: Hero, opts: { floor?: Rarity; luck?: number; leg?: n
     const u = pickUnique(h, rnd, opts.zone);
     return { uid: uid(), slot: u.slot, tier: top, rarity: 'legendary', plus: 0, affixes: [], uq: u.id, at: Date.now(), gems: sockets(4, rnd) };
   }
-  const slot = SLOT_LIST[Math.floor(rnd() * SLOT_LIST.length)];
+  // a boss legendary is always its own kind of gear
+  const slot = opts.leg !== undefined ? bossAt(opts.leg).drop.slot : SLOT_LIST[Math.floor(rnd() * SLOT_LIST.length)];
   // sets: rare+ drops can belong to your class set or your current zone's set
   let set: string | undefined;
   if (opts.leg === undefined && RARITIES.indexOf(rarity) >= 2) {
@@ -103,6 +104,26 @@ export function makeBossLoot(def: BossLoot, tier: number, rnd = Math.random): Ge
 /** chance an action with this base XP drops gear */
 export function dropChance(baseXp: number, lootPct: number) {
   return Math.min(0.35, (0.03 + baseXp * 0.001) * (1 + lootPct / 100));
+}
+
+/**
+ * Boss legendaries used to drop into a random slot (a shield worn as a helmet). Give each its real slot, take it off
+ * where it doesn't belong, then fill the slots this touched with the strongest pieces in the bag.
+ */
+export function fixLegendarySlots(h: Hero, locks: string[] = []): Hero {
+  const wrong = new Map((h.inventory ?? []).filter((g) => g.leg !== undefined && g.slot !== bossAt(g.leg).drop.slot).map((g) => [g.uid, bossAt(g.leg!).drop.slot]));
+  if (!wrong.size) return h;
+  const fits = (eq: Hero['equipped']) => Object.fromEntries(Object.entries(eq).filter(([s, u]) => !u || !wrong.has(u) || wrong.get(u) === itemSlotOf(s as EquipSlot))) as Hero['equipped'];
+  const touched = new Set<Slot>(wrong.values());
+  for (const [s, u] of Object.entries(h.equipped)) if (u && wrong.has(u)) touched.add(itemSlotOf(s as EquipSlot));
+  const out: Hero = {
+    ...h,
+    inventory: h.inventory!.map((g) => (wrong.has(g.uid) ? { ...g, slot: wrong.get(g.uid)!, wk: undefined } : g)),
+    equipped: fits(h.equipped),
+    loadouts: h.loadouts?.map((l) => ({ ...l, eq: fits(l.eq) })),
+  };
+  for (const { at, next } of upgradesFor(out, locks)) if (touched.has(itemSlotOf(at))) out.equipped[at] = next.uid;
+  return out;
 }
 
 /** convert old-style owned ids ("weapon:3", "leg:2") into gear instances; remaps equipped */

@@ -31,7 +31,7 @@ export function PcLinkBox() {
       {link ? (
         <>
           <div className="small muted">
-            Linked to {link.pc}. Last reached {fmtDateTime(link.lastOk)}. Questlog checks each time you open it on your home Wi-Fi.
+            Linked to {link.pc}. Last reached {fmtDateTime(link.lastOk)}. Questlog checks each time you open it on your home Wi-Fi. While you’re on it, your PC can remind you to set a break timer and start one here (that’s the silent “Linked to your PC” notification).
           </div>
           <Targets game={link.gameId} computer={link.computerId} onGame={(gameId) => set({ gameId })} onComputer={(computerId) => set({ computerId })} />
           <div className="row gap">

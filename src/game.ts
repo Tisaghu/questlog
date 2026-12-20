@@ -619,6 +619,37 @@ export function wornFor(h: Hero, slot: Slot, cls = h.cls): GearInst | undefined 
   if (worn.some((w) => !w)) return undefined;
   return worn.sort((a, b) => itemPower(instItem(a!, cls)) - itemPower(instItem(b!, cls)))[0];
 }
+export interface GearSwap { at: EquipSlot; cur?: GearInst; next: GearInst }
+/** stronger pieces waiting in the bag, best one per slot. Slots where the worn piece is locked are left alone. */
+export function upgradesFor(h: Hero, locks: string[] = []): GearSwap[] {
+  const inv = h.inventory ?? [];
+  const worn = new Set(Object.values(h.equipped));
+  const power = (g?: GearInst) => (g ? itemPower(instItem(g, h.cls)) : 0);
+  const out: GearSwap[] = [];
+  for (const slot of new Set(inv.map((g) => g.slot))) {
+    const spare = inv.filter((g) => g.slot === slot && !worn.has(g.uid)).sort((a, b) => power(b) - power(a) || gearScore(b, h.cls) - gearScore(a, h.cls));
+    // rings: the best spare goes against the weaker finger first
+    const places = equipSlotsOf(slot)
+      .map((at) => ({ at, cur: inv.find((g) => g.uid === h.equipped[at]) }))
+      .filter((x) => !x.cur || !locks.includes(x.cur.uid))
+      .sort((a, b) => power(a.cur) - power(b.cur));
+    places.forEach((x, i) => {
+      if (spare[i] && power(spare[i]) > power(x.cur)) out.push({ ...x, next: spare[i] });
+    });
+  }
+  return out.sort((a, b) => EQUIP_SLOTS.indexOf(a.at) - EQUIP_SLOTS.indexOf(b.at));
+}
+/** spare gear no stronger than what's worn in its slot; locked pieces and ones saved in a loadout are left out */
+export function outgrownGear(h: Hero, locks: string[] = []): GearInst[] {
+  const keep = new Set([...locks, ...Object.values(h.equipped), ...(h.loadouts ?? []).flatMap((l) => Object.values(l.eq))]);
+  return (h.inventory ?? [])
+    .filter((g) => {
+      if (keep.has(g.uid)) return false;
+      const cur = wornFor(h, g.slot);
+      return !!cur && itemPower(instItem(g, h.cls)) <= itemPower(instItem(cur, h.cls));
+    })
+    .sort((a, b) => gearScore(a, h.cls) - gearScore(b, h.cls));
+}
 /** where a piece would go when equipped: its slot, or for rings the free/weaker finger */
 export function placeFor(h: Hero, g: GearInst): EquipSlot {
   if (g.slot !== 'ring') return g.slot;

@@ -3,7 +3,7 @@ import { useStore } from '../store';
 import { haptic } from '../native';
 import { addDays, dayKey, fmtTime, startOfDay } from '../time';
 import { neglectBonus, parseDeed, tallyDeeds } from '../deeds';
-import { AddDeedSheet, DeedEditorSheet } from '../components/DeedEditor';
+import { DeedSheet, DeedEditorSheet } from '../components/DeedEditor';
 
 export function Good() {
   return (
@@ -128,7 +128,7 @@ function GoodGrid() {
         </button>
       </div>
       {editing && <DeedEditorSheet onClose={() => setEditing(false)} />}
-      {adding && <AddDeedSheet onClose={() => setAdding(false)} />}
+      {adding && <DeedSheet onClose={() => setAdding(false)} />}
     </div>
   );
 }

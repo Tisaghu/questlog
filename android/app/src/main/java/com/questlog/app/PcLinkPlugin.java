@@ -1,31 +1,27 @@
 package com.questlog.app;
 
-import android.content.Context;
-import android.net.ConnectivityManager;
-import android.net.Network;
-import android.net.NetworkCapabilities;
-
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-import java.net.DatagramPacket;
-import java.net.DatagramSocket;
-import java.net.InetAddress;
-import java.net.InterfaceAddress;
-import java.net.NetworkInterface;
-import java.net.Socket;
-import java.net.SocketTimeoutException;
-import java.nio.charset.StandardCharsets;
-import java.util.Collections;
-import java.util.LinkedHashSet;
-import java.util.Set;
-
-/** Finds the Questlog PC helper on the Wi-Fi and fetches the sessions it recorded. */
+/** Finds the Questlog PC helper on the Wi-Fi and fetches the sessions it recorded; runs the listener that lets the PC start break timers. */
 @CapacitorPlugin(name = "PcLink")
 public class PcLinkPlugin extends Plugin {
+    /** the app's plugin while it's open, so a break started from the PC shows up at once */
+    static volatile PcLinkPlugin live;
+
+    @Override
+    public void load() {
+        live = this;
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        if (live == this) live = null;
+        super.handleOnDestroy();
+    }
 
     /** {code, from (ms, as text), host?} -> {host, json}. Error codes: NOT_FOUND, WRONG_CODE, NO_WIFI */
     @PluginMethod
@@ -40,87 +36,51 @@ public class PcLinkPlugin extends Plugin {
             return;
         }
         new Thread(() -> {
-            Network wifi = wifi();
-            if (wifi == null) {
+            try {
+                PcNet.Result r = PcNet.fetch(getContext(), code, known, from);
+                JSObject o = new JSObject();
+                o.put("host", r.host);
+                o.put("json", r.json);
+                call.resolve(o);
+            } catch (PcNet.NoWifi e) {
                 call.reject("Not on Wi-Fi", "NO_WIFI");
-                return;
+            } catch (PcClient.WrongCode e) {
+                call.reject("Code not accepted", "WRONG_CODE");
+            } catch (PcNet.NotFound e) {
+                call.reject("PC not found", "NOT_FOUND");
             }
-            boolean wrong = false;
-            Set<String> tried = new LinkedHashSet<>();
-            // where it was last time first; if that fails its address may have changed, so look for it
-            for (int round = 0; round < 2; round++) {
-                Set<String> hosts = round == 0 ? (known.isEmpty() ? Collections.<String>emptySet() : Collections.singleton(known)) : discover(wifi);
-                for (String host : hosts) {
-                    if (!tried.add(host)) continue;
-                    try {
-                        Socket s = new Socket();
-                        bind(() -> wifi.bindSocket(s));
-                        String json = PcClient.fetch(s, host, PcClient.PORT, code, from);
-                        JSObject r = new JSObject();
-                        r.put("host", host);
-                        r.put("json", json);
-                        call.resolve(r);
-                        return;
-                    } catch (PcClient.WrongCode e) {
-                        wrong = true;
-                    } catch (Exception ignored) {
-                    }
-                }
-            }
-            if (wrong) call.reject("Code not accepted", "WRONG_CODE");
-            else call.reject("PC not found", "NOT_FOUND");
         }, "pc-link").start();
     }
 
-    private Network wifi() {
-        ConnectivityManager cm = (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
-        for (Network n : cm.getAllNetworks()) {
-            NetworkCapabilities c = cm.getNetworkCapabilities(n);
-            if (c != null && !c.hasTransport(NetworkCapabilities.TRANSPORT_VPN) && (c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))) return n;
-        }
-        return null;
+    /** {code, host}: keep listening for the PC while on home Wi-Fi (or stop, with no code) */
+    @PluginMethod
+    public void watch(PluginCall call) {
+        PcWatchService.link(getContext(), call.getString("code", ""), call.getString("host", ""));
+        call.resolve();
     }
 
-    private interface Bind {
-        void run() throws Exception;
-    }
-
-    /** a VPN on the phone may forbid going around it; then just try the normal way */
-    private static void bind(Bind b) {
+    /** {usual, ends: text ms}: what the PC is told when it asks whether a break timer is running */
+    @PluginMethod
+    public void setBreakState(PluginCall call) {
+        long ends;
         try {
-            b.run();
-        } catch (Exception ignored) {
+            ends = Long.parseLong(call.getString("ends", "0"));
+        } catch (NumberFormatException e) {
+            ends = 0;
         }
+        PcWatchService.setBreakState(getContext(), call.getInt("usual", 15), ends);
+        call.resolve();
     }
 
-    /** shout on the Wi-Fi and collect who answers */
-    private Set<String> discover(Network wifi) {
-        Set<String> found = new LinkedHashSet<>();
-        try (DatagramSocket s = new DatagramSocket()) {
-            bind(() -> wifi.bindSocket(s));
-            s.setBroadcast(true);
-            Set<InetAddress> to = new LinkedHashSet<>();
-            to.add(InetAddress.getByName("255.255.255.255"));
-            for (NetworkInterface nic : Collections.list(NetworkInterface.getNetworkInterfaces()))
-                if (nic.isUp() && !nic.isLoopback())
-                    for (InterfaceAddress a : nic.getInterfaceAddresses()) if (a.getBroadcast() != null) to.add(a.getBroadcast());
-            byte[] ask = "QUESTLOG-PC?".getBytes(StandardCharsets.US_ASCII);
-            s.setSoTimeout(700);
-            // Wi-Fi drops broadcasts now and then, so ask up to three times
-            for (int i = 0; i < 3 && found.isEmpty(); i++) {
-                for (InetAddress a : to) bind(() -> s.send(new DatagramPacket(ask, ask.length, a, PcClient.PORT)));
-                try {
-                    for (;;) {
-                        DatagramPacket p = new DatagramPacket(new byte[64], 64);
-                        s.receive(p);
-                        if (new String(p.getData(), 0, p.getLength(), StandardCharsets.US_ASCII).equals("QUESTLOG-PC!")) found.add(p.getAddress().getHostAddress());
-                    }
-                } catch (SocketTimeoutException done) {
-                    // nobody else
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return found;
+    /** -> {json: [{id, startedAt, endsAt, min}]}: break timers the PC started since the app last looked */
+    @PluginMethod
+    public void takeBreaks(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("json", PcWatchService.takeBreaks(getContext()));
+        call.resolve(r);
+    }
+
+    void breakStarted() {
+        notifyListeners("pcBreak", new JSObject());
     }
 }

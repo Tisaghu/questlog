@@ -384,8 +384,10 @@ main { padding: 0 12px; }
 
 /* ---------- deed editor ---------- */
 .deed-editor { display: flex; flex-direction: column; gap: 8px; }
-.deed-edit-row { display: flex; align-items: flex-start; gap: 8px; padding: 8px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
-.deed-edit-main { display: flex; flex-direction: column; gap: 6px; }
+.deed-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); text-align: left; }
+.deed-row:active { border-color: var(--accent); }
+.deed-row .grow { min-width: 0; overflow-wrap: anywhere; }
+.deed-row-emoji { font-size: 24px; }
 .timer-pick { display: flex; flex-direction: column; gap: 6px; }
 .timer-pick .chip { padding: 6px 11px; font-size: 13px; }
 .timer-custom { align-items: center; }
@@ -399,7 +401,6 @@ main { padding: 0 12px; }
 .emoji-grid button { height: 46px; font-size: 26px; line-height: 1; border-radius: 10px; border: 1px solid transparent; }
 .emoji-grid button:active { background: var(--card2); }
 .emoji-grid button.on { border-color: #a78bfa; background: #2a1f4a; }
-.deed-add { display: flex; gap: 6px; align-items: center; }
 .stepper { display: inline-flex; flex-shrink: 0; align-items: center; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg2); }
 .stepper button { width: 38px; height: 36px; font-size: 20px; font-weight: 700; background: var(--card2); }
 .stepper button:active { background: var(--accent); }
@@ -1109,3 +1110,16 @@ body:has(.celebrate-backdrop, .deed-timer) .report-btn.floating { display: grid;
 .h-bird { animation: h-bird 28s linear infinite; }
 @keyframes h-bird { 0% { transform: translate(-30px, 10px); } 50% { transform: translate(180px, -6px); } 100% { transform: translate(400px, 8px); } }
 @media (prefers-reduced-motion: reduce) { .h-smoke, .h-sway, .h-flag, .h-glint, .h-cart, .h-cloud, .h-bird { animation: none; } .h-smoke { opacity: 0.4; } }
+
+/* ---- gear upgrades & clean up ---- */
+.upgrade-bar { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; margin: 10px 0 8px; border-radius: 12px; text-align: left; background: #22c55e1a; border: 1px solid #22c55e66; }
+.upgrade-bar b { display: block; color: #4ade80; }
+.cmp { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.cmp-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cmp-side { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 8px; border-radius: 10px; background: var(--bg2); }
+.clean-row:not(.on) { opacity: 0.65; }
+.clean-row .grow { min-width: 0; }
+.clean-row .grow > * { display: block; }
+.tick { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 7px; border: 2px solid var(--muted); font-size: 14px; font-weight: 800; }
+.clean-row.on .tick { background: var(--accent); border-color: var(--accent); color: #fff; }
+.clean-go { position: sticky; bottom: 0; }
