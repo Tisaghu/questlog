@@ -251,7 +251,7 @@ function Lab() {
     return (
       <div className="row" style={{ flexWrap: 'wrap' }}>
         {(view.includes('-new') ? ['raven', 'lynx', 'moonhound', 'koi', 'kirin', 'levcalf'] : PET_ART_IDS).flatMap((id) =>
-          [0, 1, 2].map((st) => (
+          [0, 1, 2, 3].map((st) => (
             <div className="cell" key={id + st} style={{ width: size + 8 }}>
               <PetArt sp={id} stage={st} size={size} />
               <b>

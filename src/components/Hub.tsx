@@ -10,7 +10,7 @@ import { useTownAlerts } from './Town';
 import { useWorldAlerts } from './World';
 import { SettingsSheet } from '../screens/Hero';
 
-export type Reward = { key: string; icon: string; text: string; where: string; tab: Tab };
+export type Reward = { key: string; icon: string; text: string; where: string; tab: Tab; open?: string };
 
 /** everything that's ready to collect or spend, with where to find it */
 export function useRewards(): Reward[] {
@@ -22,7 +22,7 @@ export function useRewards(): Reward[] {
   const home = useHomeAlerts();
   const bounties = Math.max(0, world - chests - town);
   const out: Reward[] = [];
-  if (statPoints) out.push({ key: 'sp', icon: '✨', text: `${statPoints} stat point${statPoints > 1 ? 's' : ''} to spend`, where: 'Hero', tab: 'hero' });
+  if (statPoints) out.push({ key: 'sp', icon: '✨', text: `${statPoints} stat point${statPoints > 1 ? 's' : ''} to spend`, where: 'Hero', tab: 'hero', open: 'spend' });
   if (chests) out.push({ key: 'ch', icon: '🎁', text: `${chests} chest${chests > 1 ? 's' : ''} to open`, where: 'World → Town', tab: 'town' });
   if (bounties) out.push({ key: 'bo', icon: '🎯', text: `${bounties} bount${bounties > 1 ? 'ies' : 'y'} to claim`, where: 'World → Town', tab: 'town' });
   if (town) out.push({ key: 'tq', icon: '📜', text: `${town} town reward${town > 1 ? 's' : ''} ready`, where: 'World → Town', tab: 'town' });
@@ -39,7 +39,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
       {!list.length && <p className="muted center">All caught up. Nothing to collect right now.</p>}
       <div className="hub-list">
         {list.map((r) => (
-          <button key={r.key} className="hub-row" onClick={() => (haptic.tap(), setTab(r.tab), onClose())}>
+          <button key={r.key} className="hub-row" onClick={() => (haptic.tap(), setTab(r.tab), r.open && useStore.getState().setOpenItem(r.open), onClose())}>
             <span className="hub-icon">{r.icon}</span>
             <span className="grow">
               <b>{r.text}</b>

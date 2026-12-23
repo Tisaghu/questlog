@@ -30,7 +30,7 @@ export function useBackHandler(active: boolean, handler: () => void) {
 }
 
 /** 🐞 reports from inside a menu or popup: it stays open, so the screenshot shows it and nothing typed is lost */
-export function ReportButton({ floating, menu }: { floating?: boolean; menu?: string }) {
+export function ReportButton({ floating, menu, closeFirst }: { floating?: boolean; menu?: string; closeFirst?: () => void }) {
   return (
     <button
       className={`report-btn ${floating ? 'floating' : ''}`}
@@ -39,7 +39,7 @@ export function ReportButton({ floating, menu }: { floating?: boolean; menu?: st
         e.stopPropagation();
         haptic.tap();
         const popup = floating ? document.querySelector('.deed-timer-title, .celebrate-title')?.textContent?.trim() : undefined;
-        openFeedback({ menu: menu ?? popup ?? 'untitled menu' });
+        openFeedback({ menu: menu ?? popup ?? 'untitled menu', closeFirst });
       }}
     >
       🐞
@@ -47,12 +47,13 @@ export function ReportButton({ floating, menu }: { floating?: boolean; menu?: st
   );
 }
 
-export function Sheet({ open, onClose, title, noReport, children }: { open: boolean; onClose: () => void; title?: string; noReport?: boolean; children: ReactNode }) {
+/** `reportPage`: 🐞 closes this sheet and also captures the page behind it (Settings is the way in, rarely the subject) */
+export function Sheet({ open, onClose, title, noReport, reportPage, children }: { open: boolean; onClose: () => void; title?: string; noReport?: boolean; reportPage?: boolean; children: ReactNode }) {
   useBackHandler(open, onClose);
   if (!open) return null;
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      {!noReport && <ReportButton menu={title} />}
+      {!noReport && <ReportButton menu={title} closeFirst={reportPage ? onClose : undefined} />}
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
         {title && <h2 className="sheet-title">{title}</h2>}

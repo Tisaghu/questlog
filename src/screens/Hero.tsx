@@ -25,7 +25,7 @@ import { TownCard } from '../components/Town';
 import { BestDrops } from '../components/BestDrops';
 import { EpicQuestsCard, HomeCard } from '../components/Home';
 import { BossCard } from '../components/Loot';
-import { BountiesCard, ChestsCard, CraftingCard, DungeonCard, MasteryCard, PetBuddy, PetsCard, ShadowCard, TitlePicker, ZoneCard } from '../components/World';
+import { BountiesCard, ChestsCard, CraftingCard, DungeonCard, MasteryCard, PetBuddy, ShadowCard, TitlePicker, ZoneCard } from '../components/World';
 import { GearIcon } from '../art/ItemArt';
 import { nextLevelGift } from '../game';
 import { ChronicleCard } from '../components/Chronicle';
@@ -34,6 +34,7 @@ import { Medal } from '../art/Medal';
 import { JourneyCard } from '../components/Journey';
 import { UpdateRow } from '../components/Updates';
 import { FeedbackRow } from '../components/Feedback';
+import { useOpenItem } from '../components/Hub';
 
 function AvatarGallery() {
   const hero = useStore((s) => s.hero);
@@ -96,9 +97,10 @@ function AvatarGallery() {
 export function HeroScreen() {
   if (import.meta.env.DEV && location.hash.includes('avatars')) return <AvatarGallery />;
   const hero = useStore((s) => s.hero);
-  const { buyPotion } = useStore.getState();
+  const { buyPotion, allocate } = useStore.getState();
   const [spending, setSpending] = useState(() => import.meta.env.DEV && location.hash.includes('spend'));
   const [titles, setTitles] = useState(false);
+  useOpenItem((id) => id === 'spend' && setSpending(true));
   const st = totalStats(hero);
   const mhp = maxHp(hero);
 
@@ -173,7 +175,7 @@ export function HeroScreen() {
               <Bar value={hero.training[k]} max={TRAIN_PER_POINT} color={STAT_INFO[k].color} height={4} />
             </div>
             {hero.statPoints > 0 && (
-              <button className="btn tiny primary" onClick={() => setSpending(true)}>
+              <button className="btn tiny primary" aria-label={`Put a point in ${STAT_INFO[k].name}`} onClick={() => (allocate(k), haptic.good())}>
                 +1
               </button>
             )}
@@ -233,13 +235,12 @@ export function ShopScreen() {
   );
 }
 
-/** trophies: pets, activity mastery and achievements */
+/** trophies: activity mastery and achievements */
 export function TrophiesScreen() {
   const achievements = useStore((s) => s.achievements);
   return (
     <div className="screen">
       <JourneyCard />
-      <PetsCard />
       <MasteryCard />
       <div className="card">
         <h3>
@@ -486,7 +487,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Sheet open onClose={onClose} title="⚙️ Settings">
+    <Sheet open onClose={onClose} title="⚙️ Settings" reportPage>
       <FeedbackRow onClose={onClose} />
       <label className="field">
         <span>Hero name</span>

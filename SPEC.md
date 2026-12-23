@@ -222,6 +222,9 @@ Handling or snoozing a break cancels its alarms and notifications.
   Each has a cooldown of 12–72 h.
 
 
+## Deed difficulty
+- Each deed is Trivial / Easy / Medium / Hard (Deed.difficulty): 4 / 8 / 14 / 22 base XP, with gold and stat training to match (DEED_REWARD in game.ts). Not set = Easy.
+
 ## Timed deeds
 - Each deed has an optional countdown timer (Deed.timer, seconds, 5 s to 3 h), set in the New deed
   sheet or in a deed's edit form: Off, 30s/1m/2m/5m/10m/15m, or custom min + sec.
@@ -372,7 +375,10 @@ Hero tab has 3 sub-tabs: 🛡️ Hero · 🗺️ World · 🎒 Items. The nav ba
 - **Pets (pets.ts):**
   - Eggs come from 7/30/100-day habit streaks, chests, dungeons and crafting. Every hero starts with an egg, a silver chest and a key.
   - The first egg incubates from all XP earned (300/800/1600). 10 species across common, rare and mythic.
-  - The active pet earns 30% of XP (double for its favourite stat), levels up to 30, evolves at 10 and 20 (bonus ×1.25 / ×1.5), and shows next to the avatar.
+  - The active pet earns 30% of XP (double for its favourite stat), levels up to 50, evolves at 10, 20 and 40 (bonus ×1.25 / ×1.5 / ×1.75; levels past 30 count half), and shows next to the avatar. Only the active pet helps.
+  - Each evolution unlocks one of the species' three abilities: strike, dig (gold), forage (materials), first (XP on the day's first action), guard (day's first hit), mend, gem, echo (+50% XP), treasure (daily chest). They fire in `grant` / `hurt`, only on real actions and never twice for the same quest or habit-day; daily ones are tracked in `hero.petDay`.
+  - Merging a duplicate gives a star (max 5, +10% bonus each) and moves all its XP over.
+  - Pets have their own page (components/Pets.tsx): companion, the four forms, abilities, other pets, eggs, and feeding a treat.
 - **Dungeons (dungeons.ts):**
   - A key opens your current zone's dungeon for 7 days: 4 challenge floors (deeds/habits/quests/timer XP/any XP), then a boss with a mechanic: enrage (+30% HP if over a time-sink limit), weak to a stat (2× damage), shield (quests and habits do 1.5×, other actions 0.5×), or regen (+15% HP per idle day).
   - Rewards: Epic+ gear (20% chance of a named legendary), lots of zone material, a gold chest, a 30% chance of an egg.
@@ -393,7 +399,7 @@ Hero tab has 3 sub-tabs: 🛡️ Hero · 🗺️ World · 🎒 Items. The nav ba
 - **Uniques (uniques.ts):** 40 named items, 3–4 per zone, with fixed powers. 20% of epic+ drops become a unique from your current zone (unfound ones weighted 3×). Dungeon bosses give one 30% of the time; epic chests 15%. Shown in orange with ★ powers and a flavor line.
 - **Collection book (codex.ts):** hero.found records set pieces (set:id:slot), uniques, boss legendaries and looks. Rewards to claim: each set with 6 different pieces, each zone's uniques, every 6 legendaries, and 10/25/50/100/150 entries (gold/epic chests + gold). Claimable count shows on the Hero badges.
 - **Loadouts:** up to 6 saved setups. Wearing one restores the pieces still in the bag and keeps current gear where pieces are missing.
-- **Looks (transmog):** per slot, show any found look (armory tier + weapon type, legendaries, uniques). It applies only where something is worn. Stats are unaffected.
+- **Looks (transmog):** per slot, show any found look (armory tier + weapon type, legendaries, uniques, and the exact look of every set, boss and rare+ piece: `lk:` keys in hero.found, store v8). Salvaging never loses a look. It applies only where something is worn. Stats are unaffected.
 - **Deeds → STR:** push ups / pull ups / sit-ups / crunches / lunges / burpees / jumping jacks / dips / curls etc. train STR (spaces allowed, e.g. "push ups").
 - **Bag:** split into ✓ Equipped (slot order, tagged with where it's worn) and In your bag (▲▼ vs worn). Duplicates (same slot/material/weapon type/set/unique/legendary) get ×N tags and sit together; "Salvage extras" keeps the best copy of each (by stats, rarity, bonuses) and never touches worn or locked items.
 
@@ -468,7 +474,7 @@ Hero tab has 3 sub-tabs: 🛡️ Hero · 🗺️ World · 🎒 Items. The nav ba
 - **Level cap 200** (was 150), with new achievements at level 150/200 and bosses 42/48/54.
 - **Six new gear tiers** after Eternal: Abyssal (112), Seraphic (124), Primordial (137), Mythic (151), Ascendant (166), Transcendent (182), each with its own material art and per-class names. Legendaries from the first 36 bosses keep their tiers; Act II legendaries step through the new ones.
 - **Gear art:** every item is drawn by the hero renderer (weapons and off-hands on their own, turned diagonally when long; other pieces on a dark mannequin cropped to the slot), with the rarity color as rim light. Rendered once to an image and cached (src/art/ItemArt.tsx). Shown in the equipment grid, bag, armory, looks, item page and drop popups.
-- **Pets** are drawn for every species at three life stages (src/art/pets.tsx). **Gems** are cut stones whose cut improves with quality. **Townsfolk** get generated bust portraits from their name, job and stat (src/art/Portrait.tsx). The bestiary and boss lists use cached monster portraits.
+- **Pets** are drawn for every species at four life stages (src/art/pets.tsx; the ascended form adds a halo, light and extra features). Their shadow side is lifted so they read at small sizes. **Gems** are cut stones whose cut improves with quality. **Townsfolk** get generated bust portraits from their name, job and stat (src/art/Portrait.tsx). The bestiary and boss lists use cached monster portraits.
 - **Navigation:** Notes is its own bottom tab again; the bar spreads its tabs across the full width.
 
 ## Deeper world (v1.12)
@@ -531,7 +537,7 @@ Hero tab has 3 sub-tabs: 🛡️ Hero · 🗺️ World · 🎒 Items. The nav ba
 - Dev: `#smoke7` checks every gold sink; `#home&homemax` shows a maxed homestead; `#styled&theme=<id>` shows the style shop items in use.
 
 ## Feedback reports (feedback.ts, components/Feedback.tsx)
-- Settings → "Report a bug or send an idea" closes Settings first, so the screenshot shows the page behind it.
+- Settings → "Report a bug or send an idea" closes Settings first, so the screenshot shows the page behind it. The 🐞 button on Settings does the same but also captures Settings, and the form lets you pick which one to send.
 - Every sheet has a 🐞 button just above its top right corner, and full-screen popups (celebrations, Time's up, deed timer) have one in the top right of the screen. These leave the menu open, so the screenshot shows it and nothing typed is lost. The report names the menu.
 
 ## In-app updates (update.ts, components/Updates.tsx, AppUpdaterPlugin.java)

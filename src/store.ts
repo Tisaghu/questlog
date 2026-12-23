@@ -19,7 +19,7 @@ import type {
   PcLink,
 } from './types';
 import {
-  ACHIEVEMENTS, AchCtx, ASCEND_LEVEL, BOSSES, DEED_XP, DEFAULT_DEEDS, DIFFICULTY_XP, HABIT_XP, MAX_LEVEL, MILESTONES_H, NOTE_XP,
+  ACHIEVEMENTS, AchCtx, ASCEND_LEVEL, BOSSES, deedReward, DEFAULT_DEEDS, DIFFICULTY_XP, HABIT_XP, MAX_LEVEL, MILESTONES_H, NOTE_XP,
   BODY_MSG, bodyStage, equipSlotsOf, heroPower, POTION, SUBTASK_XP, TRAIN, TRAIN_PER_POINT, bossAt, guessStat, critChance, gearScore, instItem, isClearUpgrade, itemPower, placeFor, foundKeys, itemById, legendaryItem, maxHp,
   monthlyGoal, titleFor, totalStats, weeklyGoal, xpToNext,
 } from './game';
@@ -29,7 +29,7 @@ import { anchored, nextOccurrence } from './recur';
 import { DEFAULT_SLEEP_GOAL, sleptMin, type SleepEstimate, type SleepNight } from './sleep';
 import { INVASION_ELITE, ZONES, bossPower, currentZone, dungeonBossPower, invasion, powerFactor, zoneOf, zoneSpeed } from './world';
 import { MATS, RECIPES, STAT_MAT, canAfford, gatherFor, recipeById, recipeCost, type Cost } from './crafting';
-import { EGG, PET_MAX, hatchSpecies, petBonusText, petForm, petStage, petXpToNext, speciesById, type Egg, type EggRarity, type Pet } from './pets';
+import { abilityText, AB_ICON, EGG, PET_MAX, hatchSpecies, mergedStars, petAbilities, petBonusText, petDuplicates, petForm, petStage, petTotalXp, petXpToNext, speciesById, type AbilityKind, type Egg, type EggRarity, type Pet } from './pets';
 import { FLOOR_TEXT, DUNGEON_DAYS, bossHp, dungeonOf, floorNeed, floorProgress, makeFloors } from './dungeons';
 import { newShadow, shadowName, weekScore } from './shadow';
 import { CHESTS, REROLL_BOUNTY, makeDaily, makeWeekly, progress as bountyProgress, type BountyState, type ChestTier, type Counters, type Snapshot } from './bounties';
@@ -196,7 +196,7 @@ export function bogusAutoSessions(s: { sessions: Session[]; activities: Activity
 }
 
 export interface DeedTimer {
-  deed: { text: string; emoji: string };
+  deed: { text: string; emoji: string; difficulty?: Difficulty };
   startedAt: number;
   endsAt: number;
   /** started from a break prompt: complete that break when done */
@@ -215,7 +215,7 @@ export function todayLimit(s: { limitBoosts?: Record<string, Record<string, numb
 
 /** pages that existed before v1.9, so only the new ones get a 'new' dot */
 export const OLD_PAGES = ['track', 'good', 'tasks', 'habits', 'notes', 'hero', 'stats', 'home'];
-export type Tab = 'launcher' | 'track' | 'good' | 'tasks' | 'habits' | 'notes' | 'hero' | 'gear' | 'trophies' | 'fight' | 'town' | 'home' | 'stats' | 'armory' | 'shop';
+export type Tab = 'launcher' | 'track' | 'good' | 'tasks' | 'habits' | 'notes' | 'hero' | 'gear' | 'trophies' | 'fight' | 'town' | 'home' | 'stats' | 'armory' | 'shop' | 'pets';
 
 export interface Data {
   /** adventure board: day + reroll count seed the offers */
@@ -328,14 +328,14 @@ interface Actions {
   cancelBreak: (id: string) => void;
   extendBreak: (id: string, minutes: number) => void;
   snoozeBreak: (id: string, minutes?: number) => void;
-  startDeedTimer: (deed: { text: string; emoji: string }, secs: number, brk?: DeedTimer['brk']) => void;
+  startDeedTimer: (deed: { text: string; emoji: string; difficulty?: Difficulty }, secs: number, brk?: DeedTimer['brk']) => void;
   cancelDeedTimer: () => void;
   finishDeedTimer: () => void;
-  completeBreak: (id: string, deed: { text: string; emoji: string }, stopLinked?: boolean, again?: boolean) => void;
+  completeBreak: (id: string, deed: { text: string; emoji: string; difficulty?: Difficulty }, stopLinked?: boolean, again?: boolean) => void;
   fireDueBreaks: () => void;
-  logDeed: (deed: { text: string; emoji: string }) => void;
+  logDeed: (deed: { text: string; emoji: string; difficulty?: Difficulty }) => void;
   /** one tap = one log; quiet toast (with undo) unless a milestone is hit */
-  quickLog: (deed: { text: string; emoji: string }) => void;
+  quickLog: (deed: { text: string; emoji: string; difficulty?: Difficulty }) => void;
   undoDeed: (logId: string) => void;
   saveDeeds: (d: Deed[]) => void;
   // hero
@@ -383,6 +383,8 @@ interface Actions {
   abandonDungeon: () => void;
   setActivePet: (uid: string) => void;
   renamePet: (uid: string, name: string) => void;
+  /** merge a duplicate into another pet of its species: a star, plus all its XP */
+  mergePet: (keep: string, dup: string) => void;
   setTitle: (t?: string) => void;
   goToBed: () => void;
   cancelBed: () => void;
@@ -665,6 +667,8 @@ interface ActionCtx {
   dmg: number;
   /** counts toward dungeon floors (bonus rewards don't) */
   counts: boolean;
+  /** the pet struck alongside you: half again as much adventure progress */
+  strike?: boolean;
 }
 
 /** everything a real action does in the world: loot, materials, adventure kills, dungeon floors */
@@ -698,7 +702,7 @@ function actionExtras(d: Draft, baseXp: number, ctx: ActionCtx) {
   if (!a || !advFocus(h)) return;
   const z = zoneOf(a.def.zone);
   const before = Math.floor(a.kills);
-  a.kills = Math.min(a.def.count, a.kills + killsFor(baseXp, stat(h, 'mobs')) * zoneSpeed(heroPower(h), z));
+  a.kills = Math.min(a.def.count, a.kills + killsFor(baseXp, stat(h, 'mobs')) * zoneSpeed(heroPower(h), z) * (ctx.strike ? 1.5 : 1));
   const now = Math.floor(a.kills);
   if (now > before) {
     const c = counters(h);
@@ -712,6 +716,7 @@ function actionExtras(d: Draft, baseXp: number, ctx: ActionCtx) {
     if (zn > 0) addMats(h, z.mat, zn);
     if (now < a.def.count) note(d, `${a.def.emoji} +${now - before} ${a.def.mob} slain (${now}/${a.def.count})${zn > 0 ? ` · ${MATS[z.mat].emoji} +${zn}` : ''}`);
   }
+  if (ctx.strike) petNote(d, 'strike', 'fights at your side');
   if (a.kills >= a.def.count) {
     h.xp += a.def.xp;
     h.totalXp += a.def.xp;
@@ -860,7 +865,7 @@ function feedPet(d: Draft, pet: Pet, amount: number) {
         tone: 'good',
         title: `${sp.stages[petStage(pet.level)]} ${pet.name} evolved!`,
         subtitle: `Now a ${petForm(pet)}`,
-        lines: [`🐾 Level ${pet.level}`, `✨ ${petBonusText(pet)}`],
+        lines: [`🐾 Level ${pet.level}`, `✨ ${petBonusText(pet)}`, ...petAbilities(pet).slice(-1).map((a) => `${AB_ICON[a.k]} New ability: ${a.name}. ${abilityText(a)}`)],
       });
     else note(d, `🐾 ${pet.name} reached level ${pet.level}`);
   }
@@ -874,13 +879,14 @@ function hatchEgg(d: Draft) {
   const pet: Pet = { uid: uid(), sp: sp.id, name: sp.name, level: 1, xp: 0, at: Date.now() };
   h.pets = [...(h.pets ?? []), pet];
   const first = !h.pet;
+  const twin = petDuplicates(h.pets, pet).length > 0;
   if (first) h.pet = pet.uid;
   d.events.push({
     kind: 'reward',
     tone: 'good',
     title: `${sp.stages[0]} Your egg hatched!`,
     subtitle: `It’s a ${sp.stageNames[0]}${sp.rarity !== 'common' ? ` (${sp.rarity}!)` : ''}`,
-    lines: [`✨ ${petBonusText(pet)} (grows with its level)`, `💗 Loves ${sp.stat} actions: double pet XP from them`, first ? '🐾 It’s now your companion' : '🐾 Make it your companion in Hero → Trophies'],
+    lines: [`✨ ${petBonusText(pet)} (grows with its level)`, `💗 Loves ${sp.stat} actions: double pet XP from them`, first ? '🐾 It’s now your companion' : twin ? '⭐ You already have one: merge them on the Pets page for a star' : '🐾 Make it your companion on the Pets page'],
   });
 }
 
@@ -1105,6 +1111,29 @@ function bedtimeNear(t: string, now: number) {
   return at;
 }
 
+// ---------- pet abilities ----------
+const activePet = (h: Hero) => h.pets?.find((p) => p.uid === h.pet);
+/** strength of the companion's unlocked ability of this kind, or undefined */
+const petAb = (h: Hero, k: AbilityKind) => {
+  const p = activePet(h);
+  return p && petAbilities(p).find((a) => a.k === k);
+};
+/** "🌅 Fang · Pack Howl: +50% XP" */
+const petNote = (d: Draft, k: AbilityKind, what: string) => note(d, `${AB_ICON[k]} ${activePet(d.hero)!.name} · ${petAb(d.hero, k)!.name}: ${what}`);
+/** uses up a once-a-day ability; false if it was already used today (whichever pet used it) */
+function petDaily(h: Hero, k: AbilityKind): boolean {
+  const day = dayKey();
+  const used = h.petDay?.day === day ? h.petDay.used : [];
+  if (used.includes(k)) return false;
+  h.petDay = { day, used: [...used, k] };
+  return true;
+}
+/** a chance ability: did it go off? */
+const petRoll = (h: Hero, k: AbilityKind) => {
+  const a = petAb(h, k);
+  return !!a && Math.random() * 100 < a.v;
+};
+
 function grant(
   d: Draft,
   baseXp: number,
@@ -1115,8 +1144,53 @@ function grant(
   const st = totalStats(h);
   const b = bonusesFor(h, opts.src);
   const crit = Math.random() < Math.min(0.9, critChance(h) + b.crit / 100);
-  const xp = Math.round(baseXp * (1 + st.INT * 0.01 + b.xp / 100) * (crit ? 1.5 : 1));
-  const gold = Math.round(baseGold * (1 + st.WIS * 0.01 + b.gold / 100) * (crit ? 1.5 : 1));
+  let fresh = true;
+  if (opts.once) {
+    const seen = h.extrasSeen ?? [];
+    fresh = !seen.includes(opts.once);
+    if (fresh) h.extrasSeen = [...seen.slice(-299), opts.once];
+  }
+  // pet abilities only answer to real things you finish, once each
+  const real = fresh && !!opts.src && opts.src !== 'note' && baseXp > 0 && !!activePet(h);
+  const normalXp = Math.round(baseXp * (1 + st.INT * 0.01 + b.xp / 100) * (crit ? 1.5 : 1));
+  let xp = normalXp;
+  let gold = Math.round(baseGold * (1 + st.WIS * 0.01 + b.gold / 100) * (crit ? 1.5 : 1));
+  if (real) {
+    const first = petAb(h, 'first');
+    if (first && petDaily(h, 'first')) {
+      const more = Math.round((normalXp * first.v) / 100);
+      xp += more;
+      petNote(d, 'first', `+${more} XP`);
+    }
+    if (petRoll(h, 'echo')) {
+      const more = Math.round(normalXp / 2);
+      xp += more;
+      petNote(d, 'echo', `+${more} XP`);
+    }
+    if (petRoll(h, 'dig')) {
+      const found = 8 + h.level;
+      gold += found;
+      petNote(d, 'dig', `+${found} 🪙`);
+    }
+    if (petRoll(h, 'forage')) {
+      const mat = currentZone(h).mat;
+      addMats(h, mat, 2);
+      petNote(d, 'forage', `${MATS[mat].emoji} +2`);
+    }
+    if (petRoll(h, 'gem')) {
+      const id = randomGem(gemBase(currentZone(h).id) - 1, 0.1);
+      giveGem(h, id);
+      petNote(d, 'gem', `${gemEmoji(id)} ${gemName(id)}`);
+    }
+    const mend = petAb(h, 'mend');
+    if (mend) h.hp = Math.min(maxHp(h), h.hp + Math.max(1, Math.round((maxHp(h) * mend.v) / 100)));
+    const chest = petAb(h, 'treasure');
+    if (chest && (opts.src === 'task' || opts.src === 'habit') && petDaily(h, 'treasure')) {
+      h.chests = addChest(h.chests, chest.v);
+      petNote(d, 'treasure', `${CHESTS[chest.v as ChestTier].emoji} ${CHESTS[chest.v as ChestTier].name}`);
+    }
+  }
+  const strike = real && petRoll(h, 'strike');
   h.xp += xp;
   h.totalXp += xp;
   h.gold += gold;
@@ -1129,13 +1203,12 @@ function grant(
   // real actions go to your focus (boss or adventure); source-less bonuses always hit the boss
   if (opts.boss !== false && xp > 0 && !(opts.src && advFocus(h))) {
     dmg = Math.round(xp * (1 + st.STR * 0.025 + stat(h, 'boss') / 100) * (crit ? 2 : 1) * bossFactor(h));
+    if (strike) {
+      const more = Math.max(1, Math.round(dmg / 2));
+      dmg += more;
+      petNote(d, 'strike', `+${more} damage`);
+    }
     hitBoss(d, dmg);
-  }
-  let fresh = true;
-  if (opts.once) {
-    const seen = h.extrasSeen ?? [];
-    fresh = !seen.includes(opts.once);
-    if (fresh) h.extrasSeen = [...seen.slice(-299), opts.once];
   }
   if (dmg > 0) {
     const c = counters(h);
@@ -1145,7 +1218,7 @@ function grant(
   if (opts.src !== 'note' && (xp > 0 || dmg > 0)) questTick(d, { src: opts.src, stat: opts.train?.[0], xp, dmg });
   if (xp > 0 && opts.src && opts.src !== 'note') petGrowth(d, xp, opts.train?.[0]);
   if (fresh && opts.src && opts.src !== 'note' && baseXp > 0)
-    actionExtras(d, baseXp, { src: opts.src, stat: opts.train?.[0], matBonus: opts.matBonus, xp, dmg, counts: !opts.noCount });
+    actionExtras(d, baseXp, { src: opts.src, stat: opts.train?.[0], matBonus: opts.matBonus, xp, dmg, counts: !opts.noCount, strike });
   levelLoop(d);
   return { xp, gold, crit, dmg };
 }
@@ -1153,7 +1226,14 @@ function grant(
 function hurt(d: Draft, amount: number): number {
   const h = d.hero;
   const boss = bossAt(h.bossIndex);
-  const dmg = Math.max(1, Math.round(amount * boss.attack * (1 - armorTotal(h))));
+  let dmg = Math.max(1, Math.round(amount * boss.attack * (1 - armorTotal(h))));
+  const guard = petAb(h, 'guard');
+  if (guard && petDaily(h, 'guard')) {
+    const kept = Math.round((dmg * guard.v) / 100);
+    dmg -= kept;
+    if (kept) petNote(d, 'guard', `took ${kept} damage for you`);
+    if (!dmg) return 0;
+  }
   h.hp -= dmg;
   if (h.hp <= 0) {
     const lost = Math.floor(h.gold * 0.1);
@@ -1978,6 +2058,20 @@ export const useStore = create<State>()(
         abandonDungeon: () => set((s) => ({ hero: { ...s.hero, dungeon: undefined } })),
         setActivePet: (u) => set((s) => ({ hero: { ...s.hero, pet: u } })),
         renamePet: (u, name) => set((s) => ({ hero: { ...s.hero, pets: (s.hero.pets ?? []).map((p) => (p.uid === u ? { ...p, name: name.trim().slice(0, 20) || p.name } : p)) } })),
+        mergePet: (keep, dupUid) => {
+          const s = get();
+          const d = draftOf(s);
+          const h = d.hero;
+          const main = h.pets?.find((p) => p.uid === keep);
+          const dup = h.pets?.find((p) => p.uid === dupUid);
+          if (!main || !dup || !petDuplicates(h.pets!, main).includes(dup)) return;
+          main.stars = mergedStars(main, dup);
+          h.pets = h.pets!.filter((p) => p.uid !== dupUid);
+          if (h.pet === dupUid) h.pet = keep;
+          d.toasts.push(`⭐ ${main.name} now has ${main.stars} star${main.stars > 1 ? 's' : ''}: ${petBonusText(main)}`);
+          feedPet(d, main, petTotalXp(dup));
+          commit(d);
+        },
         setTitle: (t) => set((s) => ({ hero: { ...s.hero, title: t } })),
         goToBed: () => {
           const s = get();
@@ -2050,7 +2144,7 @@ export const useStore = create<State>()(
         startDeedTimer: (deed, secs, brk) => {
           const now = Date.now();
           if (brk) get().snoozeBreak(brk.id, Math.ceil(secs / 60) + 1); // hold the break alarm while the countdown runs
-          set({ deedTimer: { deed: { text: deed.text, emoji: deed.emoji }, startedAt: now, endsAt: now + secs * 1000, brk }, breakPromptId: null });
+          set({ deedTimer: { deed: { text: deed.text, emoji: deed.emoji, difficulty: deed.difficulty }, startedAt: now, endsAt: now + secs * 1000, brk }, breakPromptId: null });
         },
         cancelDeedTimer: () => set({ deedTimer: null }),
         finishDeedTimer: () => {
@@ -2482,7 +2576,9 @@ export const useStore = create<State>()(
           }
           const nb = neglectBonus(s.deedLog, deed.text);
           if (nb.pct) lines.push(nb.days ? `🕰️ First time in ${nb.days} days: +${nb.pct}% XP` : `🆕 First time ever: +${nb.pct}% XP`);
-          const r = grant(d, Math.round(DEED_XP * (1 + nb.pct / 100)) + bonus, 5 + Math.round(bonus / 2), { train: [guessStat(deed.text, 'VIT'), TRAIN.deed], src: 'deed' });
+          const worth = deedReward(deed);
+          const r = grant(d, Math.round(worth.xp * (1 + nb.pct / 100)) + bonus, worth.gold + Math.round(bonus / 2), { train: [guessStat(deed.text, 'VIT'), worth.train], src: 'deed' });
+          Object.assign(log, { xp: r.xp, gold: r.gold }); // so removing it from today's log takes them back
           if (r.crit) lines.unshift('💥 CRITICAL!');
           lines.push(
             `${deed.emoji} ${fmtDeedTotal({ total: todayTotal, unit: p.unit, counted: p.counted })} today · ${fmtDeedTotal({ total: after, unit: p.unit, counted: p.counted })} all time`,
@@ -2528,7 +2624,8 @@ export const useStore = create<State>()(
           }
           const nb = neglectBonus(s.deedLog, deed.text);
           if (nb.pct) lines.push(nb.days ? `🕰️ First time in ${nb.days} days: +${nb.pct}% XP` : `🆕 First time ever: +${nb.pct}% XP`);
-          const r = grant(d, Math.round(DEED_XP * (1 + nb.pct / 100)) + bonus, 5 + Math.round(bonus / 2), { train: [guessStat(deed.text, 'VIT'), TRAIN.deed], src: 'deed' });
+          const worth = deedReward(deed);
+          const r = grant(d, Math.round(worth.xp * (1 + nb.pct / 100)) + bonus, worth.gold + Math.round(bonus / 2), { train: [guessStat(deed.text, 'VIT'), worth.train], src: 'deed' });
           const log: DeedLog = { id: uid(), text: deed.text, emoji: deed.emoji, at: Date.now(), xp: r.xp, gold: r.gold };
           // remember side effects so a quick undo can't be used to farm monsters or loot
           if (s.hero.adventure && d.hero.adventure && d.hero.adventure.def.id === s.hero.adventure.def.id) log.kills = d.hero.adventure.kills - s.hero.adventure.kills;
@@ -2985,7 +3082,7 @@ export const useStore = create<State>()(
     },
     {
       name: 'questlog-v1',
-      version: 7,
+      version: 8,
       migrate: (persisted, version) => {
         const st = persisted as Partial<Data>;
         // v2: auto-tracked apps get a start time (older builds read the phone's whole history by mistake)
@@ -3001,6 +3098,8 @@ export const useStore = create<State>()(
         if (version < 6 && st.deeds) st.deeds = st.deeds.map((d) => (d.timer === undefined ? { ...d, timer: parseDuration(d.text) } : d));
         // v7: boss legendaries that dropped into a random slot go to their own
         if (version < 7 && st.hero) st.hero = fixLegendarySlots(st.hero, st.gearLocks);
+        // v8: exact looks (set, boss and rare pieces) are kept; start with what's in the bag
+        if (version < 8 && st.hero) st.hero = { ...st.hero, found: [...new Set([...(st.hero.found ?? []), ...(st.hero.inventory ?? []).flatMap(foundKeys)])] };
         // v1: default squats 15 -> 10
         if (version < 1 && st.deeds) st.deeds = st.deeds.map((d) => (d.text === '15 squats' ? { ...d, text: '10 squats' } : d));
         return st as State;

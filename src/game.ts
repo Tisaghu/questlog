@@ -6,6 +6,7 @@ import { RARITIES, RARITY, plusEff, setById, weaponKind, type GearInst, type Rar
 import { EXTRA_BOSSES, ZONES, ZONE_NAMES } from './world';
 import { UNIQUE_COLOR, uniqueById } from './uniques';
 import { lootById } from './bossloot';
+import { styleOf } from './art/kit';
 import { parseGem } from './gems';
 
 export const MAX_LEVEL = 200;
@@ -50,7 +51,14 @@ export const titleFor = (level: number) => TITLES[Math.min(TITLES.length - 1, Ma
 export const DIFFICULTY_XP: Record<Difficulty, number> = { trivial: 5, easy: 10, medium: 20, hard: 40 };
 export const SUBTASK_XP = 4;
 export const HABIT_XP = 12;
-export const DEED_XP = 8;
+/** what a deed is worth by difficulty; plain deeds count as easy */
+export const DEED_REWARD: Record<Difficulty, { xp: number; gold: number; train: number }> = {
+  trivial: { xp: 4, gold: 3, train: 3 },
+  easy: { xp: 8, gold: 5, train: 5 },
+  medium: { xp: 14, gold: 8, train: 8 },
+  hard: { xp: 22, gold: 13, train: 12 },
+};
+export const deedReward = (d: { difficulty?: Difficulty }) => DEED_REWARD[d.difficulty ?? 'easy'];
 export const NOTE_XP = 1;
 export const TRAIN_PER_POINT = 300;
 export const POTION = { price: 25, heal: 30 };
@@ -203,6 +211,8 @@ export interface Item {
   uq?: string;
   /** named gear: a color the metal is tinted toward, so it looks unlike plain shop gear */
   tint?: string;
+  /** a kept look's shape style, when it can't be worked out from the item itself */
+  look?: number;
 }
 
 /** per-class tier names + colors, so a druid gets an "Oaken Leaf Cloak", not a "Copper" one */
@@ -571,7 +581,6 @@ export const TRAIN = {
   task: { trivial: 3, easy: 5, medium: 8, hard: 12 } as Record<Difficulty, number>,
   subtask: 2,
   habit: 8,
-  deed: 5,
   note: 1,
 };
 
@@ -663,6 +672,11 @@ export function placeFor(h: Hero, g: GearInst): EquipSlot {
 export function foundKeys(g: GearInst): string[] {
   const out: string[] = [];
   if (g.set) out.push(`set:${g.set}:${g.slot}`);
+  // named and rare pieces have their own shape and colors, so their exact look is kept too
+  if (g.leg === undefined) {
+    const ref = g.uq ? `u.${g.uq}` : g.bd ? `b.${g.bd}` : g.set ? `s.${g.set}` : RARITIES.indexOf(g.rarity) >= 2 ? `r.${styleOf(g.uid)}` : undefined;
+    if (ref) out.push(`lk:${g.slot}:${g.tier}:${g.slot === 'weapon' ? (g.wk ?? 0) : 0}:${ref}${g.rarity === 'legendary' ? ':L' : ''}`);
+  }
   if (g.uq) out.push(`uq:${g.uq}`);
   else if (g.leg !== undefined) out.push(`leg:${g.leg}`);
   else {
@@ -673,17 +687,53 @@ export function foundKeys(g: GearInst): string[] {
 }
 /** looks you can transmog a slot to */
 export function looksFor(h: Hero, slot: Slot): string[] {
-  return (h.found ?? []).filter((k) => {
+  const found = h.found ?? [];
+  // set and boss pieces found before exact looks were kept: shown at a middle tier
+  const exact = new Set(found.filter((k) => k.startsWith(`lk:${slot}:`)).map((k) => k.split(':')[4]));
+  return found.filter((k) => {
+    if (k.startsWith('lk:')) return k.split(':')[1] === slot;
+    if (k.startsWith('set:')) return k.split(':')[2] === slot && !exact.has(`s.${k.split(':')[1]}`);
+    if (k.startsWith('bd:')) return lootById(k.slice(3))?.slot === slot && !exact.has(`b.${k.slice(3)}`);
     if (k.startsWith('look:')) return k.split(':')[1] === slot;
-    if (k.startsWith('uq:')) return uniqueById(k.slice(3))?.slot === slot;
+    if (k.startsWith('uq:')) return uniqueById(k.slice(3))?.slot === slot && !exact.has(`u.${k.slice(3)}`);
     if (k.startsWith('leg:')) return bossAt(Number(k.slice(4))).drop.slot === slot;
     return false;
   });
 }
+/** a base item dressed as a unique (u.<id>), a set piece (s.<id>), a boss's loot (b.<id>) or a rare piece's shape (r.<style>) */
+function namedLook(base: Item, ref: string): Item {
+  const [t, id] = [ref[0], ref.slice(2)];
+  if (t === 'u') {
+    const u = uniqueById(id);
+    return u ? { ...base, name: u.name, color: u.color, trim: '#fde68a', glow: u.color, uq: u.id, tint: u.color } : base;
+  }
+  if (t === 'b') {
+    const l = lootById(id);
+    if (!l) return base;
+    const c = styleColor(l.name) ?? hueOf(l.name);
+    return { ...base, name: l.name, color: c, tint: c, legendary: l.rare || undefined };
+  }
+  if (t === 's') {
+    const set = setById(id);
+    if (!set) return base;
+    const c = set.zone !== undefined ? ZONES[set.zone].color : classInfo(set.cls)?.color;
+    return { ...base, name: `${set.prefix} ${base.name}`, color: c ?? base.color, tint: c, set: id };
+  }
+  return { ...base, look: Number(id) };
+}
 /** a look key as a displayable item (colors/weapon type only matter) */
 export function lookItem(key: string | undefined, cls?: ClassId): Item | undefined {
   if (!key) return undefined;
-  const [kind, a, b, c] = key.split(':');
+  const [kind, a, b, c, ref, leg] = key.split(':');
+  if (kind === 'lk') {
+    const it = namedLook(gearItem(a as Slot, Number(b), cls, Number(c) || undefined), ref);
+    return leg ? { ...it, legendary: true } : it;
+  }
+  if (kind === 'set') return namedLook(gearItem(b as Slot, 8, cls), `s.${a}`);
+  if (kind === 'bd') {
+    const l = lootById(a);
+    return l && namedLook(gearItem(l.slot, 8, cls), `b.${a}`);
+  }
   if (kind === 'look') return gearItem(a as Slot, Number(b), cls, Number(c) || undefined);
   if (kind === 'leg') return legendaryItem(Number(a), cls);
   if (kind === 'uq') {

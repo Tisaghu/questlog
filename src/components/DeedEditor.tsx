@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { useStore } from '../store';
-import type { Deed } from '../types';
+import type { Deed, Difficulty } from '../types';
+import { DEED_REWARD, deedReward } from '../game';
 import { fmtDuration, parseDeed, parseDuration } from '../deeds';
 import { uid } from '../time';
 import { haptic } from '../native';
 import { EmojiPick } from './EmojiPicker';
 import { Top } from './Pickers';
-import { Sheet } from './ui';
+import { Chips, Sheet } from './ui';
+
+const DIFF_LABEL: Record<Difficulty, string> = { trivial: '· Trivial', easy: '★ Easy', medium: '★★ Medium', hard: '★★★ Hard' };
 
 const compose = (count: number | null, name: string) => (count ? `${count} ${name.trim()}` : name.trim());
 
@@ -65,8 +68,12 @@ export function DeedListEditor() {
       {deeds.map((d) => (
         <button key={d.id} className="deed-row" onClick={() => (haptic.tap(), setOpen(d))}>
           <span className="deed-row-emoji">{d.emoji}</span>
-          <span className="grow">{d.text}</span>
-          {!!d.timer && <span className="small muted">⏱ {fmtDuration(d.timer)}</span>}
+          <span className="grow">
+            {d.text}
+            <span className="small muted block">
+              {DIFF_LABEL[d.difficulty ?? 'easy']} · {deedReward(d).xp} XP{d.timer ? ` · ⏱ ${fmtDuration(d.timer)}` : ''}
+            </span>
+          </span>
           <span className="muted">›</span>
         </button>
       ))}
@@ -106,15 +113,16 @@ export function DeedSheet({ deed, onClose }: { deed?: Deed; onClose: () => void 
   const [name, setName] = useState(was?.unit ?? '');
   // the timer follows a time written in the name ("stretch for 2 min") until it's set by hand
   const [timerSet, setTimerSet] = useState<{ v: number | undefined } | null>(deed ? { v: deed.timer } : null);
+  const [difficulty, setDifficulty] = useState<Difficulty>(deed?.difficulty ?? 'easy');
   const text = compose(Number(count) || null, name);
   const timer = timerSet ? timerSet.v : parseDuration(text);
   const p = name.trim() ? parseDeed(text) : null;
-  const changed = !!deed && (emoji !== deed.emoji || text !== compose(was!.counted ? was!.count : null, was!.unit) || timer !== deed.timer);
+  const changed = !!deed && (emoji !== deed.emoji || text !== compose(was!.counted ? was!.count : null, was!.unit) || timer !== deed.timer || difficulty !== (deed.difficulty ?? 'easy'));
   const save = () => {
     if (!name.trim()) return;
     if (deed) {
-      if (changed) saveDeeds(deeds.map((x) => (x.id === deed.id ? { ...x, emoji, text, timer } : x)));
-    } else saveDeeds([...deeds, { id: uid(), emoji: emoji || '✨', text, timer }]);
+      if (changed) saveDeeds(deeds.map((x) => (x.id === deed.id ? { ...x, emoji, text, timer, difficulty } : x)));
+    } else saveDeeds([...deeds, { id: uid(), emoji: emoji || '✨', text, timer, difficulty }]);
     if (!deed || changed) toast(`${emoji || '✨'} ${deed ? 'Saved' : 'Added'} “${text}”`);
     onClose();
   };
@@ -133,6 +141,8 @@ export function DeedSheet({ deed, onClose }: { deed?: Deed; onClose: () => void 
         <input autoFocus={!deed} className="big-input" placeholder="e.g. lunges, floss, call a friend" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
         <label className="small muted">How many each time? (optional)</label>
         <input type="number" inputMode="numeric" placeholder="Leave blank to just count times" value={count} onChange={(e) => setCount(e.target.value)} />
+        <label className="small muted">How hard is it?</label>
+        <Chips options={(Object.keys(DEED_REWARD) as Difficulty[]).map((d) => ({ value: d, label: `${DIFF_LABEL[d]} ${DEED_REWARD[d].xp}xp` }))} value={difficulty} onChange={setDifficulty} />
         <label className="small muted">Countdown timer (optional)</label>
         <TimerPicker value={timer} onChange={(v) => setTimerSet({ v })} />
         <label className="small muted">Icon</label>
@@ -148,6 +158,7 @@ export function DeedSheet({ deed, onClose }: { deed?: Deed; onClose: () => void 
                   : p.counted
                     ? `Adds ${p.count} ${p.unit} each tap`
                     : 'Counts each time you tap it'}
+                {` · ${DEED_REWARD[difficulty].xp} XP, ${DEED_REWARD[difficulty].gold} 🪙 before bonuses`}
               </div>
             </div>
           </div>

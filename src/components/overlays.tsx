@@ -5,6 +5,7 @@ import { CreatureIcon } from '../art/CreatureIcon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from '../store';
+import type { Difficulty } from '../types';
 import { haptic, silenceBreak } from '../native';
 import { fmtClock, fmtTime, MIN } from '../time';
 import { instItem, maxHp, titleFor, xpToNext } from '../game';
@@ -675,7 +676,7 @@ export function BreakPrompt() {
   if (!id || !b) return null;
   const linked = activities.find((a) => a.id === b.linkedActivityId);
   const linkedRunning = linked && running.some((r) => r.activityId === linked.id);
-  const done = (d: { text: string; emoji: string; timer?: number }, again: boolean) => {
+  const done = (d: { text: string; emoji: string; timer?: number; difficulty?: Difficulty }, again: boolean) => {
     if (d.timer) useStore.getState().startDeedTimer(d, d.timer, { id: b.id, again, stopLinked });
     else completeBreak(b.id, d, stopLinked, again);
   };
@@ -689,7 +690,7 @@ export function BreakPrompt() {
           <div className="suggestion-wrap">
             <button
               className="suggestion"
-              onClick={() => done({ emoji: suggestion.emoji, timer: suggestion.timer, text: sp.counted ? `${count ?? sp.count} ${sp.unit}` : suggestion.text }, !!b.repeat)}
+              onClick={() => done({ emoji: suggestion.emoji, timer: suggestion.timer, difficulty: suggestion.difficulty, text: sp.counted ? `${count ?? sp.count} ${sp.unit}` : suggestion.text }, !!b.repeat)}
             >
               <span className="big-emoji">{suggestion.emoji}</span>
               <span>{sp.counted ? `${count ?? sp.count} ${sp.unit}` : suggestion.text}</span>

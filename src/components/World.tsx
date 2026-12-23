@@ -15,8 +15,7 @@ import { MATS, RECIPES, STAT_MAT, canAfford, recipeCost, type Recipe } from '../
 import { MatArt, CostView } from '../art/MatArt';
 import { RecipeArt } from '../art/RecipeArt';
 import { Avatar } from '../art/Avatar';
-import { EggArt } from '../art/EggArt';
-import { EGG, PET_MAX, petBonusText, petForm, petStage, petXpToNext, speciesById, type Pet } from '../pets';
+import { petStage, speciesById } from '../pets';
 import { FLOOR_TEXT, bossHp, dungeonOf, floorNeed } from '../dungeons';
 import { darkBase, darkPerMin, newShadow, shadowName, weekScore } from '../shadow';
 import { CHESTS, REROLL_BOUNTY, bountyText, progress, type Bounty, type ChestTier } from '../bounties';
@@ -31,7 +30,7 @@ import { TOWNS, repRank } from '../town';
 import { BEASTS, BEAST_STEPS } from '../bestiary';
 import { Creature } from '../art/creatures';
 import { PetArt } from '../art/pets';
-import { CreatureIcon, PetIcon } from '../art/CreatureIcon';
+import { CreatureIcon } from '../art/CreatureIcon';
 import { BountyArt } from '../art/BountyArt';
 export { TownCard } from './Town';
 
@@ -414,82 +413,7 @@ export function ShadowCard() {
   );
 }
 
-// ================= ITEMS: PETS =================
-export function PetsCard() {
-  const hero = useStore((s) => s.hero);
-  const { setActivePet, renamePet } = useStore.getState();
-  const pets = hero.pets ?? [];
-  const eggs = hero.eggs ?? [];
-  const active = pets.find((p) => p.uid === hero.pet);
-  if (!pets.length && !eggs.length)
-    return (
-      <div className="card">
-        <h3>🐾 Pets</h3>
-        <Empty icon="🥚" text="No pets yet. Eggs come from 7 / 30 / 100-day habit streaks, chests and dungeons, or craft a Mystery Egg.">
-          <button className="btn tiny" onClick={() => useStore.getState().setTab('gear')}>
-            🧺 Go to crafting
-          </button>
-        </Empty>
-      </div>
-    );
-  return (
-    <div className="card pets-card">
-      <h3>🐾 Pets</h3>
-      {active && <PetRow p={active} active onRename={(n) => renamePet(active.uid, n)} />}
-      {pets
-        .filter((p) => p.uid !== hero.pet)
-        .map((p) => (
-          <PetRow key={p.uid} p={p} onPick={() => (haptic.tap(), setActivePet(p.uid))} onRename={(n) => renamePet(p.uid, n)} />
-        ))}
-      {eggs.map((e, i) => (
-        <div key={e.uid} className="egg-row">
-          <span className={`egg ${i === 0 ? 'warm' : ''}`}><EggArt rarity={e.rarity} size={34} /></span>
-          <div className="grow">
-            <b>{EGG[e.rarity].name}</b>
-            {i === 0 ? (
-              <>
-                <Bar value={e.prog} max={EGG[e.rarity].hatch} color={EGG[e.rarity].color} height={6} />
-                <div className="small muted">
-                  Incubating: {Math.floor(e.prog)} / {EGG[e.rarity].hatch} XP. Every XP you earn warms it.
-                </div>
-              </>
-            ) : (
-              <div className="small muted">Waiting its turn in the incubator</div>
-            )}
-          </div>
-        </div>
-      ))}
-      <div className="small muted">Your companion earns 30% of your XP (double from its favourite stat) and its bonus grows every level. It evolves at levels 10 and 20.</div>
-    </div>
-  );
-}
-
-function PetRow({ p, active, onPick, onRename }: { p: Pet; active?: boolean; onPick?: () => void; onRename: (n: string) => void }) {
-  const sp = speciesById(p.sp);
-  const stage = petStage(p.level);
-  return (
-    <div className={`pet-row ${active ? 'active' : ''}`} style={{ ['--pc' as string]: sp.color }}>
-      <span className={`pet-emoji st${stage}`}><PetIcon sp={p.sp} stage={stage} size={52} /></span>
-      <div className="grow">
-        <div className="row between">
-          <b onClick={() => {
-            const n = prompt('Name your pet', p.name);
-            if (n) onRename(n);
-          }}>
-            {p.name} ✏️
-          </b>
-          <span className="small muted">Lv {p.level}{p.level >= PET_MAX ? ' (max)' : ''}</span>
-        </div>
-        <div className="small muted">
-          {petForm(p)} · loves {sp.stat} · {petBonusText(p)}
-        </div>
-        {p.level < PET_MAX && <Bar value={p.xp} max={petXpToNext(p.level)} color={sp.color} height={4} />}
-      </div>
-      {active ? <span className="pill">Companion</span> : <button className="btn tiny" onClick={onPick}>Choose</button>}
-    </div>
-  );
-}
-
+// ================= PET BUDDY =================
 /** the companion standing next to the avatar */
 export function PetBuddy() {
   const hero = useStore((s) => s.hero);
@@ -497,7 +421,7 @@ export function PetBuddy() {
   if (!p) return null;
   return (
     <div className={`pet-buddy st${petStage(p.level)}`} style={{ ['--pc' as string]: speciesById(p.sp).color }} title={`${p.name} · Lv ${p.level}`}>
-      <span><PetArt sp={p.sp} stage={petStage(p.level)} size={[46, 56, 64][petStage(p.level)]} ring={false} /></span>
+      <span><PetArt sp={p.sp} stage={petStage(p.level)} size={[46, 56, 64, 74][petStage(p.level)]} ring={false} /></span>
       <small>{p.level}</small>
     </div>
   );

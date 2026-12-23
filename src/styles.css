@@ -1123,3 +1123,38 @@ body:has(.celebrate-backdrop, .deed-timer) .report-btn.floating { display: grid;
 .tick { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 7px; border: 2px solid var(--muted); font-size: 14px; font-weight: 800; }
 .clean-row.on .tick { background: var(--accent); border-color: var(--accent); color: #fff; }
 .clean-go { position: sticky; bottom: 0; }
+
+/* ---------- pets page ---------- */
+button.pet-row { width: 100%; text-align: left; border: 1px solid transparent; }
+button.pet-row .pet-emoji { width: 56px; }
+.pet-row .grow { min-width: 0; }
+.pet-emoji.st3 { filter: drop-shadow(0 0 8px var(--pc)); }
+.pet-buddy.st3 span { filter: drop-shadow(0 0 10px var(--pc)) drop-shadow(0 3px 4px #000a); }
+.pet-stars { color: #fbbf24; letter-spacing: 1px; }
+.pet-merge-hint { color: #fbbf24; }
+.pet-detail { display: flex; flex-direction: column; gap: 8px; }
+.pet-stage { display: grid; place-items: center; border-radius: 18px; background: radial-gradient(circle closest-side, color-mix(in srgb, var(--pc) 30%, transparent), transparent); }
+.pet-name { font-size: 20px; font-weight: 800; }
+.pet-bonus { margin-top: 4px; font-weight: 700; color: var(--good); }
+.pet-forms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0; }
+.pet-form { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 6px 3px; border-radius: 12px; text-align: center; background: #ffffff08; border: 1px solid transparent; }
+.pet-form.on { border-color: var(--pc); background: color-mix(in srgb, var(--pc) 18%, transparent); }
+.pet-form.locked img { filter: brightness(0) drop-shadow(0 0 1px #ffffff90); opacity: 0.7; }
+.pet-form b { font-size: 11px; line-height: 1.2; overflow-wrap: anywhere; }
+.pet-form small { font-size: 10px; color: var(--muted); }
+.pet-ability { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; background: color-mix(in srgb, var(--pc) 12%, transparent); }
+.pet-ability.locked { background: #ffffff08; opacity: 0.75; }
+.pet-ability-icon { font-size: 20px; width: 26px; text-align: center; }
+.pet-treat { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+
+/* ---------- gear: hero in view while equipping ---------- */
+.gear-hero { display: flex; justify-content: center; margin-top: 8px; border-radius: 18px; background: radial-gradient(#2e2160, transparent 70%); }
+.try-on { display: flex; align-items: center; gap: 12px; position: sticky; top: -8px; z-index: 2; padding: 6px 0; background: var(--bg2); }
+.try-on .av { flex: none; }
+.try-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.try-info .btn { width: 100%; }
+.slot-tabs { display: flex; flex-wrap: wrap; gap: 5px; }
+.slot-tabs .chip { padding: 6px 9px; }
+.shop-item.gear-row.picked { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.item-pair { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.item-pair .item-art-big { margin: 6px 0 2px; }

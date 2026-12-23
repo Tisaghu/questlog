@@ -27,7 +27,11 @@ function FeedbackSheet() {
   const draft = useFeedbackDraft()!;
   const [kind, setKind] = useState<FeedbackKind>('bug');
   const [text, setText] = useState('');
-  const [withShot, setWithShot] = useState(!!draft.shot);
+  // opened from Settings: the page behind it is what the report is usually about
+  const [ofPage, setOfPage] = useState(!!draft.pageShot);
+  const shot = ofPage ? draft.pageShot : draft.shot;
+  const menu = ofPage ? undefined : draft.menu;
+  const [withShot, setWithShot] = useState(!!shot);
   const [withData, setWithData] = useState(true);
   const [state, setState] = useState<{ k: 'edit' } | { k: 'sending' } | { k: 'sent'; n: number } | { k: 'error'; msg: string }>({ k: 'edit' });
   const counts = diagCounts();
@@ -35,7 +39,7 @@ function FeedbackSheet() {
   const send = async () => {
     setState({ k: 'sending' });
     try {
-      const n = await sendFeedback({ kind, text: text.trim(), shot: withShot ? draft.shot : undefined, page: draft.page, menu: draft.menu, at: draft.at, includeData: withData });
+      const n = await sendFeedback({ kind, text: text.trim(), shot: withShot ? shot : undefined, page: draft.page, menu, at: draft.at, includeData: withData });
       haptic.good();
       setState({ k: 'sent', n });
     } catch (e) {
@@ -73,12 +77,22 @@ function FeedbackSheet() {
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
-      {draft.shot ? (
+      {draft.pageShot && draft.menu && (
+        <Chips
+          options={[
+            { value: 'page', label: '📱 The page I was on' },
+            { value: 'menu', label: draft.menu },
+          ]}
+          value={ofPage ? 'page' : 'menu'}
+          onChange={(v) => setOfPage(v === 'page')}
+        />
+      )}
+      {shot ? (
         <label className="feedback-shot">
-          <img src={`data:image/jpeg;base64,${draft.shot}`} alt="Screenshot" className={withShot ? '' : 'off'} />
+          <img src={`data:image/jpeg;base64,${shot}`} alt="Screenshot" className={withShot ? '' : 'off'} />
           <span className="grow">
             <input type="checkbox" checked={withShot} onChange={(e) => setWithShot(e.target.checked)} /> Include this screenshot
-            <span className="small muted block">{draft.menu ? `of “${draft.menu}” on the ${draft.page} page` : `of the ${draft.page} page`}</span>
+            <span className="small muted block">{menu ? `of “${menu}” on the ${draft.page} page` : `of the ${draft.page} page`}</span>
           </span>
         </label>
       ) : (

@@ -67,8 +67,8 @@ export function tintMat(m: Material, c: string, k = 0.3): Material {
 
 /** named gear: a shape style 1..8 from the item's name (plain gear is 0) */
 /** the named shape of a worn item: set pieces share their set's look; upgrades (+N) don't change it */
-export const itemStyle = (it: { tint?: string; name: string; set?: string; uid?: string; rarity?: string }) =>
-  it.tint ? styleOf(it.set ?? it.name.replace(/ \+\d+$/, '')) : it.uid && (it.rarity === 'rare' || it.rarity === 'epic' || it.rarity === 'legendary') ? styleOf(it.uid) : 0;
+export const itemStyle = (it: { tint?: string; name: string; set?: string; uid?: string; rarity?: string; look?: number }) =>
+  it.look !== undefined ? it.look : it.tint ? styleOf(it.set ?? it.name.replace(/ \+\d+$/, '')) : it.uid && (it.rarity === 'rare' || it.rarity === 'epic' || it.rarity === 'legendary') ? styleOf(it.uid) : 0;
 export function styleOf(name: string): number {
   const n = name.replace(/ \+\d+$/, '');
   let h = 7;
@@ -116,7 +116,9 @@ export function useArt(): Art {
 }
 
 /** gradient + texture defs for a set of materials and fabrics */
-export function MatDefs({ a, mats, rim, w, h, y = 0, x = 0 }: { a: Art; mats: Material[]; rim: string; w: number; h: number; y?: number; x?: number }) {
+/** `lift` (0..1) brightens the shadow side, for small art that must stay readable */
+export function MatDefs({ a, mats, rim, w, h, y = 0, x = 0, lift = 0 }: { a: Art; mats: Material[]; rim: string; w: number; h: number; y?: number; x?: number; lift?: number }) {
+  const sh = 1 - lift;
   const u = a.u;
   const seen = new Set<string>();
   const list = mats.filter((m) => (seen.has(m.name) ? false : (seen.add(m.name), true)));
@@ -136,9 +138,9 @@ export function MatDefs({ a, mats, rim, w, h, y = 0, x = 0 }: { a: Art; mats: Ma
         <feColorMatrix values="0 0 0 0 .05  0 0 0 0 .04  0 0 0 0 .09  0 0 0 1 0" />
       </filter>
       <linearGradient id={`${u}-shadeG`} x1="0" x2="1">
-        <stop offset="0.1" stopColor="#fff" stopOpacity="0.62" />
-        <stop offset="0.38" stopColor="#fff" stopOpacity="0.46" />
-        <stop offset="0.56" stopColor="#fff" stopOpacity="0.18" />
+        <stop offset="0.1" stopColor="#fff" stopOpacity={0.62 * sh} />
+        <stop offset="0.38" stopColor="#fff" stopOpacity={0.46 * sh} />
+        <stop offset="0.56" stopColor="#fff" stopOpacity={0.18 * sh} />
         <stop offset="0.74" stopColor="#fff" stopOpacity="0" />
       </linearGradient>
       <mask id={`${u}-shade`} maskUnits="userSpaceOnUse" x={x} y={y} width={w} height={h}>
@@ -195,7 +197,7 @@ export function MatDefs({ a, mats, rim, w, h, y = 0, x = 0 }: { a: Art; mats: Ma
       ))}
       {/* materials */}
       {list.map((m) => (
-        <Grad key={m.name} id={`${u}-m-${m.name}`} c={m.c} />
+        <Grad key={m.name} id={`${u}-m-${m.name}`} c={lift ? [mix(m.c[0], m.c[2], lift * 0.75), mix(m.c[1], m.c[2], lift * 0.8), mix(m.c[2], m.c[3], lift * 0.3), m.c[3]] : m.c} />
       ))}
       <pattern id={`${u}-mail`} width="3.2" height="2.6" patternUnits="userSpaceOnUse">
         <rect width="3.2" height="2.6" fill="#0a0b0f" />

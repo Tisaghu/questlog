@@ -84,6 +84,7 @@ export function EquipmentCard({ onArmory }: { onArmory: () => void }) {
   const claim = useCodexAlerts();
   const locks = useStore((s) => s.gearLocks) ?? NONE;
   const ups = upgradesFor(hero, locks);
+  const [slotOpen, setSlotOpen] = useState<EquipSlot | null>(() => (import.meta.env.DEV ? ((location.hash.match(/slot=(\w+)/)?.[1] as EquipSlot) ?? null) : null));
   const [comparing, setComparing] = useState(() => import.meta.env.DEV && location.hash.includes('upgrades'));
   const inv = hero.inventory ?? [];
   const newCount = inv.filter((g) => g.at && Date.now() - g.at < 86400_000 && !Object.values(hero.equipped).includes(g.uid)).length;
@@ -113,6 +114,9 @@ export function EquipmentCard({ onArmory }: { onArmory: () => void }) {
           <span className="btn tiny primary">Compare</span>
         </button>
       )}
+      <div className="gear-hero">
+        <Avatar hero={hero} size={118} />
+      </div>
       <div className="equip-grid">
         {EQUIP_SLOTS.map((s) => {
           const g = inv.find((x) => x.uid === hero.equipped[s]);
@@ -125,7 +129,7 @@ export function EquipmentCard({ onArmory }: { onArmory: () => void }) {
               key={s}
               className={`equip-slot ${g ? '' : 'empty'}`}
               style={g ? { borderColor: gearColor(g), boxShadow: g.uq || RARITIES.indexOf(g.rarity) >= 3 ? `0 0 12px ${gearColor(g)}55` : undefined } : undefined}
-              onClick={() => (g ? setDetail(g.uid) : setBag(slot))}
+              onClick={() => (haptic.tap(), setSlotOpen(s))}
             >
               <span className="equip-icon" style={{ color: it?.color }}>
                 {g && it ? <GearIcon it={it} cls={hero.cls} rim={gearColor(g)} size={44} fallback={g.uq ? uniqueById(g.uq)!.icon : lab.icon} /> : <SlotGhost slot={slot} cls={hero.cls} size={44} fallback={lab.icon} />}
@@ -173,12 +177,114 @@ export function EquipmentCard({ onArmory }: { onArmory: () => void }) {
       ))}
       <BonusSummary />
       {bag && <BagSheet initial={bag} onClose={() => setBag(null)} onPick={setDetail} />}
+      {slotOpen && <SlotSheet initial={slotOpen} onClose={() => setSlotOpen(null)} onDetails={setDetail} />}
       {comparing && <UpgradesSheet onClose={() => setComparing(false)} />}
       {detail && <ItemSheet uid={detail} onClose={() => setDetail(null)} />}
       {sheet === 'loadouts' && <LoadoutsSheet onClose={() => setSheet(null)} />}
       {sheet === 'looks' && <LooksSheet onClose={() => setSheet(null)} />}
       {sheet === 'codex' && <CodexSheet onClose={() => setSheet(null)} />}
     </div>
+  );
+}
+
+// =============== ONE SLOT ===============
+/** everything that fits one slot, tried on your hero before you equip it */
+function SlotSheet({ initial, onClose, onDetails }: { initial: EquipSlot; onClose: () => void; onDetails: (uid: string) => void }) {
+  const hero = useStore((s) => s.hero);
+  const locks = useStore((s) => s.gearLocks) ?? NONE;
+  const { equip, setMog } = useStore.getState();
+  const [at, setAt] = useState<EquipSlot>(initial);
+  const [sel, setSel] = useState<string | null>(null);
+  const slot = itemSlotOf(at);
+  const inv = hero.inventory ?? [];
+  const cur = inv.find((g) => g.uid === hero.equipped[at]);
+  const list = inv.filter((g) => g.slot === slot).sort((a, b) => Number(b === cur) - Number(a === cur) || gearScore(b, hero.cls) - gearScore(a, hero.cls));
+  const pick = list.find((g) => g.uid === sel) ?? cur;
+  const it = pick && instItem(pick, hero.cls);
+  const trying = !!pick && pick !== cur;
+  const curPower = itemPower(cur && instItem(cur, hero.cls));
+  const lab = slotLabel(at, hero.cls);
+  const covered = hero.mog?.[slot];
+  return (
+    <Sheet open onClose={onClose} title={`${lab.icon} ${lab.name}`}>
+      <div className="slot-tabs">
+        {EQUIP_SLOTS.map((s) => (
+          <button key={s} className={`chip ${s === at ? 'on' : ''}`} aria-label={slotLabel(s, hero.cls).name} onClick={() => (haptic.tap(), setAt(s), setSel(null))}>
+            {slotLabel(s, hero.cls).icon}
+          </button>
+        ))}
+      </div>
+      <div className="try-on">
+        <Avatar hero={hero} size={128} preview={trying ? { [slot]: pick.uid } : undefined} />
+        <div className="try-info">
+          {pick && it ? (
+            <>
+              <span className="small muted">{trying ? 'Trying on' : 'Wearing'}</span>
+              <b style={{ color: gearColor(pick) }}>{it.name}</b>
+              <span className="item-stats small">{statStr(it)}</span>
+              {trying && (
+                <button className="btn primary" onClick={() => (equip(at, pick.uid), setSel(null), haptic.good())}>
+                  Equip
+                </button>
+              )}
+              <button className="btn tiny" onClick={() => onDetails(pick.uid)}>
+                Details & upgrades
+              </button>
+              {!trying && (
+                <button className="btn tiny ghost" onClick={() => (equip(at, undefined), haptic.tap())}>
+                  Take off
+                </button>
+              )}
+            </>
+          ) : (
+            <span className="muted">{list.length ? 'Nothing worn here. Tap a piece to try it on.' : `No ${lab.name.toLowerCase()} yet. They drop from quests, habits, deeds and bosses.`}</span>
+          )}
+        </div>
+      </div>
+      {slot === 'ring' && <p className="small muted">Rings don’t show on your hero.</p>}
+      {covered && cur && (
+        <div className="dup-bar">
+          <span className="small">🪞 A look you picked covers this slot</span>
+          <button className="btn tiny" onClick={() => setMog(slot, undefined)}>
+            Show real gear
+          </button>
+        </div>
+      )}
+      <div className="shop-list">
+        {list.map((g) => {
+          const x = instItem(g, hero.cls);
+          const diff = itemPower(x) - curPower;
+          const wornAt = wornSlotOf(hero, g.uid);
+          const set = setNameOf(g);
+          return (
+            <button key={g.uid} className={`shop-item gear-row ${wornAt ? 'worn' : ''} ${pick === g ? 'picked' : ''}`} style={{ ['--rc' as string]: gearColor(g) }} onClick={() => (haptic.tap(), setSel(g.uid))}>
+              <GearPic g={g} />
+              <span className="grow">
+                <b style={{ color: gearColor(g) }}>
+                  {locks.includes(g.uid) && '🔒 '}
+                  {x.name}
+                </b>
+                <span className="small muted block">
+                  {statStr(x)}
+                  {g.uq ? ' · ★ Unique' : set ? ` · 🧩 ${set}` : ''}
+                </span>
+                {g.affixes.length > 0 && <span className="small muted block">{g.affixes.map((a) => affixText(a, g.plus)).join(' · ')}</span>}
+              </span>
+              {wornAt ? (
+                <span className="worn-tag">✓ {wornAt === at ? 'Worn' : slotLabel(wornAt, hero.cls).name}</span>
+              ) : (
+                diff !== 0 && (
+                  <span className={`small ${diff > 0 ? 'good' : 'bad'}`}>
+                    {diff > 0 ? '▲' : '▼'}
+                    {Math.abs(diff)}
+                  </span>
+                )
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </Sheet>
   );
 }
 
@@ -233,6 +339,9 @@ function UpgradesSheet({ onClose }: { onClose: () => void }) {
   const ups = upgradesFor(hero, locks);
   return (
     <Sheet open onClose={onClose} title="▲ Upgrades in your bag">
+      <div className="try-on center" style={{ justifyContent: 'center' }}>
+        <Avatar hero={hero} size={110} />
+      </div>
       {ups.length === 0 && <p className="muted">All done. You're wearing the strongest gear you have.</p>}
       {ups.map(({ at, cur, next }) => (
         <div key={at} className="cmp">
@@ -291,6 +400,7 @@ function CleanUpSheet({ onClose }: { onClose: () => void }) {
       <p className="small muted">
         These are no stronger than what you're wearing. Ticked pieces become 💎 shards, which pay for ⚒️ upgrades on the gear you keep. Set pieces and uniques start unticked.
       </p>
+      <p className="small muted">🪞 You keep the look of everything you salvage. Find it under Looks. Only rings have no look on your hero.</p>
       <div className="row between">
         <span className="small muted">
           {chosen.length} of {list.length} ticked
@@ -480,8 +590,11 @@ function ItemSheet({ uid, onClose }: { uid: string; onClose: () => void }) {
           {u && <span className="item-icon">{u.icon} </span>}
           {it.name}
         </div>
-        <div className="item-art-big">
-          <GearIcon it={it} cls={hero.cls} rim={color} size={112} />
+        <div className="item-pair">
+          <div className="item-art-big">
+            <GearIcon it={it} cls={hero.cls} rim={color} size={112} />
+          </div>
+          {g.slot !== 'ring' && <Avatar hero={hero} size={104} preview={{ [g.slot]: g.uid }} />}
         </div>
         {u && <div className="small item-flavor">“{u.flavor}”</div>}
         {bd && (
@@ -643,7 +756,7 @@ function LooksSheet({ onClose }: { onClose: () => void }) {
   const hero = useStore((s) => s.hero);
   const setMog = useStore((s) => s.setMog);
   const [slot, setSlot] = useState<Slot>('weapon');
-  const looks = looksFor(hero, slot);
+  const looks = looksFor(hero, slot).reverse(); // newest finds first
   const cur = hero.mog?.[slot];
   const worn = hero.inventory?.find((g) => g.uid === hero.equipped[slot]);
   return (

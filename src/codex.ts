@@ -33,7 +33,7 @@ export const LOOT_COUNT = ALL_LOOT.length;
 export const zoneLoot = (zone: number) => [...STORY_LOOT.slice(zone * 3, zone * 3 + 3).flat(), ...DUNGEON_LOOT[zone]];
 
 /** collection items found, for the overall counter (looks don't count) */
-export const codexTotal = (h: Hero) => (h.found ?? []).filter((k) => !k.startsWith('look:')).length;
+export const codexTotal = (h: Hero) => (h.found ?? []).filter((k) => !k.startsWith('look:') && !k.startsWith('lk:')).length;
 
 export function codexGoals(h: Hero): CodexGoal[] {
   const found = new Set(h.found ?? []);

@@ -89,6 +89,8 @@ export function installDiagnostics() {
 // ---------------- open / screenshot ----------------
 export interface Draft {
   shot?: string; // base64 jpeg
+  /** the page behind the menu, when both were captured (reports sent from Settings) */
+  pageShot?: string;
   page: string;
   /** the menu or popup that was open on top of the page, if it was reported from there */
   menu?: string;
@@ -118,17 +120,18 @@ export async function takeScreenshot(): Promise<string | undefined> {
 /**
  * Open the feedback sheet. `closeFirst` closes whatever sheet the button was in, then waits for it to
  * animate away so the screenshot shows the page underneath. Without it, everything stays open and the
- * screenshot shows it as is; `menu` names what was open.
+ * screenshot shows it as is; `menu` names what was open. With both, it captures the menu and then the page.
  */
 export async function openFeedback({ closeFirst, menu }: { closeFirst?: () => void; menu?: string } = {}) {
   if (opening || draft) return;
   opening = true;
   try {
+    const menuShot = closeFirst && menu ? await takeScreenshot() : undefined;
     closeFirst?.();
     if (closeFirst) await new Promise((r) => setTimeout(r, 450));
     const page = useStore.getState().tab;
     const shot = await takeScreenshot();
-    draft = { shot, page, menu, at: Date.now() };
+    draft = menuShot ? { shot: menuShot, pageShot: shot, page, menu, at: Date.now() } : { shot, page, menu, at: Date.now() };
     emit();
   } finally {
     opening = false;

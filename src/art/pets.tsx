@@ -567,12 +567,69 @@ const P: Record<Kind, (c: C, st: number) => ReactNode> = {
   },
 };
 
-/** a pet portrait by species id and life stage (0 baby, 1 grown, 2 legendary) */
+/** extra features the ascended form gains on top of the legendary one */
+const ASCENDED: Record<string, string[]> = {
+  wolf: ['aurora'], fox: ['aurora', 'mane'], cat: ['flametail'], cinderkit: ['panther'], snowkit: ['nine', 'mane'], cogpup: ['mane', 'dire'], moonhound: ['nine', 'mane'],
+  lynx: ['lynx', 'flametail'], dunefox: ['aurora', 'mane'], thornkit: ['flametail', 'embers'], dragon: ['runes'], drakelet: ['elder'], phoenix: ['crown'], dawnling: ['crown'], raven: ['fire', 'crown'],
+};
+/** where the head is (halo and crown), and whether the body needs wings of light */
+const HEAD: Record<Kind, { x: number; y: number; r: number; wings: boolean }> = {
+  canine: { x: 100, y: 72, r: 46, wings: false }, feline: { x: 100, y: 76, r: 46, wings: true }, bear: { x: 100, y: 78, r: 48, wings: true }, horse: { x: 110, y: 78, r: 46, wings: true },
+  owl: { x: 100, y: 90, r: 50, wings: false }, bird: { x: 100, y: 82, r: 42, wings: false }, turtle: { x: 100, y: 112, r: 66, wings: false }, octo: { x: 100, y: 92, r: 60, wings: false },
+  dragon: { x: 100, y: 74, r: 46, wings: false }, shroom: { x: 100, y: 84, r: 62, wings: false }, seal: { x: 80, y: 104, r: 50, wings: true }, wisp: { x: 100, y: 106, r: 70, wings: true },
+  ray: { x: 100, y: 104, r: 58, wings: false }, void: { x: 100, y: 110, r: 80, wings: false }, geode: { x: 100, y: 120, r: 66, wings: false }, fish: { x: 100, y: 112, r: 72, wings: false },
+};
+const at = (cx: number, cy: number, r: number, deg: number) => [cx + r * Math.cos((deg * Math.PI) / 180), cy + r * Math.sin((deg * Math.PI) / 180)] as const;
+/** behind an ascended pet: a sun-ring halo, and wings of light for those without their own */
+function AscendedBack({ c, k }: { c: C; k: Kind }) {
+  const h = HEAD[k];
+  const wing = (s: number) =>
+    [0, 1, 2, 3].map((i) => {
+      const [x0, y0] = [100 + s * 20, 130 - i * 4];
+      const [x1, y1] = [100 + s * (92 - i * 7), 118 - i * 26];
+      return `M${f1(x0)} ${f1(y0)} Q${f1(100 + s * 50)} ${f1(y1 - 4)} ${f1(x1)} ${f1(y1)} Q${f1(100 + s * 66)} ${f1(y1 + 22)} ${f1(x0)} ${f1(y0 + 12)}Z`;
+    }).join(' ');
+  return (
+    <g>
+      <circle cx={h.x} cy={h.y} r={h.r} fill={c.g} opacity="0.14" />
+      <g filter={c.a.url('glow')}>
+        <circle cx={h.x} cy={h.y} r={h.r} fill="none" stroke={c.g} strokeWidth="2.6" opacity="0.95" />
+        <circle cx={h.x} cy={h.y} r={h.r - 6} fill="none" stroke={c.g} strokeWidth="0.9" strokeDasharray="2 5" opacity="0.8" />
+        {Array.from({ length: 12 }, (_, i) => {
+          const d = i * 30 - 90;
+          const [x1, y1] = at(h.x, h.y, h.r + (i % 3 ? 8 : 15), d);
+          const [x2, y2] = at(h.x, h.y, h.r + 2, d - 4);
+          const [x3, y3] = at(h.x, h.y, h.r + 2, d + 4);
+          return <path key={i} d={`M${f1(x2)} ${f1(y2)} L${f1(x1)} ${f1(y1)} L${f1(x3)} ${f1(y3)}Z`} fill={i % 3 ? c.g : '#fff7d6'} />;
+        })}
+        {h.wings && <path d={`${wing(-1)} ${wing(1)}`} fill={mix(c.g, '#ffffff', 0.35)} opacity="0.5" stroke={c.g} strokeWidth="1" />}
+      </g>
+    </g>
+  );
+}
+/** in front of an ascended pet: orbiting shards and sparks */
+function AscendedFront({ c }: { c: C }) {
+  return (
+    <g filter={c.a.url('glow')}>
+      {([[22, 150, 9], [178, 150, 9], [34, 52, 6], [168, 48, 6]] as const).map(([x, y, r], i) => (
+        <path key={i} d={`M${x} ${y - r * 1.6} L${x + r * 0.7} ${y} L${x} ${y + r * 1.6} L${x - r * 0.7} ${y}Z`} fill={i % 2 ? c.g : '#fff7d6'} opacity="0.95" />
+      ))}
+      {([[52, 24, 4], [150, 20, 5], [12, 104, 4], [188, 100, 4], [60, 182, 3], [142, 184, 3]] as const).map(([x, y, r], i) => (
+        <path key={i} d={spark(x, y, r)} fill="#fff" />
+      ))}
+    </g>
+  );
+}
+
+/** a pet portrait by species id and life stage (0 baby, 1 grown, 2 legendary, 3 ascended) */
 export function PetArt({ sp, stage = 1, size = 64, ring = true }: { sp: string; stage?: number; size?: number; ring?: boolean }) {
   const a = useArt();
-  const ps: PetSpec = PETS[sp] ?? { k: 'canine', c: speciesById(sp).color ?? '#8a8a8a', g: '#fde68a' };
+  const base: PetSpec = PETS[sp] ?? { k: 'canine', c: speciesById(sp).color ?? '#8a8a8a', g: '#fde68a' };
+  const asc = stage >= 3;
   const st = Math.max(0, Math.min(2, stage));
-  const feats = ps.f?.[st] ?? [];
+  // the ascended form shines: its coat takes on some of its own light
+  const ps: PetSpec = asc ? { ...base, c: mix(base.c, base.g, 0.14) } : base;
+  const feats = [...(ps.f?.[st] ?? []), ...(asc ? (ASCENDED[sp] ?? []) : [])];
   const s: Spec = { k: 'beast', c: ps.c, g: ps.g, f: feats };
   const tex: Material['tex'] = ps.k === 'geode' ? 'crystal' : ps.k === 'void' ? 'void' : ps.k === 'octo' || ps.k === 'fish' ? 'glass' : ps.k === 'dragon' ? 'crystal' : 'bone';
   const m = body(ps.c, tex);
@@ -584,10 +641,10 @@ export function PetArt({ sp, stage = 1, size = 64, ring = true }: { sp: string; 
   const mats = [m, m2, body('#3b2613', 'wood'), body('#4a3220', 'wood'), body('#2f6b2a', 'bone'), body('#e7dcc4', 'bone'), body('#efe6da', 'bone'), body('#dbe7f0', 'bone'), body('#f1f5f9', 'bone'), body('#f8fafc', 'bone'), body('#b08a4a', 'bone'), body('#5a4a2a', 'bone'), body(mix(ps.c, '#5a3a1a', 0.5), 'bone'), body(mix(ps.c, '#b91c1c', 0.45), 'bone'), body(mix(ps.c, '#f5d0a0', 0.55), 'bone'), body('#6d5bd0', 'bone'), body(mix(ps.c, '#a78bfa', 0.5), 'bone'), body(dark(ps.c, 0.25), 'bone'), body(ps.g, 'crystal'), body(ps.g, 'glass'), body(ps.c, 'crystal'), ...[0, 1, 2, 3, 4, 6, 9, 10, 11].map(tierMat)];
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width={size} height={size} className="creature pet-art">
-      <MatDefs a={a} mats={mats} rim={ps.g} w={200} h={200} />
+      <MatDefs a={a} mats={mats} rim={ps.g} w={200} h={200} lift={0.8} />
       <defs>
         <radialGradient id={`${a.u}-bg`} cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor={ps.g} stopOpacity={st === 2 ? 0.4 : 0.2} />
+          <stop offset="0" stopColor={ps.g} stopOpacity={asc ? 0.55 : st === 2 ? 0.4 : 0.2} />
           <stop offset="0.6" stopColor={ps.g} stopOpacity={st === 2 ? 0.1 : 0.04} />
           <stop offset="1" stopColor={ps.g} stopOpacity="0" />
         </radialGradient>
@@ -595,9 +652,11 @@ export function PetArt({ sp, stage = 1, size = 64, ring = true }: { sp: string; 
       {ring && <circle cx="100" cy="100" r="98" fill={`url(#${a.u}-bg)`} />}
       <ellipse cx="100" cy="190" rx={56 * k} ry="5" fill="#000" opacity="0.55" filter={a.url('soft')} />
       <g transform={k === 1 ? undefined : `translate(${100 - 100 * k} ${190 - 190 * k}) scale(${k})`}>
+        {asc && <AscendedBack c={c} k={ps.k} />}
         <Lit a={a} glows={<g>{c.glows}</g>}>
           {fig}
         </Lit>
+        {asc && <AscendedFront c={c} />}
       </g>
     </svg>
   );

@@ -150,6 +150,8 @@ export interface Deed {
   emoji: string;
   /** countdown length in seconds; tapping the deed starts a timer when set */
   timer?: number;
+  /** how much it's worth; easy when not set */
+  difficulty?: Difficulty;
 }
 
 export interface DeedLog {
@@ -251,6 +253,8 @@ export interface Hero {
   eggs?: import('./pets').Egg[];
   /** active pet uid */
   pet?: string;
+  /** once-a-day pet abilities already used today */
+  petDay?: { day: string; used: string[] };
   dungeon?: import('./dungeons').ActiveDungeon;
   /** zones whose dungeon you've cleared (repeats count) */
   dungeonClears?: Record<number, number>;

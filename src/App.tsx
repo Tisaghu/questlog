@@ -9,6 +9,7 @@ import { Tasks } from './screens/Tasks';
 import { Habits } from './screens/Habits';
 import { Notes } from './screens/Notes';
 import { ArmoryScreen, FightScreen, GearScreen, HeroScreen, HomeScreen, ShopScreen, TownScreen, TrophiesScreen } from './screens/Hero';
+import { PetsScreen } from './components/Pets';
 import { Stats } from './screens/Stats';
 import { haptic } from './native';
 import { SleepReview, useSleepCheck } from './components/Sleep';
@@ -116,6 +117,7 @@ export function App() {
         {tab === 'stats' && <Stats />}
         {tab === 'armory' && <ArmoryScreen />}
         {tab === 'shop' && <ShopScreen />}
+        {tab === 'pets' && <PetsScreen />}
       </main>
       {!onHome && <Dock />}
       <QuickNote />
